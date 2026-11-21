@@ -192,6 +192,16 @@ async function revokeFirebaseChatMemberships(env, uid, db) {
   return { configured: true, revoked: result.revoked };
 }
 
+export function isWithinChatMessageMutationWindow(timestamp, windowMs, now = Date.now()) {
+  const timestampMs = timestamp instanceof Date ? timestamp.getTime()
+    : typeof timestamp === "number" ? timestamp
+      : typeof timestamp === "string" ? Date.parse(timestamp) : NaN;
+  const currentMs = now instanceof Date ? now.getTime() : Number(now);
+  if (!Number.isFinite(timestampMs) || !Number.isFinite(currentMs) ||
+      !Number.isFinite(windowMs) || windowMs < 0 || timestampMs > currentMs) return false;
+  return currentMs - timestampMs <= windowMs;
+}
+
 function isAccountRestricted(user, now = new Date()) {
   if (!user) return true;
   if (user.deletionRequestedAt || user.accountStatus === "deletion_pending" || user.accountStatus === "deleted") return true;
@@ -6967,7 +6977,7 @@ export class MongoDBConnection {
       if (!isAdmin && await this.isChatPairUnavailable(db, uid, message.roomId)) {
         return { status: 403, body: { error: "This conversation is no longer available" } };
       }
-      if (!isAdmin && Date.now() - new Date(message.timestamp).getTime() > 15 * 60 * 1000) return { status: 403, body: { error: "Messages can only be edited within 15 minutes of sending" } };
+      if (!isAdmin && !isWithinChatMessageMutationWindow(message.timestamp, 15 * 60 * 1000)) return { status: 403, body: { error: "Messages can only be edited within 15 minutes of sending" } };
       const now = new Date();
       await db.collection("auditlogs").insertOne({ eventType: "chat_message_edited", actorUid: uid, actorType: isAdmin ? "admin" : "customer", messageId: id, roomId: message.roomId, previousMessage: message.messageContent, updatedMessage: payload.messageContent.trim(), createdAt: now });
       const updateResult = await messages.updateOne(
@@ -6998,7 +7008,7 @@ export class MongoDBConnection {
       if (!isAdmin && await this.isChatPairUnavailable(db, uid, message.roomId)) {
         return { status: 403, body: { error: "This conversation is no longer available" } };
       }
-      if (!isAdmin && Date.now() - new Date(message.timestamp).getTime() > 60 * 60 * 1000) return { status: 403, body: { error: "Messages can only be deleted within one hour of sending" } };
+      if (!isAdmin && !isWithinChatMessageMutationWindow(message.timestamp, 60 * 60 * 1000)) return { status: 403, body: { error: "Messages can only be deleted within one hour of sending" } };
       const now = new Date();
       await db.collection("auditlogs").insertOne({ eventType: "chat_message_deleted", actorUid: uid, actorType: isAdmin ? "admin" : "customer", messageId: id, roomId: message.roomId, previousMessage: message.messageContent, createdAt: now });
       const updateResult = await messages.updateOne(
