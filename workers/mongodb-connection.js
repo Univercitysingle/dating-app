@@ -376,6 +376,9 @@ export class MongoDBConnection {
   }
 
   async queueFirebaseChatMembershipRevocation(roomId, participantUids) {
+    const firebaseConfigured = this.env?.ENABLE_FIREBASE_REALTIME_SYNC === "true" ||
+      Boolean(this.env?.FIREBASE_SERVICE_ACCOUNT_JSON && this.env?.FIREBASE_DATABASE_URL);
+    if (!firebaseConfigured) return false;
     const storage = this.state?.storage;
     if (!storage || typeof storage.put !== "function" || typeof storage.setAlarm !== "function") {
       throw new Error("Durable chat revocation storage is unavailable");
