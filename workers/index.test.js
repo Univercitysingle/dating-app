@@ -1236,6 +1236,32 @@ test("blocking updates block list and unmatches the pair using sorted UIDs", asy
   assert.deepEqual(matchUpdate.update.$unset, { likedBy: "" });
 });
 
+test("unmatch creates a tombstone for legacy conversations without a match record", async () => {
+  let insertedMatch;
+  const matches = {
+    updateOne: async (query, update, options) => {
+      insertedMatch = { query, update, options };
+      return { matchedCount: 0, upsertedCount: 1 };
+    },
+    findOne: async () => null
+  };
+  const messages = {
+    findOne: async () => ({ roomId: "user-1-user-2" })
+  };
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => ({
+    db: () => ({
+      collection: name => name === "matches" ? matches : messages
+    })
+  });
+  const result = await connection.unmatchUsers("user-1", "user-2");
+  assert.equal(result.status, 200);
+  assert.equal(result.body.roomId, "user-1-user-2");
+  assert.deepEqual(insertedMatch.query, { user1Uid: "user-1", user2Uid: "user-2" });
+  assert.equal(insertedMatch.update.$set.status, "unmatched");
+  assert.equal(insertedMatch.options.upsert, true);
+});
+
 test("unblocking removes the target and preserves legacy message shape", async () => {
   let update;
   const users = { updateOne: async (_query, value) => { update = value; return { matchedCount: 1 }; } };
