@@ -1290,6 +1290,45 @@ test("unmatch creates a tombstone for legacy conversations without a match recor
   assert.ok(scheduledAlarm > Date.now());
 });
 
+test("Firebase chat message edits and deletes are durably queued for mirror retry", async () => {
+  const values = new Map();
+  let alarmAt;
+  const storage = {
+    get: async key => values.get(key),
+    list: async ({ prefix }) => new Map([...values].filter(([key]) => key.startsWith(prefix))),
+    put: async (key, value) => values.set(key, value),
+    delete: async key => values.delete(key),
+    setAlarm: async value => { alarmAt = value; }
+  };
+  const connection = new MongoDBConnection(
+    { storage },
+    { ENABLE_FIREBASE_REALTIME_SYNC: "true" }
+  );
+  const message = {
+    _id: "0123456789abcdef01234567",
+    roomId: "user-1-user-2",
+    senderUid: "user-1",
+    receiverUid: "user-2",
+    messageContent: "Edited message",
+    timestamp: new Date("2026-11-22T00:00:00.000Z"),
+    editedAt: new Date("2026-11-22T00:05:00.000Z"),
+    updatedAt: new Date("2026-11-22T00:05:00.000Z")
+  };
+  assert.equal(await connection.queueFirebaseChatMessageSync(message), true);
+  const key = "chat-message-sync:0123456789abcdef01234567";
+  const queued = values.get(key);
+  assert.equal(queued.message.messageContent, "Edited message");
+  assert.equal(queued.message.timestamp, "2026-11-22T00:00:00.000Z");
+  assert.equal(queued.revision, "2026-11-22T00:05:00.000Z");
+  assert.ok(alarmAt > Date.now());
+
+  await connection.alarm();
+  const retried = values.get(key);
+  assert.equal(retried.attempts, 1);
+  assert.ok(retried.nextAttemptAt > Date.now());
+  assert.equal(alarmAt, retried.nextAttemptAt);
+});
+
 test("Firebase chat membership revocation alarm retries and backs off after failure", async () => {
   const values = new Map([["chat-membership-revocation:room-1", {
     roomId: "room-1", participantUids: ["user-1", "user-2"], attempts: 0,
