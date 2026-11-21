@@ -647,6 +647,19 @@ export function enforceVideoRoomRateLimit(env, claims, action) {
   );
 }
 
+export function enforcePhotoVerificationRateLimit(env, claims) {
+  const uid = typeof claims?.sub === "string" ? claims.sub : "";
+  if (!uid) return json({ error: "Unauthorized" }, 401);
+  return enforceAccountRateLimit(
+    env,
+    "photo-verification",
+    uid,
+    2,
+    24 * 60 * 60 * 1000,
+    "You have reached the daily verification submission limit."
+  );
+}
+
 export class RateLimiter {
   constructor(state) { this.state = state; }
 
@@ -2294,15 +2307,9 @@ export default {
       }
       try {
         const claims = await authenticateFirebaseRequest(request, env.FIREBASE_PROJECT_ID);
-        if (isOwn && request.method === "POST" && env.RATE_LIMITER) {
-          const limiter = env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName("photo-verification:" + claims.sub));
-          const limited = await limiter.fetch("https://rate-limiter.internal/check", {
-            method: "POST", headers: { "content-type": "application/json" },
-            body: JSON.stringify({ key: "photo-verification", limit: 2, windowMs: 24 * 60 * 60 * 1000 })
-          });
-          if (!limited.ok) return json({ error: "Verification rate limit service unavailable" }, 503);
-          const quota = await limited.json();
-          if (!quota.allowed) return json({ error: "You have reached the daily verification submission limit." }, 429);
+        if (isOwn && request.method === "POST") {
+          const limited = await enforcePhotoVerificationRateLimit(env, claims);
+          if (limited) return limited;
         }
         const connection = env.MONGODB_CONNECTION.get(env.MONGODB_CONNECTION.idFromName(getMongoShardName(request, env)));
         let internalPath;
