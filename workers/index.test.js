@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { constants, createPublicKey, createSign, generateKeyPairSync, privateEncrypt } from "node:crypto";
-import worker, { RateLimiter, MongoDBConnection, requestCdnObject, isFirebaseDatabaseUrl, enforceAccountRateLimit, buildWebXPayCheckoutForm, buildAnalyticsCsv, normalizeAdminPurchaseActionPayload, enforceCallIceRateLimit, enforceCallStartRateLimit, enforceCallRouteRateLimit, enforceVideoRoomRateLimit } from "./index.js";
+import worker, { RateLimiter, MongoDBConnection, requestCdnObject, isFirebaseDatabaseUrl, enforceAccountRateLimit, buildWebXPayCheckoutForm, buildAnalyticsCsv, normalizeAdminPurchaseActionPayload, enforceCallIceRateLimit, enforceCallStartRateLimit, enforceCallRouteRateLimit, enforceVideoRoomRateLimit, enforcePhotoVerificationRateLimit } from "./index.js";
 import { deleteFirebaseAuthIdentity, isValidEmailAddress, isValidWebXPayTransactionDate, normalizeWebXPayReference } from "./mongodb-connection.js";
 
 function request(path, method = "GET") {
@@ -2621,6 +2621,46 @@ test("Video Rooms quotas fail closed and reject exhausted room creation", async 
     } }; }
   } };
   const limited = await enforceVideoRoomRateLimit(env, { sub: "creator-123" }, "create");
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get("retry-after")) >= 1);
+});
+
+test("photo verification submissions fail closed without an available limiter", async () => {
+  const missing = await enforcePhotoVerificationRateLimit({}, { sub: "verifier-123" });
+  assert.equal(missing.status, 503);
+  assert.match((await missing.json()).error, /abuse protection is unavailable/i);
+
+  const unavailable = await enforcePhotoVerificationRateLimit({
+    RATE_LIMITER: {
+      idFromName(name) { assert.equal(name, "photo-verification:verifier-123"); return name; },
+      get() { return { async fetch() { return new Response("unavailable", { status: 503 }); } }; }
+    }
+  }, { sub: "verifier-123" });
+  assert.equal(unavailable.status, 503);
+
+  let requestPayload;
+  const allowed = await enforcePhotoVerificationRateLimit({
+    RATE_LIMITER: {
+      idFromName(name) { assert.equal(name, "photo-verification:verifier-123"); return name; },
+      get() { return { async fetch(_url, options) {
+        requestPayload = JSON.parse(options.body);
+        return new Response(JSON.stringify({ allowed: true, resetAt: Date.now() + 86400000 }), { status: 200 });
+      } }; }
+    }
+  }, { sub: "verifier-123" });
+  assert.equal(allowed, null);
+  assert.deepEqual(requestPayload, { key: "photo-verification", limit: 2, windowMs: 86400000 });
+});
+
+test("photo verification submissions return 429 when the daily quota is exhausted", async () => {
+  const limited = await enforcePhotoVerificationRateLimit({
+    RATE_LIMITER: {
+      idFromName(name) { assert.equal(name, "photo-verification:verifier-123"); return name; },
+      get() { return { async fetch() {
+        return new Response(JSON.stringify({ allowed: false, resetAt: Date.now() + 3600000 }), { status: 200 });
+      } }; }
+    }
+  }, { sub: "verifier-123" });
   assert.equal(limited.status, 429);
   assert.ok(Number(limited.headers.get("retry-after")) >= 1);
 });
