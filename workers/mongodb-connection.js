@@ -375,6 +375,62 @@ export class MongoDBConnection {
     this.chatConversationIndexesPromise = null;
   }
 
+  async queueFirebaseChatMembershipRevocation(roomId, participantUids) {
+    const storage = this.state?.storage;
+    if (!storage || typeof storage.put !== "function" || typeof storage.setAlarm !== "function") {
+      throw new Error("Durable chat revocation storage is unavailable");
+    }
+    if (typeof roomId !== "string" || roomId.length < 3 || roomId.length > 260 ||
+        !Array.isArray(participantUids) || participantUids.length !== 2 ||
+        participantUids.some(uid => typeof uid !== "string" || !uid || uid.length > 128) ||
+        participantUids[0] === participantUids[1]) {
+      throw new Error("Invalid chat membership revocation");
+    }
+    const key = "chat-membership-revocation:" + encodeURIComponent(roomId);
+    await storage.put(key, {
+      roomId,
+      participantUids,
+      attempts: 0,
+      createdAt: Date.now(),
+      nextAttemptAt: Date.now()
+    });
+    await storage.setAlarm(Date.now() + 1000);
+    return true;
+  }
+
+  async alarm() {
+    const storage = this.state?.storage;
+    if (!storage || typeof storage.list !== "function" ||
+        typeof storage.delete !== "function" || typeof storage.setAlarm !== "function") {
+      throw new Error("Durable chat revocation storage is unavailable");
+    }
+    const pending = await storage.list({ prefix: "chat-membership-revocation:" });
+    let nextAlarmAt = null;
+    for (const [key, record] of pending) {
+      if (!record || typeof record.roomId !== "string" ||
+          !Array.isArray(record.participantUids) || record.participantUids.length !== 2) {
+        await storage.delete(key);
+        continue;
+      }
+      try {
+        const { syncChatRoomMembership } = await import("./firebase-rtdb.js");
+        await syncChatRoomMembership(this.env, record.roomId, record.participantUids, false);
+        await storage.delete(key);
+      } catch (error) {
+        const attempts = Math.min(20, Math.max(0, Number(record.attempts) || 0) + 1);
+        const delayMs = Math.min(6 * 60 * 60 * 1000, 30 * 1000 * (2 ** Math.min(attempts - 1, 10)));
+        const nextAttemptAt = Date.now() + delayMs;
+        await storage.put(key, { ...record, attempts, nextAttemptAt, lastErrorAt: Date.now() });
+        nextAlarmAt = nextAlarmAt === null ? nextAttemptAt : Math.min(nextAlarmAt, nextAttemptAt);
+        console.warn("Firebase chat membership revocation remains pending", {
+          attempts,
+          message: String(error?.message || "Firebase revocation failed").slice(0, 120)
+        });
+      }
+    }
+    if (nextAlarmAt !== null) await storage.setAlarm(nextAlarmAt);
+  }
+
   async getClient() {
     if (!this.env.MONGODB_URI) {
       throw new Error("MongoDB configuration is missing");
@@ -930,6 +986,11 @@ export class MongoDBConnection {
           return { status: 404, body: { error: "An active match with this person was not found." } };
         }
       }
+      if (typeof conversation?.roomId === "string") {
+        await this.queueFirebaseChatMembershipRevocation(
+          conversation.roomId, [currentUid, targetUid]
+        );
+      }
       return { status: 200, body: {
         success: true, message: "Match ended successfully.",
         ...(typeof conversation?.roomId === "string" ? { roomId: conversation.roomId } : {})
@@ -968,6 +1029,11 @@ export class MongoDBConnection {
           { user1Uid, user2Uid },
           { $set: { status: "unmatched" }, $unset: { likedBy: "" } }
         );
+        if (typeof conversation?.roomId === "string") {
+          await this.queueFirebaseChatMembershipRevocation(
+            conversation.roomId, [currentUid, targetUid]
+          );
+        }
         return { status: 200, body: {
           message: "User " + targetUid + " successfully blocked.",
           ...(typeof conversation?.roomId === "string" ? { roomId: conversation.roomId } : {})
