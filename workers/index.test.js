@@ -1329,6 +1329,44 @@ test("Firebase chat message edits and deletes are durably queued for mirror retr
   assert.equal(alarmAt, retried.nextAttemptAt);
 });
 
+test("Firebase delivery and read receipt snapshots coalesce to the newest durable message state", async () => {
+  const values = new Map();
+  let alarmAt;
+  const storage = {
+    get: async key => values.get(key),
+    put: async (key, value) => values.set(key, value),
+    list: async ({ prefix }) => new Map([...values].filter(([key]) => key.startsWith(prefix))),
+    delete: async key => values.delete(key),
+    setAlarm: async value => { alarmAt = value; }
+  };
+  const connection = new MongoDBConnection({ storage }, { ENABLE_FIREBASE_REALTIME_SYNC: "true" });
+  const base = {
+    _id: "0123456789abcdef01234567",
+    roomId: "user-1-user-2",
+    senderUid: "user-1",
+    receiverUid: "user-2",
+    messageContent: "Hello",
+    timestamp: new Date("2026-11-22T00:00:00.000Z"),
+    status: "delivered",
+    deliveredAt: new Date("2026-11-22T00:01:00.000Z"),
+    updatedAt: new Date("2026-11-22T00:01:00.000Z")
+  };
+  await connection.queueFirebaseChatMessageSync(base);
+  const key = "chat-message-sync:0123456789abcdef01234567";
+  const deliveredRevision = values.get(key).revision;
+  assert.equal(values.get(key).message.deliveredAt, "2026-11-22T00:01:00.000Z");
+
+  const readAt = new Date("2026-11-22T00:02:00.000Z");
+  await connection.queueFirebaseChatMessageSync({
+    ...base, status: "read", readAt, deliveredAt: readAt, updatedAt: readAt
+  });
+  const queued = values.get(key);
+  assert.notEqual(queued.revision, deliveredRevision);
+  assert.equal(queued.message.status, "read");
+  assert.equal(queued.message.readAt, readAt.toISOString());
+  assert.ok(alarmAt > Date.now());
+});
+
 test("Firebase chat membership revocation alarm retries and backs off after failure", async () => {
   const values = new Map([["chat-membership-revocation:room-1", {
     roomId: "room-1", participantUids: ["user-1", "user-2"], attempts: 0,
