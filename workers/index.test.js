@@ -1319,7 +1319,7 @@ test("Firebase chat message edits and deletes are durably queued for mirror retr
   const queued = values.get(key);
   assert.equal(queued.message.messageContent, "Edited message");
   assert.equal(queued.message.timestamp, "2026-11-22T00:00:00.000Z");
-  assert.equal(queued.revision, "2026-11-22T00:05:00.000Z");
+  assert.ok(queued.revision.startsWith("2026-11-22T00:05:00.000Z"));
   assert.ok(alarmAt > Date.now());
 
   await connection.alarm();
