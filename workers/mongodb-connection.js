@@ -432,9 +432,11 @@ export class MongoDBConnection {
     // Include the mutation payload so two writes in the same millisecond do
     // not accidentally share a revision and delete the newer queued snapshot.
     const revision = [
-      revisionTime, message.messageContent, message.editedByUid || "",
-      message.deletedByUid || "", message.deletedAt instanceof Date
-        ? message.deletedAt.toISOString() : message.deletedAt || ""
+      revisionTime, message.messageContent, message.status || "",
+      message.deliveredAt instanceof Date ? message.deliveredAt.toISOString() : message.deliveredAt || "",
+      message.readAt instanceof Date ? message.readAt.toISOString() : message.readAt || "",
+      message.editedByUid || "", message.deletedByUid || "",
+      message.deletedAt instanceof Date ? message.deletedAt.toISOString() : message.deletedAt || ""
     ].join("\u0000");
     const key = "chat-message-sync:" + message._id.toLowerCase();
     await storage.put(key, {
@@ -443,6 +445,8 @@ export class MongoDBConnection {
         _id: message._id.toLowerCase(),
         timestamp: message.timestamp instanceof Date ? message.timestamp.toISOString() : message.timestamp,
         updatedAt: revisionTime,
+        ...(message.deliveredAt instanceof Date ? { deliveredAt: message.deliveredAt.toISOString() } : {}),
+        ...(message.readAt instanceof Date ? { readAt: message.readAt.toISOString() } : {}),
         ...(message.editedAt instanceof Date ? { editedAt: message.editedAt.toISOString() } : {}),
         ...(message.deletedAt instanceof Date ? { deletedAt: message.deletedAt.toISOString() } : {})
       },
@@ -6873,9 +6877,17 @@ export class MongoDBConnection {
         { $set: { status: "delivered", deliveredAt: new Date() } }
       );
       const syncedMessages = await messages.find(
-        { _id: { $in: ids }, roomId, receiverUid: uid, status: "delivered" },
-        { projection: { _id: 1 } }
+        { _id: { $in: ids }, roomId, receiverUid: uid, status: "delivered" }
       ).toArray();
+      for (const message of syncedMessages) {
+        try {
+          await this.queueFirebaseChatMessageSync({ ...message, _id: String(message._id) });
+        } catch (error) {
+          console.warn("Durable Firebase delivery receipt sync could not be queued", {
+            message: String(error?.message || "Queue unavailable").slice(0, 120)
+          });
+        }
+      }
       return {
         status: 200,
         body: {
@@ -6911,9 +6923,17 @@ export class MongoDBConnection {
         { $set: { status: "read", deliveredAt: now, readAt: now } }
       );
       const syncedMessages = await messages.find(
-        { _id: { $in: ids }, roomId, receiverUid: uid, status: "read" },
-        { projection: { _id: 1 } }
+        { _id: { $in: ids }, roomId, receiverUid: uid, status: "read" }
       ).toArray();
+      for (const message of syncedMessages) {
+        try {
+          await this.queueFirebaseChatMessageSync({ ...message, _id: String(message._id) });
+        } catch (error) {
+          console.warn("Durable Firebase read receipt sync could not be queued", {
+            message: String(error?.message || "Queue unavailable").slice(0, 120)
+          });
+        }
+      }
       return {
         status: 200,
         body: {
