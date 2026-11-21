@@ -1229,7 +1229,7 @@ test("blocking updates block list and unmatches the pair using sorted UIDs", asy
     put: async (key, value) => storageValues.set(key, value),
     setAlarm: async value => { scheduledAlarm = value; }
   };
-  const connection = new MongoDBConnection({ storage }, {});
+  const connection = new MongoDBConnection({ storage }, { ENABLE_FIREBASE_REALTIME_SYNC: "true" });
   connection.getClient = async () => ({ db: () => ({ collection: (name) =>
     name === "users" ? users : name === "matches" ? matches :
       name === "chatmessages" ? { findOne: async () => ({ roomId: "a-user-z-user" }) } : null
@@ -1263,7 +1263,7 @@ test("unmatch creates a tombstone for legacy conversations without a match recor
     put: async (key, value) => storageValues.set(key, value),
     setAlarm: async value => { scheduledAlarm = value; }
   };
-  const connection = new MongoDBConnection({ storage }, {});
+  const connection = new MongoDBConnection({ storage }, { ENABLE_FIREBASE_REALTIME_SYNC: "true" });
   connection.getClient = async () => ({
     db: () => ({
       collection: name => name === "matches" ? matches : messages
@@ -1291,7 +1291,7 @@ test("Firebase chat membership revocation alarm retries and backs off after fail
     delete: async key => values.delete(key),
     setAlarm: async value => { alarmAt = value; }
   };
-  const connection = new MongoDBConnection({ storage }, {});
+  const connection = new MongoDBConnection({ storage }, { ENABLE_FIREBASE_REALTIME_SYNC: "true" });
   await connection.alarm();
   const retried = values.get("chat-membership-revocation:room-1");
   assert.equal(retried.attempts, 1);
