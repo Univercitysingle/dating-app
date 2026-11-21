@@ -2741,7 +2741,7 @@ export default {
         const rateLimit = await enforceVideoRoomRateLimit(env, claims, "earnings");
         if (rateLimit) return rateLimit;
         const connection = env.MONGODB_CONNECTION.get(env.MONGODB_CONNECTION.idFromName(getMongoShardName(request, env)));
-        const response = await connection.fetch("https://internal.invalid/internal/video-rooms/earnings",
+        const response = await connection.fetch("https://internal.invalid/internal/video-rooms/earnings", {
           method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ claims, payload: {} })
         });
         const body = await response.json().catch(() => ({ error: "Creator earnings unavailable" }));
