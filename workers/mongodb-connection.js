@@ -411,15 +411,64 @@ export class MongoDBConnection {
     return true;
   }
 
+  async queueFirebaseChatMessageSync(message) {
+    const firebaseConfigured = this.env?.ENABLE_FIREBASE_REALTIME_SYNC === "true" ||
+      Boolean(this.env?.FIREBASE_SERVICE_ACCOUNT_JSON && this.env?.FIREBASE_DATABASE_URL);
+    if (!firebaseConfigured) return false;
+    const storage = this.state?.storage;
+    if (!storage || typeof storage.put !== "function" || typeof storage.setAlarm !== "function") {
+      throw new Error("Durable chat message sync storage is unavailable");
+    }
+    if (!message || typeof message.roomId !== "string" || message.roomId.length < 3 ||
+        message.roomId.length > 260 || typeof message.senderUid !== "string" ||
+        typeof message.receiverUid !== "string" || typeof message._id !== "string" ||
+        !/^[a-fA-F0-9]{24}$/.test(message._id) ||
+        typeof message.messageContent !== "string") {
+      throw new Error("Invalid chat message sync record");
+    }
+    const updatedAt = message.updatedAt || message.deletedAt || message.editedAt || new Date();
+    const revision = updatedAt instanceof Date ? updatedAt.toISOString() : String(updatedAt);
+    if (!Number.isFinite(Date.parse(revision))) throw new Error("Invalid chat message sync revision");
+    const key = "chat-message-sync:" + message._id.toLowerCase();
+    await storage.put(key, {
+      message: {
+        ...message,
+        _id: message._id.toLowerCase(),
+        timestamp: message.timestamp instanceof Date ? message.timestamp.toISOString() : message.timestamp,
+        updatedAt: revision,
+        ...(message.editedAt instanceof Date ? { editedAt: message.editedAt.toISOString() } : {}),
+        ...(message.deletedAt instanceof Date ? { deletedAt: message.deletedAt.toISOString() } : {})
+      },
+      revision,
+      attempts: 0,
+      createdAt: Date.now(),
+      nextAttemptAt: Date.now()
+    });
+    await storage.setAlarm(Date.now() + 1000);
+    return true;
+  }
+
   async alarm() {
     const storage = this.state?.storage;
     if (!storage || typeof storage.list !== "function" ||
         typeof storage.delete !== "function" || typeof storage.setAlarm !== "function") {
-      throw new Error("Durable chat revocation storage is unavailable");
+      throw new Error("Durable chat sync storage is unavailable");
     }
-    const pending = await storage.list({ prefix: "chat-membership-revocation:" });
     let nextAlarmAt = null;
-    for (const [key, record] of pending) {
+    const scheduleRetry = async (key, record, error, label) => {
+      const attempts = Math.min(20, Math.max(0, Number(record.attempts) || 0) + 1);
+      const delayMs = Math.min(6 * 60 * 60 * 1000, 30 * 1000 * (2 ** Math.min(attempts - 1, 10)));
+      const nextAttemptAt = Date.now() + delayMs;
+      await storage.put(key, { ...record, attempts, nextAttemptAt, lastErrorAt: Date.now() });
+      nextAlarmAt = nextAlarmAt === null ? nextAttemptAt : Math.min(nextAlarmAt, nextAttemptAt);
+      console.warn(label, {
+        attempts,
+        message: String(error?.message || "Firebase sync failed").slice(0, 120)
+      });
+    };
+
+    const revocations = await storage.list({ prefix: "chat-membership-revocation:" });
+    for (const [key, record] of revocations) {
       if (!record || typeof record.roomId !== "string" ||
           !Array.isArray(record.participantUids) || record.participantUids.length !== 2) {
         await storage.delete(key);
@@ -430,15 +479,36 @@ export class MongoDBConnection {
         await syncChatRoomMembership(this.env, record.roomId, record.participantUids, false);
         await storage.delete(key);
       } catch (error) {
-        const attempts = Math.min(20, Math.max(0, Number(record.attempts) || 0) + 1);
-        const delayMs = Math.min(6 * 60 * 60 * 1000, 30 * 1000 * (2 ** Math.min(attempts - 1, 10)));
-        const nextAttemptAt = Date.now() + delayMs;
-        await storage.put(key, { ...record, attempts, nextAttemptAt, lastErrorAt: Date.now() });
-        nextAlarmAt = nextAlarmAt === null ? nextAttemptAt : Math.min(nextAlarmAt, nextAttemptAt);
-        console.warn("Firebase chat membership revocation remains pending", {
-          attempts,
-          message: String(error?.message || "Firebase revocation failed").slice(0, 120)
-        });
+        await scheduleRetry(key, record, error, "Firebase chat membership revocation remains pending");
+      }
+    }
+
+    const messageSyncs = await storage.list({ prefix: "chat-message-sync:" });
+    for (const [key, record] of messageSyncs) {
+      if (!record?.message || typeof record.revision !== "string" ||
+          typeof record.message._id !== "string" ||
+          typeof record.message.roomId !== "string") {
+        await storage.delete(key);
+        continue;
+      }
+      try {
+        const { syncChatMessageToRtdb } = await import("./firebase-rtdb.js");
+        await syncChatMessageToRtdb(this.env, record.message);
+        // Do not delete a newer edit/delete queued while this network request
+        // was in flight. The newest snapshot must eventually win in RTDB.
+        const current = typeof storage.get === "function" ? await storage.get(key) : record;
+        if (current?.revision === record.revision) {
+          await storage.delete(key);
+        } else if (current) {
+          nextAlarmAt = Date.now() + 1000;
+        }
+      } catch (error) {
+        const current = typeof storage.get === "function" ? await storage.get(key) : record;
+        if (current?.revision === record.revision) {
+          await scheduleRetry(key, record, error, "Firebase chat message mirror sync remains pending");
+        } else if (current) {
+          nextAlarmAt = Date.now() + 1000;
+        }
       }
     }
     if (nextAlarmAt !== null) await storage.setAlarm(nextAlarmAt);
@@ -6985,7 +7055,18 @@ export class MongoDBConnection {
         { $set: { messageContent: payload.messageContent.trim(), editedAt: now, editedByUid: uid, updatedAt: now } }
       );
       if (!updateResult.matchedCount) return { status: 409, body: { error: "Message changed before the edit could be saved" } };
-      return { status: 200, body: { ...message, messageContent: payload.messageContent.trim(), editedAt: now, editedByUid: uid } };
+      const updatedMessage = {
+        ...message, messageContent: payload.messageContent.trim(),
+        editedAt: now, editedByUid: uid, updatedAt: now
+      };
+      try {
+        await this.queueFirebaseChatMessageSync({ ...updatedMessage, _id: String(id) });
+      } catch (error) {
+        console.warn("Durable Firebase chat edit sync could not be queued", {
+          message: String(error?.message || "Queue unavailable").slice(0, 120)
+        });
+      }
+      return { status: 200, body: updatedMessage };
     } catch { return { status: 503, body: { error: "Unable to edit chat message" } }; }
   }
 
@@ -7016,13 +7097,20 @@ export class MongoDBConnection {
         { $set: { messageContent: "This message was deleted.", deletedAt: now, deletedByUid: uid, updatedAt: now } }
       );
       if (!updateResult.matchedCount) return { status: 409, body: { error: "Message changed before deletion could be saved" } };
+      const deletedMessage = {
+        ...message, messageContent: "This message was deleted.",
+        deletedAt: now, deletedByUid: uid, updatedAt: now
+      };
+      try {
+        await this.queueFirebaseChatMessageSync({ ...deletedMessage, _id: String(id) });
+      } catch (error) {
+        console.warn("Durable Firebase chat delete sync could not be queued", {
+          message: String(error?.message || "Queue unavailable").slice(0, 120)
+        });
+      }
       return {
         status: 200,
-        body: {
-          success: true,
-          messageId,
-          message: { ...message, messageContent: "This message was deleted.", deletedAt: now, deletedByUid: uid }
-        }
+        body: { success: true, messageId, message: deletedMessage }
       };
     } catch { return { status: 503, body: { error: "Unable to delete chat message" } }; }
   }
