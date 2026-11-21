@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { constants, createPublicKey, createSign, generateKeyPairSync, privateEncrypt } from "node:crypto";
-import worker, { RateLimiter, MongoDBConnection, requestCdnObject, isFirebaseDatabaseUrl, enforceAccountRateLimit, buildWebXPayCheckoutForm, buildAnalyticsCsv, normalizeAdminPurchaseActionPayload, enforceCallIceRateLimit, enforceCallStartRateLimit, enforceCallRouteRateLimit } from "./index.js";
+import worker, { RateLimiter, MongoDBConnection, requestCdnObject, isFirebaseDatabaseUrl, enforceAccountRateLimit, buildWebXPayCheckoutForm, buildAnalyticsCsv, normalizeAdminPurchaseActionPayload, enforceCallIceRateLimit, enforceCallStartRateLimit, enforceCallRouteRateLimit, enforceVideoRoomRateLimit } from "./index.js";
 import { deleteFirebaseAuthIdentity, isValidEmailAddress, isValidWebXPayTransactionDate, normalizeWebXPayReference } from "./mongodb-connection.js";
 
 function request(path, method = "GET") {
@@ -2584,6 +2584,45 @@ test("call route quotas reject exhausted signaling with Retry-After", async () =
   const response = await enforceCallRouteRateLimit(env, { sub: "caller-123" }, "signal");
   assert.equal(response.status, 429);
   assert.ok(Number(response.headers.get("retry-after")) >= 1);
+});
+
+test("Video Rooms lifecycle and earnings requests use isolated per-account quotas", async () => {
+  const cases = [
+    ["list", 120, 60000],
+    ["create", 5, 10 * 60 * 1000],
+    ["join", 20, 60000],
+    ["leave", 30, 60000],
+    ["end", 10, 60000],
+    ["earnings", 30, 60000]
+  ];
+  for (const [action, limit, windowMs] of cases) {
+    let observedName = "";
+    let observedPayload = null;
+    const env = { RATE_LIMITER: {
+      idFromName(name) { observedName = name; return name; },
+      get() { return { async fetch(_url, options) {
+        observedPayload = JSON.parse(options.body);
+        return new Response(JSON.stringify({ allowed: true, resetAt: Date.now() + windowMs }), { status: 200 });
+      } }; }
+    } };
+    assert.equal(await enforceVideoRoomRateLimit(env, { sub: "creator-123" }, action), null);
+    assert.equal(observedName, "video-room-" + action + ":creator-123");
+    assert.deepEqual(observedPayload, { key: "video-room-" + action, limit, windowMs });
+  }
+});
+
+test("Video Rooms quotas fail closed and reject exhausted room creation", async () => {
+  const unavailable = await enforceVideoRoomRateLimit({}, { sub: "creator-123" }, "create");
+  assert.equal(unavailable.status, 503);
+  const env = { RATE_LIMITER: {
+    idFromName(name) { assert.equal(name, "video-room-create:creator-123"); return name; },
+    get() { return { async fetch() {
+      return new Response(JSON.stringify({ allowed: false, resetAt: Date.now() + 30000 }), { status: 200 });
+    } }; }
+  } };
+  const limited = await enforceVideoRoomRateLimit(env, { sub: "creator-123" }, "create");
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get("retry-after")) >= 1);
 });
 
 test("call signaling endpoints bypass the generic per-IP API limiter", async () => {
