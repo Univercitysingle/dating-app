@@ -1223,7 +1223,13 @@ test("blocking updates block list and unmatches the pair using sorted UIDs", asy
     updateOne: async (_query, update) => { userUpdate = update; return { matchedCount: 1 }; }
   };
   const matches = { updateOne: async (query, update) => { matchUpdate = { query, update }; return { matchedCount: 1 }; } };
-  const connection = new MongoDBConnection({}, {});
+  const storageValues = new Map();
+  let scheduledAlarm;
+  const storage = {
+    put: async (key, value) => storageValues.set(key, value),
+    setAlarm: async value => { scheduledAlarm = value; }
+  };
+  const connection = new MongoDBConnection({ storage }, {});
   connection.getClient = async () => ({ db: () => ({ collection: (name) =>
     name === "users" ? users : name === "matches" ? matches :
       name === "chatmessages" ? { findOne: async () => ({ roomId: "a-user-z-user" }) } : null
@@ -1234,6 +1240,9 @@ test("blocking updates block list and unmatches the pair using sorted UIDs", asy
   assert.deepEqual(matchUpdate.query, { user1Uid: "a-user", user2Uid: "z-user" });
   assert.equal(matchUpdate.update.$set.status, "unmatched");
   assert.deepEqual(matchUpdate.update.$unset, { likedBy: "" });
+  assert.equal(storageValues.get("chat-membership-revocation:a-user-z-user").roomId, "a-user-z-user");
+  assert.deepEqual(storageValues.get("chat-membership-revocation:a-user-z-user").participantUids, ["z-user", "a-user"]);
+  assert.ok(scheduledAlarm > Date.now());
 });
 
 test("unmatch creates a tombstone for legacy conversations without a match record", async () => {
@@ -1248,7 +1257,13 @@ test("unmatch creates a tombstone for legacy conversations without a match recor
   const messages = {
     findOne: async () => ({ roomId: "user-1-user-2" })
   };
-  const connection = new MongoDBConnection({}, {});
+  const storageValues = new Map();
+  let scheduledAlarm;
+  const storage = {
+    put: async (key, value) => storageValues.set(key, value),
+    setAlarm: async value => { scheduledAlarm = value; }
+  };
+  const connection = new MongoDBConnection({ storage }, {});
   connection.getClient = async () => ({
     db: () => ({
       collection: name => name === "matches" ? matches : messages
@@ -1260,6 +1275,28 @@ test("unmatch creates a tombstone for legacy conversations without a match recor
   assert.deepEqual(insertedMatch.query, { user1Uid: "user-1", user2Uid: "user-2" });
   assert.equal(insertedMatch.update.$set.status, "unmatched");
   assert.equal(insertedMatch.options.upsert, true);
+  assert.equal(storageValues.get("chat-membership-revocation:user-1-user-2").roomId, "user-1-user-2");
+  assert.ok(scheduledAlarm > Date.now());
+});
+
+test("Firebase chat membership revocation alarm retries and backs off after failure", async () => {
+  const values = new Map([["chat-membership-revocation:room-1", {
+    roomId: "room-1", participantUids: ["user-1", "user-2"], attempts: 0,
+    createdAt: Date.now(), nextAttemptAt: Date.now()
+  }]]);
+  let alarmAt;
+  const storage = {
+    list: async ({ prefix }) => new Map([...values].filter(([key]) => key.startsWith(prefix))),
+    put: async (key, value) => values.set(key, value),
+    delete: async key => values.delete(key),
+    setAlarm: async value => { alarmAt = value; }
+  };
+  const connection = new MongoDBConnection({ storage }, {});
+  await connection.alarm();
+  const retried = values.get("chat-membership-revocation:room-1");
+  assert.equal(retried.attempts, 1);
+  assert.ok(retried.nextAttemptAt > Date.now());
+  assert.equal(alarmAt, retried.nextAttemptAt);
 });
 
 test("unblocking removes the target and preserves legacy message shape", async () => {
