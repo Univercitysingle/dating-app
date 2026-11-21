@@ -3,11 +3,22 @@ import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { constants, createPublicKey, createSign, generateKeyPairSync, privateEncrypt } from "node:crypto";
 import worker, { RateLimiter, MongoDBConnection, requestCdnObject, isFirebaseDatabaseUrl, enforceAccountRateLimit, buildWebXPayCheckoutForm, buildAnalyticsCsv, normalizeAdminPurchaseActionPayload, enforceCallIceRateLimit, enforceCallStartRateLimit, enforceCallRouteRateLimit, enforceVideoRoomRateLimit, enforcePhotoVerificationRateLimit } from "./index.js";
-import { deleteFirebaseAuthIdentity, isValidEmailAddress, isValidWebXPayTransactionDate, normalizeWebXPayReference } from "./mongodb-connection.js";
+import { deleteFirebaseAuthIdentity, isValidEmailAddress, isValidWebXPayTransactionDate, isWithinChatMessageMutationWindow, normalizeWebXPayReference } from "./mongodb-connection.js";
 
 function request(path, method = "GET") {
   return new Request("https://dating-app.test" + path, { method });
 }
+
+test("chat message edit and delete windows reject invalid, missing and future timestamps", () => {
+  const now = Date.parse("2026-11-22T12:00:00.000Z");
+  assert.equal(isWithinChatMessageMutationWindow("2026-11-22T11:50:00.000Z", 15 * 60 * 1000, now), true);
+  assert.equal(isWithinChatMessageMutationWindow("2026-11-22T11:40:00.000Z", 15 * 60 * 1000, now), false);
+  assert.equal(isWithinChatMessageMutationWindow("2026-11-22T11:30:00.000Z", 60 * 60 * 1000, now), true);
+  assert.equal(isWithinChatMessageMutationWindow("not-a-date", 60 * 60 * 1000, now), false);
+  assert.equal(isWithinChatMessageMutationWindow(undefined, 60 * 60 * 1000, now), false);
+  assert.equal(isWithinChatMessageMutationWindow("2026-11-22T12:01:00.000Z", 60 * 60 * 1000, now), false);
+  assert.equal(isWithinChatMessageMutationWindow(new Date(now - 60_000), 60_000, now), true);
+});
 
 test("Firebase Realtime Database URL validation requires an actual Firebase hostname", () => {
   assert.equal(isFirebaseDatabaseUrl("https://test-project-default-rtdb.firebaseio.com"), true);
