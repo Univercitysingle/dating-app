@@ -427,15 +427,22 @@ export class MongoDBConnection {
       throw new Error("Invalid chat message sync record");
     }
     const updatedAt = message.updatedAt || message.deletedAt || message.editedAt || new Date();
-    const revision = updatedAt instanceof Date ? updatedAt.toISOString() : String(updatedAt);
-    if (!Number.isFinite(Date.parse(revision))) throw new Error("Invalid chat message sync revision");
+    const revisionTime = updatedAt instanceof Date ? updatedAt.toISOString() : String(updatedAt);
+    if (!Number.isFinite(Date.parse(revisionTime))) throw new Error("Invalid chat message sync revision");
+    // Include the mutation payload so two writes in the same millisecond do
+    // not accidentally share a revision and delete the newer queued snapshot.
+    const revision = [
+      revisionTime, message.messageContent, message.editedByUid || "",
+      message.deletedByUid || "", message.deletedAt instanceof Date
+        ? message.deletedAt.toISOString() : message.deletedAt || ""
+    ].join("\u0000");
     const key = "chat-message-sync:" + message._id.toLowerCase();
     await storage.put(key, {
       message: {
         ...message,
         _id: message._id.toLowerCase(),
         timestamp: message.timestamp instanceof Date ? message.timestamp.toISOString() : message.timestamp,
-        updatedAt: revision,
+        updatedAt: revisionTime,
         ...(message.editedAt instanceof Date ? { editedAt: message.editedAt.toISOString() } : {}),
         ...(message.deletedAt instanceof Date ? { deletedAt: message.deletedAt.toISOString() } : {})
       },
