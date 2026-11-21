@@ -901,13 +901,32 @@ export class MongoDBConnection {
       );
       if (!result.matchedCount) {
         // A previous request may have ended the match but failed while revoking
-        // the Firebase RTDB membership. Treat an already-unmatched pair as an
-        // idempotent retry and return the room ID so the caller can finish revocation.
+        // Firebase RTDB membership. Treat an already-unmatched pair as an
+        // idempotent retry so the caller can finish revocation.
         const existingMatch = await db.collection("matches").findOne(
           { user1Uid, user2Uid },
           { projection: { status: 1 } }
         );
-        if (existingMatch?.status !== "unmatched") {
+        if (existingMatch?.status === "unmatched") {
+          // Continue below and return the conversation room for retry.
+        } else if (!existingMatch && typeof conversation?.roomId === "string") {
+          // Legacy conversations can exist without a matches document. Create
+          // an unmatched tombstone so the normal chat authorization checks
+          // immediately stop treating that legacy room as an active conversation.
+          await db.collection("matches").updateOne(
+            { user1Uid, user2Uid },
+            {
+              $set: {
+                status: "unmatched",
+                unmatchedBy: currentUid,
+                unmatchedAt: new Date(),
+                updatedAt: new Date()
+              },
+              $unset: { likedBy: "" }
+            },
+            { upsert: true }
+          );
+        } else {
           return { status: 404, body: { error: "An active match with this person was not found." } };
         }
       }
