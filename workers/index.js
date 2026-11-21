@@ -622,6 +622,31 @@ export function enforceCallRouteRateLimit(env, claims, action) {
   );
 }
 
+export function enforceVideoRoomRateLimit(env, claims, action) {
+  const uid = typeof claims?.sub === "string" ? claims.sub : "";
+  if (!uid) return json({ error: "Unauthorized" }, 401);
+  // Video-room lifecycle operations have separate quotas from WebRTC polling
+  // and ICE credentials, so abuse cannot consume the normal call budget.
+  const limits = {
+    list: { limit: 120, windowMs: 60 * 1000, message: "Video Rooms updates are arriving too quickly. Please retry shortly." },
+    create: { limit: 5, windowMs: 10 * 60 * 1000, message: "Too many Video Rooms have been created. Please wait before trying again." },
+    join: { limit: 20, windowMs: 60 * 1000, message: "Too many Video Rooms join attempts. Please retry shortly." },
+    leave: { limit: 30, windowMs: 60 * 1000, message: "Too many Video Rooms leave requests. Please retry shortly." },
+    end: { limit: 10, windowMs: 60 * 1000, message: "Too many Video Rooms end requests. Please retry shortly." },
+    earnings: { limit: 30, windowMs: 60 * 1000, message: "Too many Video Rooms earnings requests. Please retry shortly." }
+  };
+  const policy = limits[action];
+  if (!policy) return json({ error: "Invalid Video Rooms action" }, 400);
+  return enforceAccountRateLimit(
+    env,
+    "video-room-" + action,
+    uid,
+    policy.limit,
+    policy.windowMs,
+    policy.message
+  );
+}
+
 export class RateLimiter {
   constructor(state) { this.state = state; }
 
@@ -2713,8 +2738,10 @@ export default {
       if (!env.FIREBASE_PROJECT_ID || !env.MONGODB_CONNECTION) return json({ error: "Video Rooms service unavailable" }, 503);
       try {
         const claims = await authenticateFirebaseRequest(request, env.FIREBASE_PROJECT_ID);
+        const rateLimit = await enforceVideoRoomRateLimit(env, claims, "earnings");
+        if (rateLimit) return rateLimit;
         const connection = env.MONGODB_CONNECTION.get(env.MONGODB_CONNECTION.idFromName(getMongoShardName(request, env)));
-        const response = await connection.fetch("https://internal.invalid/internal/video-rooms/earnings", {
+        const response = await connection.fetch("https://internal.invalid/internal/video-rooms/earnings",
           method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ claims, payload: {} })
         });
         const body = await response.json().catch(() => ({ error: "Creator earnings unavailable" }));
@@ -2741,6 +2768,8 @@ export default {
       if (!env.FIREBASE_PROJECT_ID || !env.MONGODB_CONNECTION) return json({ error: "Video Rooms service unavailable" }, 503);
       try {
         const claims = await authenticateFirebaseRequest(request, env.FIREBASE_PROJECT_ID);
+        const rateLimit = await enforceVideoRoomRateLimit(env, claims, action);
+        if (rateLimit) return rateLimit;
         const connection = env.MONGODB_CONNECTION.get(env.MONGODB_CONNECTION.idFromName(getMongoShardName(request, env)));
         const accessResponse = await connection.fetch("https://internal.invalid/internal/dark-fantasy/status", {
           method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ claims })
