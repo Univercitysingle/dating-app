@@ -111,3 +111,30 @@ Open cross-document gaps to close and track: (1) full API route/method/authentic
 ## Security remediation continuation (2026-11-18)
 
 The Dark Fantasy regional-access inconsistency was corrected on `migrate-to-serverless`: communities and the main feature handler now use the same fail-closed regional gate as catalogue and Video Rooms ICE configuration. Wildcard-only country configuration is rejected. Regression tests were expanded across these route families. Source commits: `9f60b8f002fd88f06e3dd86c1b8cac8b89c7a6cd` and `345bffaf4d1556637addc2ad1b69eb56d70fe4e`. Tests have not been run and the change is not confirmed deployed. Next security work: apply appropriate call endpoint rate controls while preserving normal polling, then test abuse scenarios and the core two-account call journey.
+
+
+## Verified staging checkpoint (2026-11-22)
+
+This section supersedes earlier statements that GitHub Actions quota was exhausted or that the latest Worker source had not been deployed. It records only evidence from commit `e3d998e73ff8b7f5c20660471bc5b9774380ece3` on `migrate-to-serverless`.
+
+### Verified on this commit
+
+- Worker unit tests passed in deployment workflow run [45012261715](https://github.com/Univercitysingle/dating-app/actions/runs/45012261715).
+- Isolated staging Worker deployment completed successfully. The workflow verified `/health`, `/ready`, MongoDB connectivity, and anonymous rejection for authentication, support-ticket, migrated chat, admin report, purchase, and refund route families.
+- `/ready` returned `{"status":"ready","dependencies":{"mongodb":"ok","firebase":"configuration_present"}}`. This proves a live MongoDB ping and Firebase configuration presence only, not Firebase service connectivity or an authenticated RTDB write.
+- CodeQL completed successfully in run [45012261753](https://github.com/Univercitysingle/dating-app/actions/runs/45012261753).
+- OWASP ZAP passive baseline completed successfully in run [45012261722](https://github.com/Univercitysingle/dating-app/actions/runs/45012261722): 67 PASS, zero new/in-progress WARN or FAIL alerts, and one reviewed IGNORE for non-storable content. Coverage was limited to four discovered URLs (API root, `/`, `/robots.txt`, and `/sitemap.xml`). This is not an authenticated API scan, active scan, VAPT, or proof that all API routes are secure.
+- The deployment workflow supplied staging MongoDB, WebXPay public/secret keys, frontend URL, and Firebase database URL. The same run showed `FIREBASE_SERVICE_ACCOUNT_JSON`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD_HASH`, and `CRON_SECRET` unset. Therefore password-based superadmin login and manual cron endpoints remain unavailable by design until their secrets are configured.
+
+### Remaining release gates
+
+1. Run authenticated, multi-account API contract tests against staging. The existing route-family smoke gate checks that known legacy paths do not fall through to 404/501; it does not establish full response-schema or business-rule parity.
+2. Complete real Firebase Auth and RTDB integration tests using separate user accounts, including chat membership, block/unmatch, deleted-account cleanup, and push notification delivery.
+3. Complete a WebXPay sandbox checkout and callback/replay/reconciliation test. Configured keys and a reachable callback route are not evidence of a completed payment.
+4. Configure and verify the superadmin and cron secrets, then test least-privilege admin actions and scheduled expiration behavior.
+5. Deploy the Pages preview from this branch after confirming the required Pages project and build environment configuration. Verify the same-origin API proxy and all frontend environment values against the staging Worker.
+6. Expand security testing beyond the four-URL passive baseline: authenticated route coverage, authorization matrix, abuse/rate-limit tests, file-upload validation, payment callback replay, and manual VAPT. Do not alter the existing CDN Worker.
+7. Finish chat and support-ticket message edit/delete authorization, immutable admin audit events, backup/restore drills, account export/deletion retention checks, PWA/device accessibility, and load testing. The 1,000-concurrent-user target is not certified.
+8. Keep production cutover blocked until all above gates have evidence, a rollback plan, and explicit approval.
+
+The current branch head is `e3d998e73ff8b7f5c20660471bc5b9774380ece3`. No production deployment, DNS change, merge to `main`, or CDN Worker modification was performed.
