@@ -2,10 +2,11 @@ export function isFirebaseRtdbConfigured(env) {
   try {
     const account = JSON.parse(String(env?.FIREBASE_SERVICE_ACCOUNT_JSON || ""));
     if (!account || typeof account.client_email !== "string" ||
-        typeof account.private_key !== "string" || !account.private_key.includes("PRIVATE KEY") ||
+        typeof account.private_key !== "string" ||
         typeof account.project_id !== "string" || account.project_id !== env.FIREBASE_PROJECT_ID) {
       return false;
     }
+    createPrivateKey(account.private_key);
     const configured = String(env.FIREBASE_DATABASE_URL ||
       (env.FIREBASE_PROJECT_ID ? "https://" + env.FIREBASE_PROJECT_ID + "-default-rtdb.firebaseio.com" : ""));
     const parsed = new URL(configured);
@@ -20,7 +21,7 @@ export function isFirebaseRtdbConfigured(env) {
 }
 
 import { Buffer } from "node:buffer";
-import { createSign } from "node:crypto";
+import { createPrivateKey, createSign } from "node:crypto";
 
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const FIREBASE_DATABASE_SCOPE = "https://www.googleapis.com/auth/firebase.database";
