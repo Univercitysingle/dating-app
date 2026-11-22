@@ -224,6 +224,14 @@ test("Firebase RTDB readiness requires a matching service account and trusted da
   assert.equal(isFirebaseRtdbConfigured(env), true);
   assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_PROJECT_ID: "other-project" }), false);
   assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_SERVICE_ACCOUNT_JSON: "" }), false);
+  assert.equal(isFirebaseRtdbConfigured({
+    ...env,
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+      project_id: "test-project",
+      client_email: "firebase-admin@test-project.iam.gserviceaccount.com",
+      private_key: "not-a-valid-private-key"
+    })
+  }), false);
   assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_DATABASE_URL: "https://attacker.example" }), false);
   assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_DATABASE_URL: "http://test-project-default-rtdb.firebaseio.com" }), false);
 });
