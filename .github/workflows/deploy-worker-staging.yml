@@ -295,10 +295,18 @@ jobs:
           WORKER_URL: ${{ steps.deploy.outputs.worker_url }}
         run: curl --fail --silent --show-error "$WORKER_URL/health"
 
-      - name: Verify staging readiness and MongoDB connectivity
+      - name: Verify staging readiness and dependency configuration
         env:
           WORKER_URL: ${{ steps.deploy.outputs.worker_url }}
-        run: curl --fail --silent --show-error "$WORKER_URL/ready"
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error "$WORKER_URL/ready" -o /tmp/worker-ready.json
+          cat /tmp/worker-ready.json
+          jq -e '.status == "ready" and .dependencies.mongodb == "ok" and .dependencies.firebaseAuth == "configuration_present" and (.dependencies.firebaseRtdb == "configured" or .dependencies.firebaseRtdb == "not_configured")' /tmp/worker-ready.json >/dev/null
+          if [[ "$(jq -r '.dependencies.firebaseRtdb' /tmp/worker-ready.json)" != "configured" ]]; then
+            echo "::warning::Firebase RTDB service-account configuration is missing or invalid. Server-side RTDB chat mirroring and membership cleanup are not ready; configure FIREBASE_SERVICE_ACCOUNT_JSON (or the supported credential inputs) on the staging Worker."
+          fi
 
       - name: Verify authentication route rejects anonymous requests
         env:
