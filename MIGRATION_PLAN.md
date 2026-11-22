@@ -138,3 +138,10 @@ This section supersedes earlier statements that GitHub Actions quota was exhaust
 8. Keep production cutover blocked until all above gates have evidence, a rollback plan, and explicit approval.
 
 The current branch head is `e3d998e73ff8b7f5c20660471bc5b9774380ece3`. No production deployment, DNS change, merge to `main`, or CDN Worker modification was performed.
+
+
+## Firebase RTDB readiness visibility (2026-11-22)
+
+The Worker `/ready` response now separates Firebase Authentication project configuration from Firebase RTDB server-side mirroring configuration. The RTDB status is reported as `configured` only when the service-account JSON parses, its project matches `FIREBASE_PROJECT_ID`, its private key is a valid RSA PEM, and the database URL is HTTPS on an accepted Firebase RTDB hostname. Invalid or missing configuration is reported as `not_configured` without exposing credentials. The readiness endpoint still distinguishes configuration from a live RTDB connectivity test; it does not claim that deployed RTDB rules, IAM, or end-to-end chat access have passed.
+
+The staging deployment workflow now validates the readiness response and emits a warning when RTDB service-account configuration is absent or invalid. Worker unit tests cover matching project identity, malformed keys, untrusted hosts, and readiness response fields. A passing configuration check is not a substitute for deployed-rule emulator and two-account staging acceptance.
