@@ -274,6 +274,7 @@ jobs:
             })]);
           }
           const failures = [];
+          let validAccount = null;
           for (const [source, raw] of candidates) {
             try {
               const account = JSON.parse(raw);
@@ -290,14 +291,17 @@ jobs:
                 failures.push(source + ": private_key_not_rsa");
                 continue;
               }
-              process.stdout.write(JSON.stringify(account));
-              process.exit(0);
+              validAccount = account;
+              break;
             } catch {
               failures.push(source + ": invalid_json_or_rsa_private_key");
             }
           }
-          console.error("No valid Firebase service-account credential source matched FIREBASE_PROJECT_ID. Safe diagnostics: " + failures.join("; "));
-          process.exit(2);
+          if (!validAccount) {
+            console.error("No valid Firebase service-account credential source matched FIREBASE_PROJECT_ID. Safe diagnostics: " + failures.join("; "));
+            process.exit(2);
+          }
+          process.stdout.write(JSON.stringify(validAccount));
           NODE
             echo "Validated and configured Firebase service-account credentials for the expected project."
           else
