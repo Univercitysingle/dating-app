@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import PropTypes from 'prop-types';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
+import useGsapEntrance from '../hooks/useGsapEntrance';
 import SuperLikeNotification from './SuperLikeNotification';
 import ProfileDetailView from './profile/ProfileDetailView';
 import { resolvePhotoUrl, resolveWorkerPhotoUrl } from '../utils/media';
@@ -79,6 +80,7 @@ const SwipeCard = ({ user, onVote, onSwipe, style, superLike }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
   const [exitX, setExitX] = useState(0);
+  const captionAnimationRef = useGsapEntrance({ y: 12, duration: 0.42, stagger: 0, ease: 'power2.out' });
 
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-30, 30]);
@@ -232,7 +234,7 @@ const SwipeCard = ({ user, onVote, onSwipe, style, superLike }) => {
                 </div>
 
                 {/* Basic Info Overlay */}
-                <div className="discover-card-caption absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-neutral-950/95 via-neutral-900/35 to-transparent h-1/2 flex flex-col justify-end">
+                <div ref={captionAnimationRef} className="discover-card-caption absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-neutral-950/95 via-neutral-900/35 to-transparent h-1/2 flex flex-col justify-end">
                     <div className="mb-3 flex flex-wrap items-center gap-2">
                       {user.verified && <span className="discover-profile-badge"><span aria-hidden="true">✓</span> Verified</span>}
                       {user.relationshipGoals && <span className="discover-profile-badge">{user.relationshipGoals}</span>}

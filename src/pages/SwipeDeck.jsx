@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import useGsapEntrance from '../hooks/useGsapEntrance';
 import apiClient from '../api/apiClient';
 import SwipeCard from '../components/SwipeCard';
 import { useNavigate } from 'react-router-dom';
@@ -8,40 +9,44 @@ import Filter from '../components/Filter';
 import { getUserFriendlyError } from '../utils/apiErrors';
 import { resolvePhotoUrl } from '../utils/media';
 
-const MatchModal = ({ matchInfo, currentUserPhoto, onContinue, onChat }) => (
-    <div className="absolute inset-0 bg-neutral-900 bg-opacity-60 backdrop-blur-sm flex flex-col justify-center items-center z-50 transition-opacity duration-300">
-        <div className="text-center">
-            <h2 className="text-5xl font-bold text-white mb-2 animate-pulse">
-                {matchInfo.superLike ? 'It\'s a Super Match!' : 'It\'s a Match!'}
-            </h2>
-            <p className="text-xl text-accent">
-                {matchInfo.superLike ? `${matchInfo.name || 'someone'} super liked you!` : `You and ${matchInfo.name || 'someone'} liked each other.`}
-            </p>
-        </div>
-        <div className="flex items-center my-8">
-            <div className="w-32 h-32 overflow-hidden rounded-full bg-neutral-700 border-4 border-white transform -rotate-12">
-              {currentUserPhoto ? <img src={resolvePhotoUrl(currentUserPhoto)} alt="Your profile" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-3xl text-white" aria-label="Your profile photo unavailable">♡</div>}
+const MatchModal = ({ matchInfo, currentUserPhoto, onContinue, onChat }) => {
+    const animationRef = useGsapEntrance({
+        selector: '[data-gsap-enter]',
+        y: 22,
+        duration: 0.56,
+        stagger: 0.1,
+        ease: 'power3.out',
+    });
+
+    return (
+        <div ref={animationRef} className="absolute inset-0 bg-neutral-900 bg-opacity-60 backdrop-blur-sm flex flex-col justify-center items-center z-50 transition-opacity duration-300" role="dialog" aria-modal="true" aria-labelledby="match-celebration-title">
+            <div className="text-center">
+                <h2 id="match-celebration-title" data-gsap-enter className="text-5xl font-bold text-white mb-2">
+                    {matchInfo.superLike ? 'It\'s a Super Match!' : 'It\'s a Match!'}
+                </h2>
+                <p data-gsap-enter className="text-xl text-accent">
+                    {matchInfo.superLike ? `${matchInfo.name || 'someone'} super liked you!` : `You and ${matchInfo.name || 'someone'} liked each other.`}
+                </p>
             </div>
-            <div className="w-32 h-32 overflow-hidden rounded-full bg-neutral-700 border-4 border-white transform rotate-12 -ml-8">
-              {Array.isArray(matchInfo.photos) && matchInfo.photos[0] ? <img src={resolvePhotoUrl(typeof matchInfo.photos[0] === 'string' ? matchInfo.photos[0] : matchInfo.photos[0].url)} alt={matchInfo.name ? `${matchInfo.name}'s profile` : 'Matched profile'} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-3xl text-white" aria-label="Matched profile photo unavailable">♡</div>}
+            <div className="flex items-center my-8">
+                <div data-gsap-enter className="w-32 h-32 overflow-hidden rounded-full bg-neutral-700 border-4 border-white transform -rotate-12">
+                  {currentUserPhoto ? <img src={resolvePhotoUrl(currentUserPhoto)} alt="Your profile" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-3xl text-white" aria-label="Your profile photo unavailable">♡</div>}
+                </div>
+                <div data-gsap-enter className="w-32 h-32 overflow-hidden rounded-full bg-neutral-700 border-4 border-white transform rotate-12 -ml-8">
+                  {Array.isArray(matchInfo.photos) && matchInfo.photos[0] ? <img src={resolvePhotoUrl(typeof matchInfo.photos[0] === 'string' ? matchInfo.photos[0] : matchInfo.photos[0].url)} alt={matchInfo.name ? `${matchInfo.name}'s profile` : 'Matched profile photo'} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-3xl text-white" aria-label="Matched profile photo unavailable">♡</div>}
+                </div>
+            </div>
+            <div data-gsap-enter className="flex flex-col items-center">
+                 <button onClick={onChat} className="mt-4 px-8 py-3 bg-primary text-white rounded-full text-lg font-semibold hover:bg-primary-dark transition-transform transform hover:scale-105">
+                    Send a Message
+                </button>
+                <button onClick={onContinue} className="mt-4 px-8 py-2 text-white text-md">
+                    Keep Swiping
+                </button>
             </div>
         </div>
-        <div className="flex flex-col items-center">
-             <button
-                onClick={onChat}
-                className="mt-4 px-8 py-3 bg-primary text-white rounded-full text-lg font-semibold hover:bg-primary-dark transition-transform transform hover:scale-105"
-            >
-                Send a Message
-            </button>
-            <button
-                onClick={onContinue}
-                className="mt-4 px-8 py-2 text-white text-md"
-            >
-                Keep Swiping
-            </button>
-        </div>
-    </div>
-);
+    );
+};
 
 const NoMoreProfiles = ({ onRefresh }) => (
     <div className="discover-empty-state">
