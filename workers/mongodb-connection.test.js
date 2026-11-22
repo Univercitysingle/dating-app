@@ -5712,7 +5712,9 @@ test("unmatch retry does not treat a missing or pending match as already complet
   for (const existingMatch of [null, { status: "pending" }]) {
     const db = {
       collection(name) {
-        if (name === "chatmessages") return { findOne: async () => ({ roomId: "alice-bob" }) };
+        if (name === "chatmessages") return {
+          findOne: async () => existingMatch ? ({ roomId: "alice-bob" }) : null
+        };
         if (name === "matches") return {
           updateOne: async () => ({ matchedCount: 0 }),
           findOne: async () => existingMatch
