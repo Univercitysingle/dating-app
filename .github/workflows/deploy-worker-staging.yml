@@ -34,6 +34,8 @@ jobs:
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
       WEBXPAY_PUBLIC_KEY: ${{ secrets.WEBXPAY_PUBLIC_KEY }}
       WEBXPAY_SECRET_KEY: ${{ secrets.WEBXPAY_SECRET_KEY }}
+      WEBXPAY_CHECKOUT_URL: ${{ secrets.WEBXPAY_CHECKOUT_URL }}
+      WEBXPAY_USD_SETTLEMENT_APPROVED: ${{ secrets.WEBXPAY_USD_SETTLEMENT_APPROVED || 'false' }}
       DARK_FANTASY_PAYMENTS_APPROVED: ${{ secrets.DARK_FANTASY_PAYMENTS_APPROVED || 'false' }}
       TURN_URLS: ${{ secrets.TURN_URLS }}
       TURN_SHARED_SECRET: ${{ secrets.TURN_SHARED_SECRET }}
@@ -95,6 +97,16 @@ jobs:
           test "${#JWT_SECRET}" -ge 32 || { echo "::error::JWT_SECRET must be at least 32 characters."; exit 1; }
           test -n "$WEBXPAY_PUBLIC_KEY" || { echo "::error::Missing GitHub secret WEBXPAY_PUBLIC_KEY"; exit 1; }
           test -n "$WEBXPAY_SECRET_KEY" || { echo "::error::Missing GitHub secret WEBXPAY_SECRET_KEY"; exit 1; }
+          case "${WEBXPAY_USD_SETTLEMENT_APPROVED,,}" in
+            true|false) ;;
+            *) echo "::error::WEBXPAY_USD_SETTLEMENT_APPROVED must be true or false."; exit 1 ;;
+          esac
+          if [[ "$WEBXPAY_USD_SETTLEMENT_APPROVED" == "true" ]]; then
+            test -n "$WEBXPAY_CHECKOUT_URL" || { echo "::error::USD settlement cannot be enabled without WEBXPAY_CHECKOUT_URL."; exit 1; }
+            node -e 'const u=new URL(process.env.WEBXPAY_CHECKOUT_URL); if(u.protocol!=="https:"||u.username||u.password||u.hash) process.exit(1)' || { echo "::error::WEBXPAY_CHECKOUT_URL must be a trusted HTTPS checkout URL."; exit 1; }
+          elif [[ -n "$WEBXPAY_CHECKOUT_URL" ]]; then
+            node -e 'const u=new URL(process.env.WEBXPAY_CHECKOUT_URL); if(u.protocol!=="https:"||u.username||u.password||u.hash) process.exit(1)' || { echo "::error::WEBXPAY_CHECKOUT_URL must be a trusted HTTPS checkout URL."; exit 1; }
+          fi
           test -n "$TURNIX_API_TOKEN" || { echo "::error::Missing GitHub secret TURNIX_API_TOKEN"; exit 1; }
           if [[ -n "$VAPID_PUBLIC_KEY" || -n "$VAPID_PRIVATE_KEY" || -n "$VAPID_SUBJECT" ]]; then
             test -n "$VAPID_PUBLIC_KEY" && test -n "$VAPID_PRIVATE_KEY" && [[ "$VAPID_PUBLIC_KEY" =~ ^[A-Za-z0-9_-]{80,100}$ ]] && [[ "$VAPID_PRIVATE_KEY" =~ ^[A-Za-z0-9_-]{40,50}$ ]] && [[ "$VAPID_SUBJECT" =~ ^mailto:[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] || { echo "::error::Set valid base64url VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, and mailto: VAPID_SUBJECT GitHub secrets together."; exit 1; }
@@ -153,6 +165,7 @@ jobs:
         run: |
           set -euo pipefail
           deploy_args=(deploy --config wrangler.jsonc --env staging --var "FIREBASE_PROJECT_ID:$FIREBASE_PROJECT_ID" --var "CDN_HOSTNAME:$CDN_HOSTNAME")
+          if [[ -n "$WEBXPAY_CHECKOUT_URL" ]]; then deploy_args+=(--var "WEBXPAY_CHECKOUT_URL:$WEBXPAY_CHECKOUT_URL"); fi
           if [[ -n "$FRONTEND_URL" ]]; then deploy_args+=(--var "FRONTEND_URL:$FRONTEND_URL"); fi
           npx --yes wrangler@4 "${deploy_args[@]}" 2>&1 | tee /tmp/wrangler-deploy.log
           WORKER_URL="$(grep -Eo 'https://dating-app-api-staging\.[a-z0-9-]+\.workers\.dev' /tmp/wrangler-deploy.log | tail -n 1 || true)"
@@ -184,6 +197,17 @@ jobs:
           set -euo pipefail
           printf '%s' "$WEBXPAY_PUBLIC_KEY" | npx --yes wrangler@4 secret put WEBXPAY_PUBLIC_KEY --config wrangler.jsonc --env staging
           printf '%s' "$WEBXPAY_SECRET_KEY" | npx --yes wrangler@4 secret put WEBXPAY_SECRET_KEY --config wrangler.jsonc --env staging
+
+      - name: Configure USD WebXPay settlement approval gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$WEBXPAY_USD_SETTLEMENT_APPROVED" | npx --yes wrangler@4 secret put WEBXPAY_USD_SETTLEMENT_APPROVED --config wrangler.jsonc --env staging
+          if [[ "$WEBXPAY_USD_SETTLEMENT_APPROVED" == "true" ]]; then
+            echo "USD WebXPay settlement is explicitly approved and checkout URL is configured."
+          else
+            echo "::warning::USD WebXPay settlement remains disabled. Subscription and store-item checkout must return 503 without creating payment records until merchant USD settlement is approved."
+          fi
 
       - name: Configure Video Rooms payment approval gate
         shell: bash
@@ -485,6 +509,23 @@ jobs:
           for PATH_TO_CHECK in "/api/purchase/status/0123456789abcdef01234567" "/api/subscription/status/0123456789abcdef01234567" "/api/admin/reports" "/api/verification" "/api/admin/photo-verifications"; do
             STATUS="$(curl --silent --show-error --output /tmp/route-response.json --write-out '%{http_code}' "$WORKER_URL$PATH_TO_CHECK")"
             test "$STATUS" = "401" || { echo "Expected anonymous request to $PATH_TO_CHECK to return 401; received $STATUS"; cat /tmp/route-response.json; exit 1; }
+          done
+
+      - name: Verify USD checkout remains fail-closed until merchant settlement approval
+        env:
+          WORKER_URL: ${{ steps.deploy.outputs.worker_url }}
+          WEBXPAY_USD_SETTLEMENT_APPROVED: ${{ env.WEBXPAY_USD_SETTLEMENT_APPROVED }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$WEBXPAY_USD_SETTLEMENT_APPROVED" == "true" ]]; then
+            echo "USD settlement is approved. Live payment creation is not exercised by this anonymous smoke test."
+            exit 0
+          fi
+          for PATH_TO_CHECK in "/api/subscription" "/api/purchase/store-item"; do
+            STATUS="$(curl --silent --show-error --output /tmp/usd-checkout-response.json --write-out '%{http_code}' --request POST --header 'content-type: application/json' --data '{}' "$WORKER_URL$PATH_TO_CHECK")"
+            test "$STATUS" = "503" || { echo "::error::Expected $PATH_TO_CHECK to remain disabled with HTTP 503 until USD settlement approval; received $STATUS"; cat /tmp/usd-checkout-response.json; exit 1; }
+            jq -e '.error == "USD checkout is not available yet. No payment has been created."' /tmp/usd-checkout-response.json >/dev/null || { echo "::error::Disabled checkout did not return the explicit no-payment-created response."; cat /tmp/usd-checkout-response.json; exit 1; }
           done
 
       - name: Verify admin purchase and refund routes reject anonymous requests
