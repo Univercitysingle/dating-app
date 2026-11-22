@@ -239,6 +239,11 @@ test("GET /ready reports ready only when the MongoDB probe succeeds", async () =
     FIREBASE_PROJECT_ID: "test-project",
     MONGODB_URI: "mongodb://unused",
     MONGODB_DATABASE: "test",
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+      project_id: "test-project",
+      client_email: "firebase-admin@test-project.iam.gserviceaccount.com",
+      private_key: "-----BEGIN PRIVATE KEY-----\\ntest\\n-----END PRIVATE KEY-----"
+    }),
     MONGODB_CONNECTION: {
       idFromName: (name) => name,
       get: () => ({ fetch: async () => new Response("ok", { status: 200 }) })
@@ -247,7 +252,11 @@ test("GET /ready reports ready only when the MongoDB probe succeeds", async () =
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     status: "ready",
-    dependencies: { mongodb: "ok", firebase: "configuration_present" }
+    dependencies: {
+      mongodb: "ok",
+      firebaseAuth: "configuration_present",
+      firebaseRtdb: "configured"
+    }
   });
 });
 
