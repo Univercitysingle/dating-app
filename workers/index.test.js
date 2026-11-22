@@ -235,6 +235,11 @@ test("GET /ready fails closed when MongoDB binding is missing", async () => {
 });
 
 test("GET /ready reports ready only when the MongoDB probe succeeds", async () => {
+  const { privateKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: "pkcs8", format: "pem" },
+    publicKeyEncoding: { type: "spki", format: "pem" }
+  });
   const response = await worker.fetch(request("/ready"), {
     FIREBASE_PROJECT_ID: "test-project",
     MONGODB_URI: "mongodb://unused",
