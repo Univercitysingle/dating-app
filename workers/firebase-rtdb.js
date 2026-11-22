@@ -1,3 +1,24 @@
+export function isFirebaseRtdbConfigured(env) {
+  try {
+    const account = JSON.parse(String(env?.FIREBASE_SERVICE_ACCOUNT_JSON || ""));
+    if (!account || typeof account.client_email !== "string" ||
+        typeof account.private_key !== "string" || !account.private_key.includes("PRIVATE KEY") ||
+        typeof account.project_id !== "string" || account.project_id !== env.FIREBASE_PROJECT_ID) {
+      return false;
+    }
+    const configured = String(env.FIREBASE_DATABASE_URL ||
+      (env.FIREBASE_PROJECT_ID ? "https://" + env.FIREBASE_PROJECT_ID + "-default-rtdb.firebaseio.com" : ""));
+    const parsed = new URL(configured);
+    const host = parsed.hostname.toLowerCase();
+    const validHost = host === "firebaseio.com" || host.endsWith(".firebaseio.com") ||
+      host === "firebasedatabase.app" || host.endsWith(".firebasedatabase.app");
+    return parsed.protocol === "https:" && validHost && !parsed.username && !parsed.password &&
+      !parsed.search && !parsed.hash && (parsed.pathname === "/" || parsed.pathname === "");
+  } catch {
+    return false;
+  }
+}
+
 import { Buffer } from "node:buffer";
 import { createSign } from "node:crypto";
 
