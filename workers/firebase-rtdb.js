@@ -6,7 +6,7 @@ export function isFirebaseRtdbConfigured(env) {
         typeof account.project_id !== "string" || account.project_id !== env.FIREBASE_PROJECT_ID) {
       return false;
     }
-    createPrivateKey(account.private_key);
+    if (createPrivateKey(account.private_key).asymmetricKeyType !== "rsa") return false;
     const configured = String(env.FIREBASE_DATABASE_URL ||
       (env.FIREBASE_PROJECT_ID ? "https://" + env.FIREBASE_PROJECT_ID + "-default-rtdb.firebaseio.com" : ""));
     const parsed = new URL(configured);
