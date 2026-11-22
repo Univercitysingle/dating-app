@@ -1059,24 +1059,10 @@ export class MongoDBConnection {
         );
         if (existingMatch?.status === "unmatched") {
           // Continue below and return the conversation room for retry.
-        } else if (!existingMatch && typeof conversation?.roomId === "string") {
-          // Legacy conversations can exist without a matches document. Create
-          // an unmatched tombstone so the normal chat authorization checks
-          // immediately stop treating that legacy room as an active conversation.
-          await db.collection("matches").updateOne(
-            { user1Uid, user2Uid },
-            {
-              $set: {
-                status: "unmatched",
-                unmatchedBy: currentUid,
-                unmatchedAt: new Date(),
-                updatedAt: new Date()
-              },
-              $unset: { likedBy: "" }
-            },
-            { upsert: true }
-          );
         } else {
+          // A conversation room alone is not proof of a valid match. Do not
+          // create an unmatched tombstone for missing or pending match records.
+          // Only an existing unmatched record is eligible for an idempotent retry.
           return { status: 404, body: { error: "An active match with this person was not found." } };
         }
       }
