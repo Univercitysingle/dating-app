@@ -259,35 +259,51 @@ jobs:
           if [[ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" || -n "$FIREBASE_CREDENTIALS_BASE64" || ( -n "$FIREBASE_CLIENT_EMAIL" && -n "$FIREBASE_PRIVATE_KEY" ) ]]; then
             node <<'NODE' | npx --yes wrangler@4 secret put FIREBASE_SERVICE_ACCOUNT_JSON --config wrangler.jsonc --env staging
           const { createPrivateKey } = require("node:crypto");
-          let raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-          if (!raw && process.env.FIREBASE_CREDENTIALS_BASE64) {
-            raw = Buffer.from(process.env.FIREBASE_CREDENTIALS_BASE64, "base64").toString("utf8");
+          const candidates = [];
+          if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+            candidates.push(["FIREBASE_SERVICE_ACCOUNT_JSON", process.env.FIREBASE_SERVICE_ACCOUNT_JSON]);
           }
-          if (!raw && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
-            raw = JSON.stringify({
+          if (process.env.FIREBASE_CREDENTIALS_BASE64) {
+            candidates.push(["FIREBASE_CREDENTIALS_BASE64", Buffer.from(process.env.FIREBASE_CREDENTIALS_BASE64, "base64").toString("utf8")]);
+          }
+          if (process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
+            candidates.push(["FIREBASE_CLIENT_EMAIL/FIREBASE_PRIVATE_KEY", JSON.stringify({
               project_id: process.env.FIREBASE_PROJECT_ID,
               client_email: process.env.FIREBASE_CLIENT_EMAIL,
               private_key: process.env.FIREBASE_PRIVATE_KEY
-            });
+            })]);
           }
-          try {
-            const account = JSON.parse(raw || "");
-            account.private_key = String(account.private_key || "").replace(/\\n/g, "\n");
-            if (account.project_id !== process.env.FIREBASE_PROJECT_ID ||
-                typeof account.client_email !== "string" ||
-                createPrivateKey(account.private_key).asymmetricKeyType !== "rsa") {
-              throw new Error("invalid identity or RSA key");
+          const failures = [];
+          for (const [source, raw] of candidates) {
+            try {
+              const account = JSON.parse(raw);
+              account.private_key = String(account.private_key || "").replace(/\\n/g, "\n");
+              if (account.project_id !== process.env.FIREBASE_PROJECT_ID) {
+                failures.push(source + ": project_id_mismatch");
+                continue;
+              }
+              if (typeof account.client_email !== "string" || !account.client_email.includes("@")) {
+                failures.push(source + ": client_email_missing_or_invalid");
+                continue;
+              }
+              if (createPrivateKey(account.private_key).asymmetricKeyType !== "rsa") {
+                failures.push(source + ": private_key_not_rsa");
+                continue;
+              }
+              process.stdout.write(JSON.stringify(account));
+              process.exit(0);
+            } catch {
+              failures.push(source + ": invalid_json_or_rsa_private_key");
             }
-            process.stdout.write(JSON.stringify(account));
-          } catch {
-            console.error("Firebase service-account credentials are invalid, do not match FIREBASE_PROJECT_ID, or contain an invalid RSA private key. Check the Firebase secret source and project.");
-            process.exit(2);
           }
+          console.error("No valid Firebase service-account credential source matched FIREBASE_PROJECT_ID. Safe diagnostics: " + failures.join("; "));
+          process.exit(2);
           NODE
             echo "Validated and configured Firebase service-account credentials for the expected project."
           else
             echo "No supported Firebase service-account secret was provided; preserving any existing Worker secret."
           fi
+
       - name: Configure optional superadmin authentication secrets
         shell: bash
         run: |
