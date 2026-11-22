@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
-import { syncChatMessageStatusToRtdb, syncChatMessageToRtdb, syncChatRoomMembership, revokeAllChatMembershipsForUser } from "./firebase-rtdb.js";
+import { isFirebaseRtdbConfigured, syncChatMessageStatusToRtdb, syncChatMessageToRtdb, syncChatRoomMembership, revokeAllChatMembershipsForUser } from "./firebase-rtdb.js";
 
 let testAccountSequence = 0;
 
@@ -216,4 +216,14 @@ test("account-wide chat revocation rejects invalid identities before database ac
   const env = makeEnv();
   const { fetchImpl } = createFetchRecorder();
   await assert.rejects(revokeAllChatMembershipsForUser(env, "../uid", fetchImpl), /Invalid chat membership user/);
+});
+
+
+test("Firebase RTDB readiness requires a matching service account and trusted database URL", () => {
+  const env = makeEnv();
+  assert.equal(isFirebaseRtdbConfigured(env), true);
+  assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_PROJECT_ID: "other-project" }), false);
+  assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_SERVICE_ACCOUNT_JSON: "" }), false);
+  assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_DATABASE_URL: "https://attacker.example" }), false);
+  assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_DATABASE_URL: "http://test-project-default-rtdb.firebaseio.com" }), false);
 });
