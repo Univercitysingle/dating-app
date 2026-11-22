@@ -1,3 +1,6 @@
+import { Buffer } from "node:buffer";
+import { createPrivateKey, createSign } from "node:crypto";
+
 export function isFirebaseRtdbConfigured(env) {
   try {
     const account = JSON.parse(String(env?.FIREBASE_SERVICE_ACCOUNT_JSON || ""));
@@ -19,9 +22,6 @@ export function isFirebaseRtdbConfigured(env) {
     return false;
   }
 }
-
-import { Buffer } from "node:buffer";
-import { createPrivateKey, createSign } from "node:crypto";
 
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const FIREBASE_DATABASE_SCOPE = "https://www.googleapis.com/auth/firebase.database";
