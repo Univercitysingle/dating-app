@@ -256,8 +256,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" || -n "$FIREBASE_CREDENTIALS_BASE64" || ( -n "$FIREBASE_CLIENT_EMAIL" && -n "$FIREBASE_PRIVATE_KEY" ) ]]; then
-            node <<'NODE' | npx --yes wrangler@4 secret put FIREBASE_SERVICE_ACCOUNT_JSON --config wrangler.jsonc --env staging
+          if [[ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" && -z "$FIREBASE_CREDENTIALS_BASE64" && ( -z "$FIREBASE_CLIENT_EMAIL" || -z "$FIREBASE_PRIVATE_KEY" ) ]]; then
+            echo "::warning::No supported Firebase service-account secret was provided; preserving any existing Worker secret."
+            exit 0
+          fi
+
+          if node > /tmp/firebase-service-account.json 2> /tmp/firebase-service-account-diagnostic.txt <<'NODE'
           const { createPrivateKey } = require("node:crypto");
           const candidates = [];
           if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
@@ -303,10 +307,14 @@ jobs:
           }
           process.stdout.write(JSON.stringify(validAccount));
           NODE
+          then
+            npx --yes wrangler@4 secret put FIREBASE_SERVICE_ACCOUNT_JSON --config wrangler.jsonc --env staging < /tmp/firebase-service-account.json
             echo "Validated and configured Firebase service-account credentials for the expected project."
           else
-            echo "No supported Firebase service-account secret was provided; preserving any existing Worker secret."
+            diagnostic="$(cat /tmp/firebase-service-account-diagnostic.txt)"
+            echo "::warning::Firebase service-account credentials were not updated because validation failed. $diagnostic Existing Worker secret, if any, was preserved. RTDB readiness will determine whether chat mirroring is configured."
           fi
+          rm -f /tmp/firebase-service-account.json /tmp/firebase-service-account-diagnostic.txt
 
       - name: Configure optional superadmin authentication secrets
         shell: bash
