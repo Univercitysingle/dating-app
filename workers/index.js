@@ -1,6 +1,6 @@
 import { authenticateFirebaseRequest, FirebaseTokenError, FirebaseKeyServiceError } from "./firebase-auth.js";
 import { isValidWebXPayTransactionDate, normalizeWebXPayReference } from "./mongodb-connection.js";
-import { syncChatMessageStatusToRtdb, syncChatMessageToRtdb, syncChatRoomMembership } from "./firebase-rtdb.js";
+import { isFirebaseRtdbConfigured, syncChatMessageStatusToRtdb, syncChatMessageToRtdb, syncChatRoomMembership } from "./firebase-rtdb.js";
 import { Buffer } from "node:buffer";
 import { sendWebPush } from "./push-notifications.js";
 import { constants, createPublicKey, createSign, publicDecrypt, publicEncrypt, timingSafeEqual } from "node:crypto";
@@ -807,7 +807,14 @@ export default {
         if (!probe.ok) {
           return json({ status: "not_ready", dependencies: { mongodb: "unavailable" } }, 503);
         }
-        return json({ status: "ready", dependencies: { mongodb: "ok", firebase: "configuration_present" } });
+        return json({
+          status: "ready",
+          dependencies: {
+            mongodb: "ok",
+            firebaseAuth: "configuration_present",
+            firebaseRtdb: isFirebaseRtdbConfigured(env) ? "configured" : "not_configured"
+          }
+        });
       } catch {
         return json({ status: "not_ready", dependencies: { mongodb: "unavailable" } }, 503);
       }
