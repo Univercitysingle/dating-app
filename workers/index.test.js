@@ -247,7 +247,7 @@ test("GET /ready reports ready only when the MongoDB probe succeeds", async () =
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
       project_id: "test-project",
       client_email: "firebase-admin@test-project.iam.gserviceaccount.com",
-      private_key: "-----BEGIN PRIVATE KEY-----\\ntest\\n-----END PRIVATE KEY-----"
+      private_key: privateKey
     }),
     MONGODB_CONNECTION: {
       idFromName: (name) => name,
