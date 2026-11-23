@@ -4175,6 +4175,7 @@ test("admin private notes are stored as internal and do not move the customer-fa
   connection.getDatabase = () => ({ collection(name) {
     if (name === "users") return users;
     if (name === "supporttickets") return tickets;
+    if (name === "counters") return { findOneAndUpdate: async () => ({ _id: "support-ticket-number", sequence: 1 }) };
     if (name === "ticketmessages") return messages;
     assert.fail("Unexpected collection: " + name);
   } });
@@ -4332,12 +4333,15 @@ test("customer ticket detail never returns private admin notes", async () => {
   const ticketId = "507f1f77bcf86cd799439021";
   let messageQuery;
   const userId = new ObjectId("507f1f77bcf86cd799439022");
-  const ticket = { _id: new ObjectId(ticketId), userId, status: "Waiting for Customer", ticketNumber: "1001" };
+  const ticket = { _id: new ObjectId(ticketId), userId, status: "Waiting for Customer", ticketNumber: "old-uuid-reference" };
   const users = {
     findOne: async query => query.uid ? { _id: userId } : null,
     find: () => ({ toArray: async () => [] })
   };
-  const tickets = { findOne: async () => ticket };
+  const tickets = {
+    findOne: async () => ticket,
+    updateOne: async (query, update) => { assert.equal(query.ticketNumber, "old-uuid-reference"); ticket.ticketNumber = update.$set.ticketNumber; return { matchedCount: 1 }; }
+  };
   const messages = {
     find(query) {
       messageQuery = query;
@@ -4355,6 +4359,7 @@ test("customer ticket detail never returns private admin notes", async () => {
 
   const result = await connection.getSupportTicket("customer-uid", ticketId);
   assert.equal(result.status, 200);
+  assert.equal(result.body.ticket.ticketNumber, "1001");
   assert.deepEqual(messageQuery, { ticketId: ticket._id, isInternalNote: { $ne: true } });
 });
 
