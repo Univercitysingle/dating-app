@@ -499,24 +499,58 @@ function Profile() {
                             )}
                         </SectionCard>
                         <SectionCard title="Lifestyle">
-                            {isEditing ? <LifestyleEditor initialLifestyle={editableFields.lifestyle} initialBadges={editableFields.badges} initialSexualOrientation={editableFields.sexualOrientation} onChange={({lifestyle, badges, sexualOrientation}) => setEditableFields(prev => ({...prev, lifestyle, badges, sexualOrientation}))} /> : (
-                                <>
-                                    <div className="space-y-2 text-neutral-600 dark:text-neutral-300">
-                                        <p><strong>Pets:</strong> {profile.lifestyle?.pets || 'N/A'}</p>
-                                        <p><strong>Looking For:</strong> {profile.lifestyle?.lookingFor || 'N/A'}</p>
+                            {isEditing ? (
+                              <div className="space-y-6">
+                                <LifestyleEditor initialLifestyle={editableFields.lifestyle} initialBadges={editableFields.badges} initialSexualOrientation={editableFields.sexualOrientation} onChange={({lifestyle, badges, sexualOrientation}) => setEditableFields(prev => ({...prev, lifestyle, badges, sexualOrientation}))} />
+                                <div className="border-t border-neutral-200 pt-5 dark:border-neutral-700">
+                                  <h3 className="mb-3 text-sm font-bold text-neutral-800 dark:text-neutral-100">Personality Type</h3>
+                                  <label htmlFor="personalityType" className="mb-2 block text-sm font-medium text-neutral-700 dark:text-neutral-300">My personality type</label>
+                                  <select
+                                    id="personalityType"
+                                    value={editableFields.personalityType || ''}
+                                    onChange={handleFieldChange}
+                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:bg-neutral-700 dark:border-neutral-600 dark:text-neutral-50"
+                                  >
+                                    <option value="">Select your personality type</option>
+                                    {[
+                                      'ISTJ', 'ISFJ', 'INFJ', 'INTJ',
+                                      'ISTP', 'ISFP', 'INFP', 'INTP',
+                                      'ESTP', 'ESFP', 'ENFP', 'ENTP',
+                                      'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ',
+                                    ].map(type => <option key={type} value={type}>{type}</option>)}
+                                  </select>
+                                </div>
+                                <div className="border-t border-neutral-200 pt-5 dark:border-neutral-700">
+                                  <h3 className="mb-3 text-sm font-bold text-neutral-800 dark:text-neutral-100">Interests</h3>
+                                  <InterestsEditor initialInterests={editableFields.interests} onChange={(interests) => setEditableFields(prev => ({...prev, interests}))} />
+                                </div>
+                              </div>
+                            ) : (
+                                <div className="space-y-6">
+                                  <div className="space-y-2 text-neutral-600 dark:text-neutral-300">
+                                    <p><strong>Pets:</strong> {profile.lifestyle?.pets || 'N/A'}</p>
+                                    <p><strong>Looking For:</strong> {profile.lifestyle?.lookingFor || 'N/A'}</p>
                                     {profile.lifestyle?.lookingFor === 'Casual (FWB)' && (
                                       <p><strong>Sexual Orientation:</strong> {profile.sexualOrientation || 'N/A'}</p>
                                     )}
-                                        <p><strong>Religion:</strong> {profile.lifestyle?.religion || 'N/A'}</p>
-                                        <p><strong>Political Leaning:</strong> {profile.lifestyle?.politicalLeaning || 'N/A'}</p>
+                                    <p><strong>Religion:</strong> {profile.lifestyle?.religion || 'N/A'}</p>
+                                    <p><strong>Political Leaning:</strong> {profile.lifestyle?.politicalLeaning || 'N/A'}</p>
+                                  </div>
+                                  {profile.badges && Object.keys(profile.badges).length > 0 && (
+                                    <div className="border-t border-neutral-200 pt-5 dark:border-neutral-700">
+                                      <BadgesDisplay badges={profile.badges} />
                                     </div>
-                                    <hr className="my-4" />
-                                    {profile.badges && Object.keys(profile.badges).length > 0 && <BadgesDisplay badges={profile.badges} />}
-                                </>
+                                  )}
+                                  <div className="border-t border-neutral-200 pt-5 dark:border-neutral-700">
+                                    <h3 className="mb-3 text-sm font-bold text-neutral-800 dark:text-neutral-100">Personality Type</h3>
+                                    <p className="text-neutral-600 dark:text-neutral-300">{profile.personalityType || 'Not added yet'}</p>
+                                  </div>
+                                  <div className="border-t border-neutral-200 pt-5 dark:border-neutral-700">
+                                    <h3 className="mb-3 text-sm font-bold text-neutral-800 dark:text-neutral-100">Interests</h3>
+                                    <InterestsDisplay interests={profile.interests || []} />
+                                  </div>
+                                </div>
                             )}
-                        </SectionCard>
-                        <SectionCard title="Interests">
-                            {isEditing ? <InterestsEditor initialInterests={editableFields.interests} onChange={(interests) => setEditableFields(prev => ({...prev, interests}))} /> : <InterestsDisplay interests={profile.interests || []} />}
                         </SectionCard>
                         {isOwnProfile && (
                         <SectionCard title="Desires & Discovery">
@@ -524,26 +558,6 @@ function Profile() {
                         </SectionCard>
                       )}
 
-                      <SectionCard title="Personality Type">
-                          {isEditing ? (
-                            <select
-                              id="personalityType"
-                              value={editableFields.personalityType || ''}
-                              onChange={handleFieldChange}
-                              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:bg-neutral-700 dark:border-neutral-600 dark:text-neutral-50"
-                            >
-                              <option value="">Select your personality type</option>
-                              {[
-                                'ISTJ', 'ISFJ', 'INFJ', 'INTJ',
-                                'ISTP', 'ISFP', 'INFP', 'INTP',
-                                'ESTP', 'ESFP', 'ENFP', 'ENTP',
-                                'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ',
-                              ].map(type => <option key={type} value={type}>{type}</option>)}
-                            </select>
-                          ) : (
-                            <p className="text-neutral-600 dark:text-neutral-300">{profile.personalityType || 'N/A'}</p>
-                          )}
-                        </SectionCard>
                         {isEditing && isOwnProfile && (
                             <div className="flex justify-end mt-6">
                                 <button onClick={handleSaveAll} className="px-6 py-2 bg-green-500 text-white rounded-md hover:bg-green-600" disabled={saveStatus === 'Saving...'}>
