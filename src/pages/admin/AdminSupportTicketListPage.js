@@ -200,8 +200,8 @@ const AdminSupportTicketListPage = () => {
           ))}
         </div>
         <div className="hidden overflow-x-auto md:block">
-          <table className="min-w-full">
-            <thead><tr><th>Ticket</th><th>Customer</th><th>Subject</th><th>Status</th><th>Priority</th><th>Category</th><th>Assignment</th><th>SLA</th><th>Last updated</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <table className="support-inbox-table min-w-full">
+            <thead><tr><th scope="col">Ticket</th><th scope="col">Customer</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Category</th><th scope="col">Assignment</th><th scope="col">SLA</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {isLoading && tickets.length === 0 ? (
                 <tr><td colSpan="10" className="py-12 text-center"><span className="inline-flex items-center gap-3 text-sm text-slate-500"><span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />Loading support inbox…</span></td></tr>
@@ -212,14 +212,13 @@ const AdminSupportTicketListPage = () => {
               ) : tickets.map((ticket) => (
                 <tr key={ticket._id}>
                   <td><span className="font-semibold text-slate-800">{ticket.ticketNumber ? `#${ticket.ticketNumber}` : 'Ticket number pending'}</span></td>
-                  <td><span className="font-medium text-slate-800">{ticket.userId?.name || 'Unknown user'}</span>{ticket.userId?.email && <span className="mt-0.5 block text-xs text-slate-400">{ticket.userId.email}</span>}</td>
-                  <td><span className="block max-w-[280px] truncate font-medium text-slate-700" title={ticket.subject}>{ticket.subject || 'No subject'}</span></td>
-                  <td><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusStyle(ticket.status)}`}>{ticket.status || 'Unknown'}</span></td>
-                  <td><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${ticket.priority === 'Urgent' ? 'bg-rose-100 text-rose-800' : ticket.priority === 'High' ? 'bg-orange-100 text-orange-800' : 'bg-slate-100 text-slate-600'}`}>{ticket.priority || 'Normal'}</span></td>
+                  <td className="support-customer-cell"><span className="block font-medium text-slate-800">{ticket.userId?.name || 'Unknown user'}</span>{ticket.userId?.email && <span className="support-customer-email mt-0.5 block text-xs text-slate-400" title={ticket.userId.email}>{ticket.userId.email}</span>}</td>
+                  <td><span className="block truncate font-medium text-slate-700" title={ticket.subject}>{ticket.subject || 'No subject'}</span><span className="mt-1 block whitespace-nowrap text-[11px] text-slate-400">Updated {formatDate(ticket.updatedAt)}</span></td>
+                  <td><span className={`support-ticket-status inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusStyle(ticket.status)}`}>{ticket.status || 'Unknown'}</span></td>
+                  <td><span className={`support-ticket-priority inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${ticket.priority === 'Urgent' ? 'bg-rose-100 text-rose-800' : ticket.priority === 'High' ? 'bg-orange-100 text-orange-800' : 'bg-slate-100 text-slate-600'}`}>{ticket.priority || 'Normal'}</span></td>
                   <td><span className="text-xs text-slate-600">{ticket.category || 'Other'}</span></td>
                   <td><span className="text-xs text-slate-600">{ticket.assignedToUid ? (ticket.assignedToName || 'Administrator') : 'Unassigned'}</span></td>
                   <td><span className={`whitespace-nowrap text-xs font-semibold ${slaState(ticket) === 'Overdue' ? 'text-rose-700' : 'text-slate-500'}`}>{slaState(ticket)}</span></td>
-                  <td><span className="whitespace-nowrap text-xs text-slate-500">{formatDate(ticket.updatedAt)}</span></td>
                   <td className="text-right"><Link to={`/admin/support-tickets/${ticket._id}`} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-indigo-700 hover:border-indigo-200 hover:bg-indigo-50">Open <span aria-hidden="true">→</span></Link></td>
                 </tr>
               ))}
