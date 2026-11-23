@@ -121,7 +121,8 @@ describe('mapRealtimeChatMessage', () => {
   });
 
   test('rejects malformed or incomplete Firebase records', () => {
-    expect(mapRealtimeChatMessage({ key: 'bad-id', val: () => base }, 'sender-recipient')).toBeNull();
+    const { _id, ...withoutId } = base;
+    expect(mapRealtimeChatMessage({ key: 'bad-id', val: () => withoutId }, 'sender-recipient')).toBeNull();
     expect(mapRealtimeChatMessage({ key: base._id, val: () => null }, 'sender-recipient')).toBeNull();
   });
 });
