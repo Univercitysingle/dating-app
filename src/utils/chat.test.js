@@ -125,3 +125,51 @@ describe('mapRealtimeChatMessage', () => {
     expect(mapRealtimeChatMessage({ key: base._id, val: () => null }, 'sender-recipient')).toBeNull();
   });
 });
+
+describe('mergeChatMessageRevision', () => {
+  test('does not let an older Firebase snapshot overwrite a newer edit', async () => {
+    const { mergeChatMessageRevision } = await import('./chat');
+    const current = {
+      _id: '6729a0000000000000000001',
+      messageContent: 'latest edit',
+      updatedAt: '2026-11-23T10:05:00.000Z',
+      status: 'read',
+      readAt: '2026-11-23T10:04:00.000Z',
+    };
+    const stale = {
+      _id: current._id,
+      messageContent: 'old content',
+      updatedAt: '2026-11-23T10:02:00.000Z',
+      status: 'delivered',
+    };
+    expect(mergeChatMessageRevision(current, stale)).toMatchObject({
+      messageContent: 'latest edit',
+      status: 'read',
+      readAt: current.readAt,
+    });
+  });
+
+  test('accepts a newer deletion revision while retaining monotonic receipts', async () => {
+    const { mergeChatMessageRevision } = await import('./chat');
+    const current = {
+      messageContent: 'message',
+      updatedAt: '2026-11-23T10:02:00.000Z',
+      status: 'delivered',
+      deliveredAt: '2026-11-23T10:01:00.000Z',
+    };
+    const deleted = {
+      messageContent: 'This message was deleted.',
+      deletedAt: '2026-11-23T10:03:00.000Z',
+      updatedAt: '2026-11-23T10:03:00.000Z',
+      status: 'read',
+      readAt: '2026-11-23T10:04:00.000Z',
+    };
+    expect(mergeChatMessageRevision(current, deleted)).toMatchObject({
+      messageContent: 'This message was deleted.',
+      deletedAt: deleted.deletedAt,
+      status: 'read',
+      deliveredAt: current.deliveredAt,
+      readAt: deleted.readAt,
+    });
+  });
+});
