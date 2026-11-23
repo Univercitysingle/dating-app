@@ -2,7 +2,7 @@
 
 ## Workflow
 - Users submit a seven-second browser-recorded selfie video with explicit consent and a randomly selected movement or expression prompt.
-- The browser optionally runs `@vladmandic/face-api@1.7.15` locally using the user's device processor. It samples up to five video frames, detects faces, and compares face descriptors with up to six profile photos.
+- The browser runs `@vladmandic/face-api@1.7.15` locally using the user's device processor. It samples five frames distributed across the recording, detects single versus multiple faces, checks approximate brightness, face size and centering, and compares face descriptors with up to six profile photos. It uses a basic landmark movement heuristic for the requested challenge.
 - Profile photo pixels, sampled frames, and face descriptors used by this optional comparison remain in browser memory and are not sent to the API. Only aggregate counts and a best-distance value are submitted. The browser-generated assessment is untrusted and can be manipulated by the user.
 - The API stores the submitted video encrypted with AES-256-GCM in the private MongoDB `photoVerifications` collection.
 - Only a superadmin can access the pending queue, decrypt evidence, compare it manually with profile photos, and approve or reject.
