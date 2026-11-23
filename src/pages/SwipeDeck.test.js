@@ -56,6 +56,25 @@ describe('SwipeDeck swipe submission safety', () => {
     await act(async () => { resolveSwipe({ status: 'liked' }); });
   });
 
+
+  it('submits only one undo request when the undo control is tapped repeatedly', async () => {
+    let resolveUndo;
+    apiClient.get.mockResolvedValue([profile]);
+    apiClient.post.mockImplementation(() => new Promise(resolve => { resolveUndo = resolve; }));
+
+    render(<MemoryRouter><SwipeDeck /></MemoryRouter>);
+    expect(await screen.findByRole('button', { name: 'Undo last swipe' })).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.doubleClick(screen.getByRole('button', { name: 'Undo last swipe' }));
+    });
+
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.post).toHaveBeenCalledWith('/swipe/undo');
+
+    await act(async () => { resolveUndo({}); });
+  });
+
   it('restores the profile when the swipe request fails so the user can retry', async () => {
     apiClient.get.mockResolvedValue([profile]);
     apiClient.post.mockRejectedValue(new Error('temporary network failure'));
