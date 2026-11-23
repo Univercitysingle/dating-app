@@ -241,15 +241,15 @@ html.dark #admin-main.admin-ux :is(.text-emerald-800, .text-green-800, .text-ind
 /* Support inbox desktop table: protect readable column widths and keep labels intact. */
 #admin-main.admin-ux .support-inbox-table { width:100%; min-width:1140px; table-layout:fixed; }
 #admin-main.admin-ux .support-inbox-table th, #admin-main.admin-ux .support-inbox-table td { overflow:hidden; }
-#admin-main.admin-ux .support-inbox-table th:nth-child(1), #admin-main.admin-ux .support-inbox-table td:nth-child(1) { width:8%; }
-#admin-main.admin-ux .support-inbox-table th:nth-child(2), #admin-main.admin-ux .support-inbox-table td:nth-child(2) { width:16%; }
-#admin-main.admin-ux .support-inbox-table th:nth-child(3), #admin-main.admin-ux .support-inbox-table td:nth-child(3) { width:24%; }
-#admin-main.admin-ux .support-inbox-table th:nth-child(4), #admin-main.admin-ux .support-inbox-table td:nth-child(4) { width:14%; }
-#admin-main.admin-ux .support-inbox-table th:nth-child(5), #admin-main.admin-ux .support-inbox-table td:nth-child(5) { width:9%; }
-#admin-main.admin-ux .support-inbox-table th:nth-child(6), #admin-main.admin-ux .support-inbox-table td:nth-child(6) { width:9%; }
-#admin-main.admin-ux .support-inbox-table th:nth-child(7), #admin-main.admin-ux .support-inbox-table td:nth-child(7) { width:11%; }
-#admin-main.admin-ux .support-inbox-table th:nth-child(8), #admin-main.admin-ux .support-inbox-table td:nth-child(8) { width:9%; }
-#admin-main.admin-ux .support-inbox-table th:nth-child(9), #admin-main.admin-ux .support-inbox-table td:nth-child(9) { width:10%; }
+#admin-main.admin-ux .support-inbox-table th:nth-child(1), #admin-main.admin-ux .support-inbox-table td:nth-child(1) { width:7%; }
+#admin-main.admin-ux .support-inbox-table th:nth-child(2), #admin-main.admin-ux .support-inbox-table td:nth-child(2) { width:15%; }
+#admin-main.admin-ux .support-inbox-table th:nth-child(3), #admin-main.admin-ux .support-inbox-table td:nth-child(3) { width:23%; }
+#admin-main.admin-ux .support-inbox-table th:nth-child(4), #admin-main.admin-ux .support-inbox-table td:nth-child(4) { width:13%; }
+#admin-main.admin-ux .support-inbox-table th:nth-child(5), #admin-main.admin-ux .support-inbox-table td:nth-child(5) { width:8%; }
+#admin-main.admin-ux .support-inbox-table th:nth-child(6), #admin-main.admin-ux .support-inbox-table td:nth-child(6) { width:8%; }
+#admin-main.admin-ux .support-inbox-table th:nth-child(7), #admin-main.admin-ux .support-inbox-table td:nth-child(7) { width:10%; }
+#admin-main.admin-ux .support-inbox-table th:nth-child(8), #admin-main.admin-ux .support-inbox-table td:nth-child(8) { width:8%; }
+#admin-main.admin-ux .support-inbox-table th:nth-child(9), #admin-main.admin-ux .support-inbox-table td:nth-child(9) { width:8%; }
 #admin-main.admin-ux .support-inbox-table .support-ticket-status, #admin-main.admin-ux .support-inbox-table .support-ticket-priority { white-space:nowrap; }
 #admin-main.admin-ux .support-inbox-table .support-customer-email { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; overflow-wrap:normal; }
 #admin-main.admin-ux .support-inbox-table tbody td { padding:.95rem .85rem; }
