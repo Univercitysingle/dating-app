@@ -3,6 +3,29 @@ import test from "node:test";
 import { MongoDBConnection, getMongoPoolSize, buildMembershipEntitlements } from "./mongodb-connection.js";
 import Worker, { getMongoShardName } from "./index.js";
 
+test("MongoDB Durable Object exposes an unauthenticated readiness ping", async () => {
+  const connection = new MongoDBConnection({}, {});
+  let pinged = false;
+  connection.getClient = async () => ({});
+  connection.getDatabase = () => ({
+    command: async command => { pinged = command.ping === 1; return { ok: 1 }; }
+  });
+
+  const response = await connection.fetch(new Request("https://internal.invalid/internal/ping", { method: "POST" }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.equal(pinged, true);
+});
+
+test("MongoDB Durable Object readiness ping returns 503 when MongoDB is unavailable", async () => {
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => { throw new Error("Atlas unavailable"); };
+
+  const response = await connection.fetch(new Request("https://internal.invalid/internal/ping", { method: "POST" }));
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { ok: false });
+});
+
 test("chat message edits and deletes enforce sender ownership and preserve audited soft-delete history", async () => {
   const { ObjectId } = await import("mongodb");
   const actorId = new ObjectId();
