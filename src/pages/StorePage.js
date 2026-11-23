@@ -89,6 +89,12 @@ const StorePage = () => {
       try {
         const result = await apiClient.get(`/purchase/status/${encodeURIComponent(purchaseId)}`);
         if (result?.status === 'completed') {
+          try {
+            const entitlements = await apiClient.get('/users/me/entitlements');
+            setCurrentEntitlements(entitlements);
+          } catch {
+            // Payment settlement remains successful even if the entitlement refresh is delayed.
+          }
           setNotification({ show: true, message: 'Your purchase was successful!', type: 'success' });
           clearReturnParameter();
           return true;
