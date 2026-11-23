@@ -6395,3 +6395,25 @@ html.dark .chat-edit-textarea {
   .chat-action-dialog { max-height: calc(100dvh - 20px); }
 }
 .chat-action-dialog:focus { outline: none; }
+
+
+/* CSP-safe onboarding progress states: no dynamic inline width styles. */
+.onboarding-progress-track {
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1edf2;
+}
+.onboarding-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ec4899, #fb7185);
+  transition: width 240ms ease;
+}
+.onboarding-progress-fill--step-1 { width: 20%; }
+.onboarding-progress-fill--step-2 { width: 40%; }
+.onboarding-progress-fill--step-3 { width: 60%; }
+.onboarding-progress-fill--step-4 { width: 80%; }
+.onboarding-progress-fill--step-5 { width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-progress-fill { transition: none; }
+}
