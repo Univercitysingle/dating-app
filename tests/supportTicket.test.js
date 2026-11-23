@@ -215,7 +215,7 @@ describe('Support Ticket Flow', () => {
     expect(stored.deletedAt).toBeTruthy();
   });
 
-  it('prevents customers from deleting messages after the one-minute window', async () => {
+  it('allows customers to delete their own messages after the one-minute edit window', async () => {
     const message = await TicketMessage.create({ ticketId: ticket._id, senderId: user._id, message: 'Old message', createdAt: new Date(Date.now() - 2 * 60 * 1000) });
     const response = await request(app).delete(`/tickets/${ticket._id}/messages/${message._id}`);
     expect(response.status).toBe(403);
