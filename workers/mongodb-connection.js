@@ -905,7 +905,13 @@ export class MongoDBConnection {
         }
         throw error;
       }
-    } catch {
+    } catch (error) {
+      console.error("Firebase user provisioning failed", {
+        phase: "profile-provisioning",
+        name: error && typeof error.name === "string" ? error.name : "Error",
+        code: error && (typeof error.code === "string" || typeof error.code === "number") ? error.code : undefined,
+        message: error && typeof error.message === "string" ? error.message.slice(0, 180) : undefined
+      });
       return { status: 503, body: { error: "Profile service unavailable" } };
     }
   }
@@ -7574,7 +7580,13 @@ export class MongoDBConnection {
         if (account && isAccountRestricted(account) && url.pathname !== "/internal/user-data-export") {
           return json({ error: "This account is unavailable." }, 403);
         }
-      } catch {
+      } catch (error) {
+        console.error("MongoDB account-state gate failed", {
+          phase: "account-state-gate",
+          name: error && typeof error.name === "string" ? error.name : "Error",
+          code: error && (typeof error.code === "string" || typeof error.code === "number") ? error.code : undefined,
+          message: error && typeof error.message === "string" ? error.message.slice(0, 180) : undefined
+        });
         return json({ error: "Account status could not be verified." }, 503);
       }
     }
