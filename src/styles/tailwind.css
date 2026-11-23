@@ -6375,3 +6375,23 @@ html.dark .chat-edit-textarea {
 @media (prefers-reduced-motion: reduce) {
   .chat-dialog-actions button { transition: none; }
 }
+
+
+/* Keep the chat workspace usable on short mobile viewports and notched devices. */
+@media (max-width: 767px) {
+  .chat-shell {
+    width: 100%;
+    height: calc(100dvh - var(--bottom-nav-height) - env(safe-area-inset-bottom, 0px) - 12px);
+    min-height: 0;
+    border-radius: 18px;
+  }
+  .chat-whatsapp-composer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-height: 600px) and (max-width: 767px) {
+  .chat-header { min-height: 60px; }
+  .chat-whatsapp-composer { padding-top: 8px; }
+  .chat-action-dialog { max-height: calc(100dvh - 20px); }
+}
+.chat-action-dialog:focus { outline: none; }
