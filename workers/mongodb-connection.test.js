@@ -4353,6 +4353,7 @@ test("customer ticket detail never returns private admin notes", async () => {
   connection.getDatabase = () => ({ collection(name) {
     if (name === "users") return users;
     if (name === "supporttickets") return tickets;
+    if (name === "counters") return { findOneAndUpdate: async () => ({ _id: "support-ticket-number", sequence: 1 }) };
     if (name === "ticketmessages") return messages;
     assert.fail("Unexpected collection: " + name);
   } });
