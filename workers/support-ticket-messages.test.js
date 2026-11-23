@@ -103,6 +103,44 @@ test("customers cannot edit or delete staff replies or private internal notes", 
 });
 
 
+test("customers cannot edit or delete their messages after the one-minute window", async () => {
+  const { ObjectId } = await import("mongodb");
+  const customerObjectId = new ObjectId("abcdef0123456789abcdef04");
+  const ticketObjectId = new ObjectId(ticketId);
+  const oldMessage = {
+    _id: new ObjectId(messageId),
+    ticketId: ticketObjectId,
+    senderId: customerObjectId,
+    message: "Too old to change",
+    createdAt: new Date(Date.now() - 2 * 60 * 1000)
+  };
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => ({});
+  connection.getDatabase = () => ({
+    collection(name) {
+      if (name === "users") return {
+        async findOne(query) { assert.deepEqual(query, { uid: "customer" }); return { _id: customerObjectId }; }
+      };
+      if (name === "supporttickets") return {
+        async findOne(query) { assert.deepEqual(query, { _id: ticketObjectId, userId: customerObjectId }); return { _id: ticketObjectId, userId: customerObjectId }; }
+      };
+      if (name === "ticketmessages") return {
+        async findOne(query) { return { ...oldMessage }; },
+        async updateOne() { assert.fail("Expired message must not be mutated"); }
+      };
+      assert.fail("Unexpected collection: " + name);
+    }
+  });
+
+  const edited = await connection.updateSupportTicketMessage("customer", ticketId, messageId, { message: "Changed" });
+  const deleted = await connection.deleteSupportTicketMessage("customer", ticketId, messageId);
+
+  assert.equal(edited.status, 403);
+  assert.equal(deleted.status, 403);
+  assert.match(edited.body.message, /one minute/i);
+  assert.match(deleted.body.message, /one minute/i);
+});
+
 test("admins can edit and soft-delete private staff notes with audit history", async () => {
   const { ObjectId } = await import("mongodb");
   const ticketObjectId = new ObjectId(ticketId);
