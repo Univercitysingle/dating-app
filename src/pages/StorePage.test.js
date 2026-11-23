@@ -101,7 +101,7 @@ describe('StorePage membership catalogue safety', () => {
       itemId: 'travel-pass-7d',
       currency: 'USD'
     }));
-    expect(await screen.findByText(/We could not start checkout\\. Please try again\\./i)).toBeInTheDocument();
+    expect(await screen.findByText(/We could not start checkout\. Please try again\./i)).toBeInTheDocument();
 
     const unavailableExtras = screen.getAllByRole('button', { name: /coming soon/i });
     expect(unavailableExtras).toHaveLength(3);
