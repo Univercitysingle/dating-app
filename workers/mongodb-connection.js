@@ -2471,12 +2471,17 @@ export class MongoDBConnection {
     }
   }
   async createPendingPurchase(uid, itemId) {
+    const usdStoreItems = {
+      "super-like-5": { name: "5 Super Likes", price: 2.49 },
+      "undo-swipes-5": { name: "5 Undo Swipes", price: 1.49 },
+      "profile-boost-1": { name: "Profile Boost (30 minutes)", price: 1.99 }
+    };
     const optionalPasses = {
       "travel-pass-7d": { name: "Travel Pass", price: 2.99, durationDays: 7 },
       "privacy-pass-30d": { name: "Privacy Pass", price: 2.99, durationDays: 30 },
       "visibility-pass-7d": { name: "Visibility Pass", price: 4.99, durationDays: 7 }
     };
-    const prices = { "super-like-5": 500, "undo-swipes-5": 500, "profile-boost-1": 100, "dark-fantasy-monthly": 1200, "dark-fantasy-creator-monthly": 800, "dark-fantasy-unlimited-pass": 3500 };
+    const prices = { "dark-fantasy-monthly": 1200, "dark-fantasy-creator-monthly": 800, "dark-fantasy-unlimited-pass": 3500 };
     const names = { "super-like-5": "5 Super Likes", "undo-swipes-5": "5 Undo Swipes", "profile-boost-1": "1 Profile Boost", "dark-fantasy-monthly": "Dark Fantasy Add-on (30 days)", "dark-fantasy-creator-monthly": "Dark Fantasy Creator Gallery (30 days)", "dark-fantasy-unlimited-pass": "Dark Fantasy Unlimited Pass (30 days)" };
     const galleryMatch = typeof itemId === "string" ? itemId.match(/^dark-fantasy-gallery:([A-Za-z0-9_-]{1,128})$/) : null;
     if (typeof uid !== "string" || !uid || uid.length > 128) {
@@ -2489,7 +2494,8 @@ export class MongoDBConnection {
       return { status: 503, body: { error: "Private gallery purchases are temporarily unavailable." } };
     }
     const optionalPass = optionalPasses[itemId];
-    if (!optionalPass && !Object.hasOwn(prices, itemId)) {
+    const usdStoreItem = usdStoreItems[itemId];
+    if (!optionalPass && !usdStoreItem && !Object.hasOwn(prices, itemId)) {
       return { status: 400, body: { error: "Invalid item ID." } };
     }
     try {
@@ -2505,9 +2511,10 @@ export class MongoDBConnection {
       const purchase = {
         userId: user._id,
         itemId,
-        itemName: optionalPass ? optionalPass.name : names[itemId],
-        itemPrice: String(optionalPass ? optionalPass.price : prices[itemId]),
-        ...(optionalPass ? { currency: "USD", durationDays: optionalPass.durationDays } : {}),
+        itemName: optionalPass ? optionalPass.name : usdStoreItem ? usdStoreItem.name : names[itemId],
+        itemPrice: String(optionalPass ? optionalPass.price : usdStoreItem ? usdStoreItem.price : prices[itemId]),
+        ...((optionalPass || usdStoreItem) ? { currency: "USD" } : {}),
+        ...(optionalPass ? { durationDays: optionalPass.durationDays } : {}),
         status: "pending",
         createdAt: now,
         updatedAt: now
@@ -2517,9 +2524,9 @@ export class MongoDBConnection {
         status: 201,
         body: {
           orderId: String(inserted.insertedId),
-          price: optionalPass ? optionalPass.price : prices[itemId],
-          currency: optionalPass ? "USD" : undefined,
-          itemName: optionalPass ? optionalPass.name : names[itemId],
+          price: optionalPass ? optionalPass.price : usdStoreItem ? usdStoreItem.price : prices[itemId],
+          currency: (optionalPass || usdStoreItem) ? "USD" : undefined,
+          itemName: optionalPass ? optionalPass.name : usdStoreItem ? usdStoreItem.name : names[itemId],
           user: {
             name: typeof user.name === "string" ? user.name : "User",
             email: typeof user.email === "string" ? user.email : "",
@@ -2918,9 +2925,20 @@ export class MongoDBConnection {
               { $push: { optionalPasses: pass }, $set: { updatedAt: now } },
               { session }
             );
-          } else if (purchase.itemId === "super-like-5") userUpdate.$inc = { purchasedSuperLikes: 5 };
-          else if (purchase.itemId === "undo-swipes-5") userUpdate.$inc = { purchasedUndoSwipes: 5 };
-          else if (purchase.itemId === "profile-boost-1") userUpdate.$set = { boostExpiresAt: new Date(now.getTime() + 30 * 60 * 1000) };
+          } else if (["super-like-5", "undo-swipes-5", "profile-boost-1"].includes(purchase.itemId)) {
+            const expected = {
+              "super-like-5": { price: 2.49, name: "5 Super Likes" },
+              "undo-swipes-5": { price: 1.49, name: "5 Undo Swipes" },
+              "profile-boost-1": { price: 1.99, name: "Profile Boost (30 minutes)" }
+            }[purchase.itemId];
+            if (purchase.currency !== "USD" || Number(purchase.itemPrice) !== expected.price ||
+                purchase.itemName !== expected.name) {
+              throw new Error("INVALID_USD_STORE_PURCHASE");
+            }
+            if (purchase.itemId === "super-like-5") userUpdate.$inc = { purchasedSuperLikes: 5 };
+            else if (purchase.itemId === "undo-swipes-5") userUpdate.$inc = { purchasedUndoSwipes: 5 };
+            else userUpdate.$set = { boostExpiresAt: new Date(now.getTime() + 30 * 60 * 1000) };
+          }
           else if (["dark-fantasy-monthly", "dark-fantasy-creator-monthly", "dark-fantasy-unlimited-pass"].includes(purchase.itemId)) {
             const entitlementField = purchase.itemId === "dark-fantasy-monthly" ? "darkFantasyAccessUntil" : purchase.itemId === "dark-fantasy-creator-monthly" ? "creatorGalleryAccessUntil" : "darkFantasyUnlimitedUntil";
             const existingUser = await db.collection("users").findOne({ _id: purchase.userId }, { projection: { [entitlementField]: 1 }, session });
