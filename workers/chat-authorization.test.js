@@ -433,6 +433,57 @@ test("chat message edit and delete enforce their time windows for the original s
 });
 
 
+test("chat message mutations reject stale concurrent updates and remove their provisional audit entry", async () => {
+  const messageId = "abcdef0123456789abcdef01";
+  const originalUpdatedAt = new Date("2026-11-23T10:00:00.000Z");
+  const auditEvents = [];
+  const auditDeletes = [];
+  const mutationFilters = [];
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => ({});
+  connection.getDatabase = () => ({
+    collection(name) {
+      if (name === "users") return {
+        async findOne() { return { uid: "moderator", role: "admin", accountStatus: "active" }; }
+      };
+      if (name === "chatmessages") return {
+        async findOne() {
+          return {
+            _id: messageId, roomId: "alice-bob", senderUid: "alice", receiverUid: "bob",
+            messageContent: "original", timestamp: new Date(), updatedAt: originalUpdatedAt
+          };
+        },
+        async updateOne(filter) {
+          mutationFilters.push(filter);
+          return { matchedCount: 0 };
+        }
+      };
+      if (name === "auditlogs") return {
+        async insertOne(event) {
+          auditEvents.push(event);
+          return { insertedId: "provisional-audit-" + auditEvents.length };
+        },
+        async deleteOne(filter) { auditDeletes.push(filter); return { deletedCount: 1 }; }
+      };
+      assert.fail("Unexpected collection: " + name);
+    }
+  });
+
+  const edited = await connection.updateChatMessage("moderator", messageId, { messageContent: "new content" });
+  const deleted = await connection.deleteChatMessage("moderator", messageId);
+
+  assert.equal(edited.status, 409);
+  assert.equal(deleted.status, 409);
+  assert.equal(mutationFilters.length, 2);
+  assert.equal(mutationFilters[0].updatedAt, originalUpdatedAt);
+  assert.equal(mutationFilters[1].updatedAt, originalUpdatedAt);
+  assert.equal(auditEvents.length, 2);
+  assert.deepEqual(auditDeletes, [
+    { _id: "provisional-audit-1" },
+    { _id: "provisional-audit-2" }
+  ]);
+});
+
 test("a newly matched pair can load an empty chat history before its first message", async () => {
   const observedQueries = [];
   const connection = new MongoDBConnection({}, {});
