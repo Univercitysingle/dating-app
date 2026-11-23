@@ -27,6 +27,8 @@ const formatDate = (value) => {
 const AdminSupportTicketDetailPage = () => {
   const { ticketId } = useParams();
   const [ticket, setTicket] = useState(null);
+  const [loadedTicketId, setLoadedTicketId] = useState(null);
+  const detailRequestSequence = useRef(0);
   const [messages, setMessages] = useState([]);
   const [history, setHistory] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,11 +56,14 @@ const AdminSupportTicketDetailPage = () => {
   isDeletingMessageRef.current = isDeletingMessage;
 
   const fetchTicketDetails = useCallback(async () => {
+    const requestId = ++detailRequestSequence.current;
     setIsLoading(true);
     setError(null);
     try {
       const response = await apiClient.get('/admin/support-tickets/' + ticketId);
+      if (requestId !== detailRequestSequence.current) return;
       setTicket(response.ticket);
+      setLoadedTicketId(ticketId);
       setMessages(Array.isArray(response.messages) ? response.messages : []);
       setHistory(Array.isArray(response.history) ? response.history : []);
       setNewStatus(response.ticket?.status || 'Open');
@@ -68,9 +73,10 @@ const AdminSupportTicketDetailPage = () => {
       setAssignedToUid(response.ticket?.assignedToUid || '');
       setResolutionSummary(response.ticket?.resolutionSummary || '');
     } catch (err) {
+      if (requestId !== detailRequestSequence.current) return;
       setError(err.data?.message || err.message || 'Unable to load this support ticket.');
     } finally {
-      setIsLoading(false);
+      if (requestId === detailRequestSequence.current) setIsLoading(false);
     }
   }, [ticketId]);
 
@@ -236,15 +242,15 @@ const AdminSupportTicketDetailPage = () => {
     }
   };
 
-  if (isLoading) {
-    return <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500"><span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 align-middle" /> <span className="ml-2">Loading ticket details…</span></div>;
+  if (loadedTicketId !== ticketId && isLoading) {
+    return <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500" role="status"><span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 align-middle" /> <span className="ml-2">Loading ticket details…</span></div>;
   }
 
-  if (error && !ticket) {
+  if (error && loadedTicketId !== ticketId) {
     return <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700"><p>{error}</p><button type="button" onClick={fetchTicketDetails} className="mt-3 font-semibold underline">Try again</button></div>;
   }
 
-  if (!ticket) return <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">Ticket not found.</div>;
+  if (!ticket || loadedTicketId !== ticketId) return <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">Ticket not found.</div>;
 
   return (
     <>
@@ -265,7 +271,7 @@ const AdminSupportTicketDetailPage = () => {
     <div className="mx-auto w-full min-w-0 max-w-screen-2xl space-y-4 sm:space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/admin/support-tickets" className="text-sm font-semibold text-indigo-700 hover:text-indigo-900">← Back to support inbox</Link>
-        <button type="button" onClick={fetchTicketDetails} disabled={isLoading} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-white">Refresh ticket</button>
+        <button type="button" onClick={fetchTicketDetails} disabled={isLoading} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-white disabled:cursor-wait" aria-label="Refresh ticket details"><span aria-hidden="true" className={isLoading ? 'animate-spin' : ''}>↻</span>{isLoading ? 'Refreshing…' : 'Refresh ticket'}</button>
       </div>
 
       {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
@@ -348,7 +354,7 @@ const AdminSupportTicketDetailPage = () => {
           <h2 className="font-bold text-slate-900">Conversation history</h2>
           <p className="mt-1 text-xs text-slate-500">Customer replies and staff-only notes are shown in chronological order.</p>
         </div>
-        <div className="space-y-3 bg-slate-50/70 p-3 sm:space-y-4 sm:p-6">
+        <div className="space-y-3 bg-slate-50/70 p-3 sm:space-y-4 sm:p-6" aria-live="polite">
           {messages.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">No messages yet.</p> : messages.map((msg) => (
             <div key={msg._id} className={`flex ${msg.isFromAdmin ? 'justify-start' : 'justify-end'}`}>
               <article className={`w-full min-w-0 max-w-2xl rounded-2xl border p-3 shadow-sm sm:p-4 ${msg.isInternalNote ? 'border-amber-300 bg-amber-50' : msg.isFromAdmin ? 'border-slate-200 bg-white' : 'border-indigo-200 bg-indigo-50'}`}>
