@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../api/apiClient';
@@ -116,7 +116,6 @@ const Onboarding = () => {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
 
-  const progress = useMemo(() => ((step + 1) / steps.length) * 100, [step]);
 
   const validateStep = () => {
     if (step === 0) {
@@ -224,8 +223,16 @@ const Onboarding = () => {
   return (
     <main className="auth-page flex min-h-screen items-center justify-center px-4 py-8 sm:py-12">
       <section className="auth-card w-full max-w-2xl overflow-hidden rounded-3xl">
-        <div className="h-1.5 w-full bg-gray-100" aria-label={`Step ${step + 1} of ${steps.length}`}>
-          <div className="h-full rounded-r-full bg-gradient-to-r from-pink-500 to-rose-400 transition-all duration-300" style={{ width: `${progress}%` }} />
+        <div
+          className="onboarding-progress-track h-1.5 w-full"
+          role="progressbar"
+          aria-label="Profile setup progress"
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={step + 1}
+          aria-valuetext={`Step ${step + 1} of ${steps.length}`}
+        >
+          <div className={`onboarding-progress-fill onboarding-progress-fill--step-${step + 1}`} />
         </div>
 
         <div className="p-6 sm:p-10">
