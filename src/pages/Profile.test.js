@@ -82,7 +82,7 @@ describe('Profile page', () => {
     const menuButton = screen.getByRole('button', { name: /menu/i });
     fireEvent.click(menuButton);
     expect(screen.getByText('Edit Profile')).toBeInTheDocument();
-    expect(screen.getByText('Settings')).toBeInTheDocument();
+    expect(screen.queryByText('Settings')).not.toBeInTheDocument();
   });
 
   it('enters edit mode when "Edit Profile" is clicked', async () => {
@@ -115,11 +115,8 @@ describe('Profile page', () => {
   it('switches to the settings tab when "Settings" is clicked', async () => {
     renderWithProviders(<Profile />);
     await waitFor(() => expect(screen.queryByText(/Loading profile.../i)).not.toBeInTheDocument());
-    const menuButton = screen.getByRole('button', { name: /menu/i });
-    fireEvent.click(menuButton);
-    const settingsButton = screen.getByText('Settings');
-    fireEvent.click(settingsButton);
-    // After clicking settings, the logout button should be visible
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+    expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument();
   });
 
