@@ -48,7 +48,7 @@ const MatchModal = ({ matchInfo, currentUserPhoto, onContinue, onChat }) => {
     );
 };
 
-const NoMoreProfiles = ({ onRefresh }) => (
+const NoMoreProfiles = ({ onRefresh, onUndo, isUndoing }) => (
     <div className="discover-empty-state">
         <div className="discover-empty-icon" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -59,7 +59,19 @@ const NoMoreProfiles = ({ onRefresh }) => (
         <p className="discover-empty-eyebrow">THAT'S A WRAP FOR NOW</p>
         <h2>You've seen everyone nearby.</h2>
         <p>Try widening your preferences or check back soon. There are always new connections ahead.</p>
-        <button type="button" onClick={onRefresh} className="discover-refresh-button">Refresh profiles</button>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={onRefresh} className="discover-refresh-button">Refresh profiles</button>
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={isUndoing}
+            aria-label={isUndoing ? 'Undoing last swipe' : 'Undo last swipe'}
+            aria-busy={isUndoing}
+            className="discover-refresh-button"
+          >
+            {isUndoing ? 'Undoing…' : 'Undo last swipe'}
+          </button>
+        </div>
     </div>
 );
 
@@ -399,7 +411,7 @@ const SwipeDeck = () => {
                             );
                         })
                     ) : (
-                        <NoMoreProfiles onRefresh={() => fetchUsersToSwipe(activeFilters)} />
+                        <NoMoreProfiles onRefresh={() => fetchUsersToSwipe(activeFilters)} onUndo={handleUndo} isUndoing={isUndoing} />
                     )}
                 </AnimatePresence>
             </div>
