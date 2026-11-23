@@ -256,6 +256,6 @@ test("concurrent customer reads converge on one numeric reference for a legacy t
   assert.equal(second.status, 200);
   assert.equal(first.body.ticket.ticketNumber, storedTicketNumber);
   assert.equal(second.body.ticket.ticketNumber, storedTicketNumber);
-  assert.match(storedTicketNumber, /^100\\d+$/);
+  assert.ok(Number.isSafeInteger(Number(storedTicketNumber)) && Number(storedTicketNumber) >= 1001);
   assert.equal(sequence, 2);
 });
