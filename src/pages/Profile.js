@@ -677,7 +677,6 @@ function Profile() {
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-rose-500">{isOwnProfile ? 'Your space' : 'Get to know'}</p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">{isOwnProfile ? 'My profile' : 'Profile'}</h1>
           </div>
-          {isOwnProfile && <button type="button" onClick={() => setActiveTab('settings')} className="rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 shadow-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">Settings</button>}
         </div>
         <div className="profile-hero relative mb-5 h-[min(72vh,620px)] min-h-[390px] w-full overflow-hidden rounded-[28px] sm:min-h-[460px]">
           <PhotoGallery photos={profile.photos || []} onEdit={isOwnProfile ? () => setIsEditingPhotos(true) : null} />
@@ -751,15 +750,6 @@ function Profile() {
                             Edit Profile
                         </button>
                         )}
-                        <button
-                        onClick={() => {
-                            setActiveTab('settings');
-                            setIsMenuOpen(false);
-                        }}
-                        className="block w-full text-left px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700"
-                        >
-                        Settings
-                        </button>
                     </div>
                     )}
                 </div>
