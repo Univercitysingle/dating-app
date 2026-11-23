@@ -169,7 +169,7 @@ const AdminSupportTicketListPage = () => {
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Support ticket results">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
           <div><h3 className="font-bold text-slate-900">Support requests</h3><p className="mt-1 text-xs text-slate-500">Sorted by most recently updated</p></div>
-          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">Page {page} of {totalPages}</span>
+          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700" role="status" aria-live="polite">{isLoading && tickets.length > 0 ? 'Updating results…' : `Page ${page} of ${totalPages}`}</span>
         </div>
         <div className="grid grid-cols-1 gap-3 p-3 md:hidden">
           {isLoading && tickets.length === 0 ? (
