@@ -2516,7 +2516,52 @@ export default {
 
     if (url.pathname === "/api/subscription") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-      return json({ error: "USD checkout is not available yet. No payment has been created." }, 503);
+      if (env.WEBXPAY_USD_SETTLEMENT_APPROVED !== "true") {
+        return json({ error: "USD checkout is not available yet. No payment has been created." }, 503);
+      }
+      if (!env.FIREBASE_PROJECT_ID || !env.MONGODB_CONNECTION ||
+          !env.WEBXPAY_PUBLIC_KEY || !env.WEBXPAY_SECRET_KEY ||
+          !env.WEBXPAY_CHECKOUT_URL || !env.FRONTEND_URL) {
+        return json({ error: "USD payment service is not fully configured." }, 503);
+      }
+      try {
+        const claims = await authenticateFirebaseRequest(request, env.FIREBASE_PROJECT_ID);
+        const limited = await enforceAccountRateLimit(
+          env, "subscription-checkout", claims.sub, 5, 60 * 60 * 1000,
+          "Too many checkout attempts. Please try again later."
+        );
+        if (limited) return limited;
+        const payload = await request.json().catch(() => null);
+        if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+            !["plus", "gold", "platinum"].includes(payload.plan)) {
+          return json({ error: "Choose a valid subscription plan." }, 400);
+        }
+        createPublicKey(normalizeWebXPayPublicKey(env.WEBXPAY_PUBLIC_KEY));
+        const connection = env.MONGODB_CONNECTION.get(
+          env.MONGODB_CONNECTION.idFromName(getMongoShardName(request, env))
+        );
+        const response = await connection.fetch("https://internal.invalid/internal/create-subscription", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ claims, plan: payload.plan })
+        });
+        const order = await response.json().catch(() => ({ error: "Subscription service unavailable." }));
+        if (!response.ok) return json(order, response.status);
+        try {
+          return buildWebXPayCheckoutForm(order, env, "/subscription");
+        } catch {
+          await connection.fetch("https://internal.invalid/internal/subscription-abandon", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ claims, orderId: order.orderId })
+          }).catch(() => null);
+          return json({ error: "Payment gateway is not configured. No checkout was started." }, 503);
+        }
+      } catch (error) {
+        if (error instanceof FirebaseKeyServiceError) return json({ error: "Authentication service unavailable" }, 503);
+        if (error instanceof FirebaseTokenError) return json({ error: "Unauthorized" }, 401);
+        return json({ error: "Subscription checkout unavailable." }, 503);
+      }
     }
 
     if (url.pathname === "/api/subscription/abandon") {
