@@ -7123,12 +7123,21 @@ export class MongoDBConnection {
       }
       if (!isAdmin && !isWithinChatMessageMutationWindow(message.timestamp, 15 * 60 * 1000)) return { status: 403, body: { error: "Messages can only be edited within 15 minutes of sending" } };
       const now = new Date();
-      await db.collection("auditlogs").insertOne({ eventType: "chat_message_edited", actorUid: uid, actorType: isAdmin ? "admin" : "customer", messageId: id, roomId: message.roomId, previousMessage: message.messageContent, updatedMessage: payload.messageContent.trim(), createdAt: now });
-      const updateResult = await messages.updateOne(
-        { _id: id, deletedAt: { $exists: false } },
-        { $set: { messageContent: payload.messageContent.trim(), editedAt: now, editedByUid: uid, updatedAt: now } }
-      );
-      if (!updateResult.matchedCount) return { status: 409, body: { error: "Message changed before the edit could be saved" } };
+      const auditLogs = db.collection("auditlogs");
+      const auditResult = await auditLogs.insertOne({
+        eventType: "chat_message_edited", actorUid: uid,
+        actorType: isAdmin ? "admin" : "customer", messageId: id, roomId: message.roomId,
+        previousMessage: message.messageContent, updatedMessage: payload.messageContent.trim(), createdAt: now
+      });
+      const mutationFilter = { _id: id, deletedAt: { $exists: false } };
+      mutationFilter.updatedAt = message.updatedAt || { $exists: false };
+      const updateResult = await messages.updateOne(mutationFilter, {
+        $set: { messageContent: payload.messageContent.trim(), editedAt: now, editedByUid: uid, updatedAt: now }
+      });
+      if (!updateResult.matchedCount) {
+        if (auditResult?.insertedId) await auditLogs.deleteOne({ _id: auditResult.insertedId });
+        return { status: 409, body: { error: "Message changed before the edit could be saved. Refresh and retry." } };
+      }
       const updatedMessage = {
         ...message, messageContent: payload.messageContent.trim(),
         editedAt: now, editedByUid: uid, updatedAt: now
@@ -7165,12 +7174,21 @@ export class MongoDBConnection {
       }
       if (!isAdmin && !isWithinChatMessageMutationWindow(message.timestamp, 60 * 60 * 1000)) return { status: 403, body: { error: "Messages can only be deleted within one hour of sending" } };
       const now = new Date();
-      await db.collection("auditlogs").insertOne({ eventType: "chat_message_deleted", actorUid: uid, actorType: isAdmin ? "admin" : "customer", messageId: id, roomId: message.roomId, previousMessage: message.messageContent, createdAt: now });
-      const updateResult = await messages.updateOne(
-        { _id: id, deletedAt: { $exists: false } },
-        { $set: { messageContent: "This message was deleted.", deletedAt: now, deletedByUid: uid, updatedAt: now } }
-      );
-      if (!updateResult.matchedCount) return { status: 409, body: { error: "Message changed before deletion could be saved" } };
+      const auditLogs = db.collection("auditlogs");
+      const auditResult = await auditLogs.insertOne({
+        eventType: "chat_message_deleted", actorUid: uid,
+        actorType: isAdmin ? "admin" : "customer", messageId: id, roomId: message.roomId,
+        previousMessage: message.messageContent, createdAt: now
+      });
+      const mutationFilter = { _id: id, deletedAt: { $exists: false } };
+      mutationFilter.updatedAt = message.updatedAt || { $exists: false };
+      const updateResult = await messages.updateOne(mutationFilter, {
+        $set: { messageContent: "This message was deleted.", deletedAt: now, deletedByUid: uid, updatedAt: now }
+      });
+      if (!updateResult.matchedCount) {
+        if (auditResult?.insertedId) await auditLogs.deleteOne({ _id: auditResult.insertedId });
+        return { status: 409, body: { error: "Message changed before deletion could be saved. Refresh and retry." } };
+      }
       const deletedMessage = {
         ...message, messageContent: "This message was deleted.",
         deletedAt: now, deletedByUid: uid, updatedAt: now
