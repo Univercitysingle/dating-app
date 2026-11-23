@@ -30,6 +30,7 @@ const AdminSupportTicketDetailPage = () => {
   const [loadedTicketId, setLoadedTicketId] = useState(null);
   const detailRequestSequence = useRef(0);
   const [messages, setMessages] = useState([]);
+  const [messageActionNow, setMessageActionNow] = useState(Date.now());
   const [history, setHistory] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
@@ -81,6 +82,11 @@ const AdminSupportTicketDetailPage = () => {
   }, [ticketId]);
 
   useEffect(() => { fetchTicketDetails(); }, [fetchTicketDetails]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setMessageActionNow(Date.now()), 1000);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   useEffect(() => {
     if (!pendingDeleteMessage) return undefined;
