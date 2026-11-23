@@ -111,13 +111,14 @@ function ConversationsPage() {
           <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">Messages</h1>
           <p className="mt-1 text-sm text-gray-500">Every good connection starts with a conversation.</p>
         </div>
-        <button type="button" onClick={() => fetchConversations()} disabled={isRefreshing || isLoading} className={`inbox-refresh ${isRefreshing ? 'is-refreshing' : ''}`} aria-label="Refresh conversations" title="Refresh conversations">
+        <button type="button" onClick={() => fetchConversations()} disabled={isRefreshing || isLoading} className={`inbox-refresh ${isRefreshing ? 'is-refreshing' : ''}`} aria-label={isRefreshing ? 'Refreshing conversations' : 'Refresh conversations'} title={isRefreshing ? 'Refreshing conversations' : 'Refresh conversations'}>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6.1 9a6.5 6.5 0 0 1 10.8-2L20 12M4 12l3.1 5a6.5 6.5 0 0 0 10.8-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
+        <span className="sr-only" role="status" aria-live="polite">{isRefreshing ? 'Refreshing conversations.' : ''}</span>
       </div>
 
       <div className="inbox-workspace mt-5 sm:mt-7">
-        <aside className="inbox-sidebar">
+        <aside className="inbox-sidebar" aria-busy={isLoading || isRefreshing}>
           <div className="inbox-sidebar-header">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2"><h2 className="text-lg font-bold text-gray-900">Chats</h2>{totalUnreadCount > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs font-bold text-white" aria-label={`${totalUnreadCount} unread messages`} aria-live="polite">{totalUnreadCount > 99 ? "99+" : totalUnreadCount} unread</span>}</div>
