@@ -2509,6 +2509,9 @@ export default {
       }
     }
 
+    // One-time extras remain closed until their catalogue, USD amounts,
+    // settlement validation, and entitlement delivery are migrated together.
+    // Membership checkout uses the separate, USD-gated subscription endpoint.
     if (url.pathname === "/api/purchase/store-item") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       return json({ error: "USD checkout is not available yet. No payment has been created." }, 503);
