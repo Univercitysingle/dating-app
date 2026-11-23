@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'hart2hart-pwa-';
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
-const PRECACHE_URLS = ['/offline.html', '/offline.css', '/icon.svg'];
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const PRECACHE_URLS = ['/', '/offline.html', '/offline.css', '/icon.svg'];
 const STATIC_PATHS = new Set([
   '/icon.svg',
   '/logo.jpg',
@@ -40,6 +40,8 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(async () => {
+      const appShell = await caches.match('/');
+      if (appShell) return appShell;
       const offlinePage = await caches.match('/offline.html');
       return offlinePage || Response.error();
     }));
