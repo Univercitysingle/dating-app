@@ -4055,6 +4055,29 @@ test("superadmin profile retains contact fields while regular profiles hide them
 });
 
 
+test("current-user profile remains available when optional subscription enrichment fails", async () => {
+  const user = {
+    _id: "user-profile-id",
+    uid: "profile-user",
+    role: "user",
+    name: "Profile User",
+    photos: []
+  };
+  const users = { findOne: async () => ({ ...user }) };
+  const subscriptions = {
+    findOne: async () => { throw Object.assign(new Error("temporary subscription query failure"), { code: 91 }); }
+  };
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => ({
+    db: () => ({ collection: name => name === "users" ? users : subscriptions })
+  });
+
+  const result = await connection.getCurrentUserProfile("profile-user");
+  assert.equal(result.status, 200);
+  assert.equal(result.body.uid, "profile-user");
+  assert.equal(result.body.isPremium, false);
+});
+
 test("current-user profile route returns the internal profile response without unrelated block-route logic", async () => {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
