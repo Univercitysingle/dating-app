@@ -106,11 +106,11 @@ const AdminSupportTicketListPage = () => {
         </div>
       </header>
 
-      <section className="support-inbox-filters rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <section className="support-inbox-filters rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-label="Support ticket filters">
         <form onSubmit={handleSearch} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-[minmax(260px,1.5fr)_repeat(5,minmax(135px,1fr))_auto_auto]">
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Search tickets</span>
-            <input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Ticket number, subject or customer" maxLength={100} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+            <input type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Ticket number, subject or customer" aria-label="Search tickets by number, subject or customer" maxLength={100} className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
           </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Status</span>
@@ -157,7 +157,7 @@ const AdminSupportTicketListPage = () => {
 
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"><span>{error}</span><button type="button" onClick={fetchTickets} className="font-semibold underline">Try again</button></div>}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Support ticket results">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
           <div><h3 className="font-bold text-slate-900">Support requests</h3><p className="mt-1 text-xs text-slate-500">Sorted by most recently updated</p></div>
           <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">Page {page} of {totalPages}</span>
@@ -220,8 +220,8 @@ const AdminSupportTicketListPage = () => {
         <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-500">Showing {tickets.length ? (page - 1) * 10 + 1 : 0} to {(page - 1) * 10 + tickets.length} of {total} tickets</p>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={isLoading || page <= 1} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40">Previous</button>
-            <button type="button" onClick={() => setPage((value) => Math.min(totalPages, value + 1))} disabled={isLoading || page >= totalPages} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40">Next</button>
+            <button type="button" aria-label="Previous page of support tickets" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={isLoading || page <= 1} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40">Previous</button>
+            <button type="button" aria-label="Next page of support tickets" onClick={() => setPage((value) => Math.min(totalPages, value + 1))} disabled={isLoading || page >= totalPages} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40">Next</button>
           </div>
         </div>
       </section>
