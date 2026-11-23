@@ -4431,6 +4431,10 @@ test("photo verification stores only bounded, untrusted browser face assessment 
       framesWithFace: 99,
       profilePhotosCompared: 20,
       bestDistance: 0.42,
+      medianDistance: 0.48,
+      framesWithMultipleFaces: 0,
+      qualityPassFrames: 4,
+      challengeAssessment: "movement_signal_detected",
       descriptor: Array(128).fill(0.1)
     }
   });
@@ -4445,9 +4449,12 @@ test("photo verification stores only bounded, untrusted browser face assessment 
     status: "client_assessed",
     framesAnalyzed: 4,
     framesWithFace: 4,
+    framesWithMultipleFaces: 0,
+    qualityPassFrames: 4,
     profilePhotosCompared: 6,
     bestDistance: 0.42,
-    challengeAssessment: "not_verified",
+    medianDistance: 0.48,
+    challengeAssessment: "movement_signal_detected",
     livenessAssessment: "not_verified",
     assessedAt: inserted[0].automatedAssessment.assessedAt
   });
@@ -4485,8 +4492,11 @@ test("photo verification treats missing browser assessment as unavailable and ne
       status: "assessed",
       framesAnalyzed: 5,
       framesWithFace: 2,
+      framesWithMultipleFaces: 0,
+      qualityPassFrames: 2,
       profilePhotosCompared: 1,
-      bestDistance: null
+      bestDistance: null,
+      medianDistance: null
     }
   });
 
