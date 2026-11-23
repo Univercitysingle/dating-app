@@ -8,6 +8,11 @@ const AdminStorePurchasesPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [refundTarget, setRefundTarget] = useState(null);
+  const [refundReference, setRefundReference] = useState('');
+  const [refundNote, setRefundNote] = useState('');
+  const [refundConfirmed, setRefundConfirmed] = useState(false);
+  const [isRecordingRefund, setIsRecordingRefund] = useState(false);
   const { user: adminUser } = useAuth();
 
   const fetchPurchases = useCallback(async () => {
@@ -37,21 +42,42 @@ const AdminStorePurchasesPage = () => {
     setSelectedPurchase(null);
   };
 
-  const handleRecordRefund = async (transaction) => {
-    if (!window.confirm('Only continue if the refund has already been completed and verified in the WebXPay merchant portal. This action records the refund and closes the review item.')) return;
-    const refundReference = prompt('Enter the WebXPay refund reference:');
-    if (!refundReference || refundReference.trim().length < 3) return;
-    const note = prompt('Optional refund note (for example, merchant portal confirmation details):') || '';
+  const openRefundForm = (transaction) => {
+    setRefundTarget(transaction);
+    setRefundReference('');
+    setRefundNote('');
+    setRefundConfirmed(false);
+  };
+
+  const closeRefundForm = () => {
+    if (isRecordingRefund) return;
+    setRefundTarget(null);
+    setRefundReference('');
+    setRefundNote('');
+    setRefundConfirmed(false);
+  };
+
+  const handleRecordRefund = async (event) => {
+    event.preventDefault();
+    if (!refundTarget || !refundConfirmed || refundReference.trim().length < 3 || isRecordingRefund) return;
+    setIsRecordingRefund(true);
+    setError(null);
     try {
-      await apiClient.post(`/admin/users/purchases/${transaction._id}/record-refund`, {
-        transactionType: transaction.transactionType,
+      await apiClient.post(`/admin/users/purchases/${refundTarget._id}/record-refund`, {
+        transactionType: refundTarget.transactionType,
         refundReference: refundReference.trim(),
-        note,
+        note: refundNote.trim(),
       });
+      setRefundTarget(null);
+      setRefundReference('');
+      setRefundNote('');
+      setRefundConfirmed(false);
       await fetchPurchases();
       handleCloseModal();
     } catch (err) {
       setError(err.data?.message || err.message || 'Unable to record the refund.');
+    } finally {
+      setIsRecordingRefund(false);
     }
   };
 
@@ -205,14 +231,35 @@ const AdminStorePurchasesPage = () => {
               <button type="button" onClick={handleCloseModal} className="rounded-md bg-gray-100 px-4 py-2 text-gray-700 hover:bg-gray-200">Close</button>
               {adminUser?.role === 'superadmin' && selectedPurchase.status === 'refund_required' && (
                 <button
-                  onClick={() => handleRecordRefund(selectedPurchase)}
-                  className="px-4 py-2 rounded-md text-white bg-purple-700 hover:bg-purple-800"
+                  type="button"
+                  onClick={() => openRefundForm(selectedPurchase)}
+                  className="px-4 py-2 rounded-md text-white bg-purple-700 hover:bg-purple-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
                 >
                   Record completed refund
                 </button>
               )}
             </div>
           </div>
+        </div>
+      )}
+      {refundTarget && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-3 sm:p-6">
+          <form onSubmit={handleRecordRefund} role="dialog" aria-modal="true" aria-labelledby="record-refund-title" className="my-auto w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+            <h2 id="record-refund-title" className="text-xl font-bold text-gray-900">Record completed refund</h2>
+            <p className="mt-2 text-sm text-gray-600">This only records a refund that has already been processed in the WebXPay merchant portal. It does not initiate a refund.</p>
+            <label htmlFor="refund-reference" className="mt-5 block text-sm font-semibold text-gray-800">WebXPay refund reference</label>
+            <input id="refund-reference" name="refundReference" value={refundReference} onChange={event => setRefundReference(event.target.value)} minLength={3} maxLength={160} required autoFocus className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-base text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500" placeholder="Enter the merchant refund reference" />
+            <label htmlFor="refund-note" className="mt-4 block text-sm font-semibold text-gray-800">Reconciliation note (optional)</label>
+            <textarea id="refund-note" name="refundNote" value={refundNote} onChange={event => setRefundNote(event.target.value)} maxLength={1000} rows={3} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-base text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500" placeholder="Add relevant merchant portal confirmation details" />
+            <label className="mt-4 flex items-start gap-3 text-sm text-gray-700">
+              <input type="checkbox" checked={refundConfirmed} onChange={event => setRefundConfirmed(event.target.checked)} required className="mt-1 h-4 w-4 rounded border-gray-300 text-purple-700 focus-visible:ring-2 focus-visible:ring-purple-500" />
+              <span>I confirm the refund has already been completed and verified in the WebXPay merchant portal.</span>
+            </label>
+            <div className="mt-6 flex flex-col-reverse justify-end gap-2 sm:flex-row">
+              <button type="button" onClick={closeRefundForm} disabled={isRecordingRefund} className="rounded-lg bg-gray-100 px-4 py-2 font-semibold text-gray-700 hover:bg-gray-200 disabled:opacity-50">Cancel</button>
+              <button type="submit" disabled={isRecordingRefund || !refundConfirmed || refundReference.trim().length < 3} className="rounded-lg bg-purple-700 px-4 py-2 font-semibold text-white hover:bg-purple-800 disabled:cursor-not-allowed disabled:opacity-50">{isRecordingRefund ? 'Recording…' : 'Confirm refund recorded'}</button>
+            </div>
+          </form>
         </div>
       )}
     </>
