@@ -4130,6 +4130,9 @@ test("admin support inbox searches safely and returns total pagination metadata"
   assert.equal(capturedTicketQuery.$or[0].subject.$regex, "A\\.\\*");
   assert.deepEqual(capturedTicketQuery.$or[2].userId.$in, [matchingUserId]);
   assert.equal(capturedUserQuery.$or.some(item => Object.hasOwn(item, "email")), false);
+
+  await connection.getAdminSupportTickets("admin-uid", { search: "#1001" });
+  assert.equal(capturedTicketQuery.$or[1].ticketNumber.$regex, "1001");
 });
 
 test("admin support inbox applies overdue SLA filtering server-side", async () => {
