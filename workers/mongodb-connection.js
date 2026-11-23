@@ -3615,10 +3615,6 @@ export class MongoDBConnection {
       if (!adminAction) Object.assign(messageQuery, { senderId: actor._id, isFromAdmin: { $ne: true }, isInternalNote: { $ne: true } });
       const message = await db.collection("ticketmessages").findOne(messageQuery);
       if (!message) return { status: 404, body: { message: "Message not found" } };
-      const createdAtMs = new Date(message.createdAt).getTime();
-      if (!adminAction && (!Number.isFinite(createdAtMs) || createdAtMs > Date.now() || Date.now() - createdAtMs > 60 * 1000)) {
-        return { status: 403, body: { message: "Messages can only be deleted within one minute of sending." } };
-      }
       // Keep deletion atomic with respect to edits or another deletion.
       if (message.updatedAt) messageQuery.updatedAt = message.updatedAt;
       else messageQuery.updatedAt = { $exists: false };
