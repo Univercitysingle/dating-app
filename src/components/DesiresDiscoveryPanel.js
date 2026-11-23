@@ -148,11 +148,11 @@ const DesiresDiscoveryPanel = () => {
           const selected = preferences[group.key] || [];
           const visibilityControlled = ['relationshipIntent', 'relationshipStyles'].includes(group.key);
           return (
-            <fieldset key={group.key} className="desires-group">
+            <fieldset key={group.key} aria-label={group.title} className="desires-group">
               <div className="desires-group-heading">
                 <div className="desires-group-title-wrap">
                   <span className="desires-group-index">{String(index + 1).padStart(2, '0')}</span>
-                  <div><legend>{group.title}</legend><p>{group.description}</p></div>
+                  <div><div className="desires-group-title" role="heading" aria-level="3">{group.title}</div><p>{group.description}</p></div>
                 </div>
                 <div className="desires-group-meta">
                   <span className="desires-count">{selected.length} selected</span>
