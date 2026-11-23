@@ -172,7 +172,7 @@ const StorePage = () => {
     try {
       const response = kind === 'subscription'
         ? await apiClient.post('/subscription', { plan: plan.plan, currency: 'USD' })
-        : await apiClient.post('/purchase/store-item', { itemId: item.id });
+        : await apiClient.post('/purchase/store-item', { itemId: item.id, currency: 'USD' });
       if (typeof response !== 'string' || !response.trim()) {
         throw new Error('The payment gateway did not return a checkout form. Please try again.');
       }
@@ -345,8 +345,18 @@ const StorePage = () => {
       <section aria-labelledby="passes-heading" className="mb-12">
         <div className="mb-5">
           <h2 id="passes-heading" className="text-2xl font-bold text-gray-900">Optional passes</h2>
-          <p className="mt-1 text-sm text-gray-500">These one-off passes are not available for purchase yet. They will be enabled after USD pricing, payment settlement and automatic entitlement delivery are verified.</p>
+          <p className="mt-1 text-sm text-gray-500">Purchase a pass separately from your membership. Access starts only after WebXPay confirms successful USD settlement.</p>
         </div>
+        {currentEntitlements?.optionalPasses?.length > 0 && (
+          <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700" aria-live="polite">
+            <p className="font-semibold text-gray-900">Your active passes</p>
+            <ul className="mt-2 space-y-1">
+              {currentEntitlements.optionalPasses.map((pass) => (
+                <li key={pass.purchaseId || pass.id}>{pass.name}: access until {new Date(pass.accessUntil).toLocaleDateString()}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {optionalPasses.map((pass) => (
             <article key={pass.id} className="store-card flex flex-col rounded-2xl p-6">
@@ -356,7 +366,9 @@ const StorePage = () => {
                 <p className="mt-2 text-sm text-gray-500">{pass.description}</p>
                 <p className="my-5 text-2xl font-extrabold text-gray-900">{formatPrice(pass.price)}</p>
               </div>
-              <button type="button" disabled={true} className="app-primary-button w-full rounded-full px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Coming soon</button>
+              <button type="button" onClick={() => startCheckout({ kind: 'item', item: pass })} disabled={isProcessing} className="app-primary-button w-full rounded-full px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                {isProcessing ? 'Preparing secure checkout…' : 'Buy pass'}
+              </button>
             </article>
           ))}
         </div>
