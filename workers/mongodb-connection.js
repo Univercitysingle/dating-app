@@ -7281,12 +7281,18 @@ export class MongoDBConnection {
         ? payload.clientAssessment : {};
       const safeCount = value => Number.isInteger(value) && value >= 0 ? Math.min(value, 10) : 0;
       const candidateDistance = clientAssessment.bestDistance;
+      const medianDistance = clientAssessment.medianDistance;
       const framesAnalyzed = safeCount(clientAssessment.framesAnalyzed);
       const framesWithFace = Math.min(safeCount(clientAssessment.framesWithFace), framesAnalyzed);
+      const framesWithMultipleFaces = Math.min(safeCount(clientAssessment.framesWithMultipleFaces), framesAnalyzed);
+      const qualityPassFrames = Math.min(safeCount(clientAssessment.qualityPassFrames), framesAnalyzed);
       const profilePhotosCompared = Math.min(safeCount(clientAssessment.profilePhotosCompared), 6);
-      const hasAssessment = clientAssessment.status === "assessed" && framesAnalyzed > 0 &&
-        framesWithFace > 0 && profilePhotosCompared > 0 && typeof candidateDistance === "number" &&
-        Number.isFinite(candidateDistance) && candidateDistance >= 0 && candidateDistance <= 2;
+      const validDistance = value => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 2;
+      const hasAssessment = clientAssessment.status === "assessed" && framesAnalyzed >= 3 &&
+        framesWithFace >= 3 && framesWithMultipleFaces === 0 && qualityPassFrames >= 3 &&
+        profilePhotosCompared > 0 && validDistance(candidateDistance) && validDistance(medianDistance);
+      const challengeAssessment = ["movement_signal_detected", "inconclusive"].includes(clientAssessment.challengeAssessment)
+        ? clientAssessment.challengeAssessment : "not_verified";
       const automatedAssessment = {
         engine: "@vladmandic/face-api",
         engineVersion: "1.7.15",
@@ -7294,9 +7300,12 @@ export class MongoDBConnection {
         status: hasAssessment ? "client_assessed" : "unavailable",
         framesAnalyzed,
         framesWithFace,
+        framesWithMultipleFaces,
+        qualityPassFrames,
         profilePhotosCompared,
         bestDistance: hasAssessment ? candidateDistance : null,
-        challengeAssessment: "not_verified",
+        medianDistance: hasAssessment ? medianDistance : null,
+        challengeAssessment,
         livenessAssessment: "not_verified",
         assessedAt: new Date()
       };
