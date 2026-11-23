@@ -96,7 +96,7 @@ test("customers cannot edit or delete staff replies or private internal notes", 
   for (const query of messageQueries) {
     assert.equal(query.senderId, customerObjectId);
     assert.equal(query._id instanceof ObjectId, true);
-    assert.equal(query.ticketId, ticketObjectId);
+    assert.equal(String(query.ticketId), String(ticketObjectId));
     assert.deepEqual(query.isFromAdmin, { $ne: true });
     assert.deepEqual(query.isInternalNote, { $ne: true });
   }
