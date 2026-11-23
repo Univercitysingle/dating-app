@@ -276,7 +276,7 @@ const AdminSupportTicketDetailPage = () => {
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-[.16em] text-indigo-600">Support request</p>
             <h1 className="mt-2 break-words text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{ticket.subject || 'No subject'}</h1>
-            <p className="mt-2 text-sm text-slate-500">Ticket #{ticket.ticketNumber || ticket._id}</p>
+            <p className="mt-2 text-sm text-slate-500">Ticket #<span className="font-bold tabular-nums text-slate-800">{ticket.ticketNumber || 'Pending'}</span></p>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
               <span className="text-slate-600"><strong className="text-slate-800">Customer:</strong> {ticket.userId?.name || 'Unknown user'}</span>
               {ticket.userId?.email && <span className="text-slate-600"><strong className="text-slate-800">Email:</strong> {ticket.userId.email}</span>}
