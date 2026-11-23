@@ -59,6 +59,25 @@ describe('Filter component', () => {
     expect(screen.getByLabelText("I'm looking for")).toHaveValue('Relationship');
   });
 
+  it('normalizes invalid saved filter values before rendering and applying', () => {
+    const onApply = jest.fn();
+    render(<Filter initialFilters={{
+      minAge: 140,
+      maxAge: 12,
+      maxDistance: -20,
+      travelMode: 'unknown',
+      preference: 'unknown',
+      city: 'x'.repeat(150)
+    }} onApply={onApply} />);
+    expect(screen.getByLabelText('Minimum age')).toHaveValue('100');
+    expect(screen.getByLabelText('Maximum age')).toHaveValue('100');
+    expect(screen.getByLabelText('Discovery location')).toHaveValue('anywhere');
+    expect(screen.getByLabelText('Show me')).toHaveValue('everyone');
+    fireEvent.change(screen.getByLabelText('Discovery location'), { target: { value: 'city' } });
+    expect(screen.getByLabelText('Destination city')).toHaveValue('x'.repeat(100));
+    expect(screen.getByLabelText('Destination city')).toBeRequired();
+  });
+
   it('omits family status and lifestyle sections', () => {
     render(<Filter onApply={() => {}} />);
     expect(screen.queryByText('Family background')).not.toBeInTheDocument();
