@@ -6417,3 +6417,14 @@ html.dark .chat-edit-textarea {
 @media (prefers-reduced-motion: reduce) {
   .onboarding-progress-fill { transition: none; }
 }
+
+/* Shared accessibility baseline for keyboard, touch and high-contrast users. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--app-focus-ring, #e94b78);
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: Highlight;
+  }
+}
