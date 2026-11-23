@@ -81,7 +81,7 @@ describe('AdminStorePurchasesPage', () => {
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(refundFilter);
     await waitFor(() => {
-      expect(refundFilter).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Refund review' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
     });
 
