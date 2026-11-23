@@ -119,11 +119,11 @@ describe('AdminStorePurchasesPage', () => {
       '/admin/users/purchases/507f1f77bcf86cd799439012/record-refund',
       {
         transactionType: 'subscription',
-        refundReference: 'WEBXPay-REFUND-123',
+        refundReference: 'WEBXPAY-REFUND-123',
         note: 'Verified in staging merchant portal'
       }
     ));
-  });;
+  });
 });
 
 
