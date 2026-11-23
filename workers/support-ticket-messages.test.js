@@ -30,7 +30,7 @@ test("customer ticket reads exclude private staff notes and their attachments", 
         }
       };
       if (name === "supporttickets") return {
-        async findOne(query) { assert.deepEqual(query, { _id: ticketObjectId, userId: customerObjectId }); return { _id: ticketObjectId, userId: customerObjectId }; }
+        async findOne(query) { assert.deepEqual(query, { _id: ticketObjectId, userId: customerObjectId }); return { _id: ticketObjectId, userId: customerObjectId, ticketNumber: "1001" }; }
       };
       if (name === "ticketmessages") return {
         find(query) {
