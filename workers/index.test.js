@@ -2206,7 +2206,11 @@ test("WebXPay callback returns retryable 503 when MongoDB settlement is unavaila
 test("WebXPay purchase settlement grants benefits once and is idempotent", async () => {
   const { ObjectId } = await import("mongodb");
   const orderId = "0123456789abcdef01234567";
-  const purchase = { _id: new ObjectId(orderId), userId: new ObjectId("abcdef0123456789abcdef01"), status: "pending", itemId: "super-like-5" };
+  const purchase = {
+    _id: new ObjectId(orderId), userId: new ObjectId("abcdef0123456789abcdef01"),
+    status: "pending", itemId: "super-like-5", itemName: "5 Super Likes",
+    itemPrice: "2.49", currency: "USD"
+  };
   const user = { _id: purchase.userId, purchasedSuperLikes: 0 };
   let userUpdates = 0;
   const purchases = {
