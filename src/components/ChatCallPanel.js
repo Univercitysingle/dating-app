@@ -65,6 +65,7 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
   const remoteReadyRef = useRef(false);
   const pollingRef = useRef(false);
   const callActionInProgressRef = useRef(false);
+  const [isCallActionInProgress, setIsCallActionInProgress] = useState(false);
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
   const remoteAudioRef = useRef(null);
@@ -586,6 +587,7 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
   const startCall = async type => {
     if (callActionInProgressRef.current || callRef.current) return;
     callActionInProgressRef.current = true;
+    setIsCallActionInProgress(true);
     setError('');
     setStatus('Requesting microphone and camera access…');
     try {
@@ -609,15 +611,18 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
       setError(messageFor(err, 'Could not start the call. Check permissions and try again.'));
     } finally {
       callActionInProgressRef.current = false;
+      setIsCallActionInProgress(false);
     }
   };
 
   const acceptCall = async () => {
     if (callActionInProgressRef.current) return;
     callActionInProgressRef.current = true;
+    setIsCallActionInProgress(true);
     const incoming = callRef.current;
     if (!incoming || incoming.receiverUid !== currentUser?.uid) {
       callActionInProgressRef.current = false;
+      setIsCallActionInProgress(false);
       return;
     }
     setError('');
@@ -645,6 +650,7 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
       setStatus('');
     } finally {
       callActionInProgressRef.current = false;
+      setIsCallActionInProgress(false);
     }
   };
 
@@ -665,6 +671,7 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
   const finishCall = async action => {
     if (callActionInProgressRef.current) return;
     callActionInProgressRef.current = true;
+    setIsCallActionInProgress(true);
     try {
       const active = callRef.current;
       if (active?._id) {
@@ -683,6 +690,7 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
       setStatus(action === 'decline' ? 'Call declined' : 'Call ended');
     } finally {
       callActionInProgressRef.current = false;
+      setIsCallActionInProgress(false);
     }
   };
 
@@ -1024,11 +1032,11 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
               </button>
             </>}
             {incoming && <>
-              <button type="button" onClick={acceptCall} disabled={callActionInProgressRef.current} className="call-action call-action-voice inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 font-semibold disabled:cursor-wait disabled:opacity-60" aria-label="Answer incoming call" title="Answer call">
+              <button type="button" onClick={acceptCall} disabled={isCallActionInProgress} className="call-action call-action-voice inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 font-semibold disabled:cursor-wait disabled:opacity-60" aria-label="Answer incoming call" title="Answer call">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
                 <span>Answer</span>
               </button>
-              <button type="button" onClick={() => finishCall('decline')} disabled={callActionInProgressRef.current} className="call-action call-action-danger inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 font-semibold disabled:cursor-wait disabled:opacity-60" aria-label="Reject incoming call" title="Reject call">
+              <button type="button" onClick={() => finishCall('decline')} disabled={isCallActionInProgress} className="call-action call-action-danger inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 font-semibold disabled:cursor-wait disabled:opacity-60" aria-label="Reject incoming call" title="Reject call">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
                 <span>Reject</span>
               </button>
@@ -1052,13 +1060,13 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
         <p className="mt-3 text-sm text-slate-300">Calling you…</p>
         {videoCall && <div className="mt-4 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs text-slate-300">Camera will start when you answer</div>}
         <div className="mt-16 flex w-full items-start justify-center gap-12">
-          <button type="button" onClick={() => finishCall('decline')} disabled={callActionInProgressRef.current} className="flex min-w-24 flex-col items-center gap-3 disabled:opacity-50" aria-label="Reject call">
+          <button type="button" onClick={() => finishCall('decline')} disabled={isCallActionInProgress} className="flex min-w-24 flex-col items-center gap-3 disabled:opacity-50" aria-label="Reject call">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-rose-600 shadow-lg transition hover:bg-rose-500 active:scale-95">
               <svg viewBox="0 0 24 24" className="h-7 w-7 rotate-[135deg]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.68 2.79a2 2 0 0 1-.45 2.11L8.07 9.93a16 16 0 0 0 6 6l1.31-1.27a2 2 0 0 1 2.11-.45c.89.33 1.83.56 2.79.68A2 2 0 0 1 22 16.92z"/></svg>
             </span>
             <span className="text-sm font-semibold">Decline</span>
           </button>
-          <button type="button" onClick={acceptCall} disabled={callActionInProgressRef.current} className="flex min-w-24 flex-col items-center gap-3 disabled:opacity-50" aria-label="Answer call">
+          <button type="button" onClick={acceptCall} disabled={isCallActionInProgress} className="flex min-w-24 flex-col items-center gap-3 disabled:opacity-50" aria-label="Answer call">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 shadow-lg transition hover:bg-emerald-400 active:scale-95">
               <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.68 2.79a2 2 0 0 1-.45 2.11L8.07 9.93a16 16 0 0 0 6 6l1.31-1.27a2 2 0 0 1 2.11-.45c.89.33 1.83.56 2.79.68A2 2 0 0 1 22 16.92z"/></svg>
             </span>
@@ -1136,7 +1144,7 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
             {videoCall && <button type="button" onClick={switchCamera} aria-label="Switch camera">
               <svg viewBox="0 0 24 24"><path d="M20 7h-3l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><circle cx="12" cy="13" r="3"/></svg><span>Flip</span>
             </button>}
-            <button type="button" onClick={() => finishCall("end")} disabled={callActionInProgressRef.current} className="wa-call-end" aria-label="End call">
+            <button type="button" onClick={() => finishCall("end")} disabled={isCallActionInProgress} className="wa-call-end" aria-label="End call">
               <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.68 2.79a2 2 0 0 1-.45 2.11L8.07 9.93a16 16 0 0 0 6 6l1.31-1.27a2 2 0 0 0 2.11-.45c.89.33 1.83.56 2.79.68A2 2 0 0 1 22 16.92z"/></svg><span>End</span>
             </button>
           </div>
