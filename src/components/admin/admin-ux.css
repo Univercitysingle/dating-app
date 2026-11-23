@@ -196,3 +196,43 @@ html.dark #admin-main.admin-ux .support-inbox-header {
 html.dark #admin-main.admin-ux .support-inbox-header .bg-slate-50 {
   background: #302936 !important;
 }
+
+
+/* Support ticket pages: prevent long content and preserve contrast in both themes. */
+#admin-main.admin-ux .support-inbox-header,
+#admin-main.admin-ux .support-inbox-filters,
+#admin-main.admin-ux section { min-width: 0; }
+#admin-main.admin-ux :is(.support-inbox-header, .support-inbox-filters) button { white-space: nowrap; }
+#admin-main.admin-ux .support-inbox-filters form { align-items: end; }
+#admin-main.admin-ux .support-inbox-filters label { min-width: 0; }
+#admin-main.admin-ux .support-inbox-filters input,
+#admin-main.admin-ux .support-inbox-filters select { width: 100%; min-width: 0; }
+#admin-main.admin-ux .support-inbox-filters input[type=search] { min-width: 0; }
+#admin-main.admin-ux .support-inbox-filters button:focus-visible,
+#admin-main.admin-ux a:focus-visible { scroll-margin: 6rem; }
+#admin-main.admin-ux :is(.break-words, .whitespace-pre-wrap) { overflow-wrap: anywhere; }
+#admin-main.admin-ux .support-inbox-results { min-width: 0; }
+@media (max-width: 767px) {
+  #admin-main.admin-ux .support-inbox-filters form { grid-template-columns: minmax(0, 1fr); }
+  #admin-main.admin-ux .support-inbox-header > div:last-child { width: 100%; justify-content: space-between; }
+  #admin-main.admin-ux .support-inbox-filters button[type=submit],
+  #admin-main.admin-ux .support-inbox-filters button[type=button] { width: 100%; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  #admin-main.admin-ux .support-inbox-filters form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html.dark #admin-main.admin-ux :is(.bg-amber-50, .bg-amber-100) {
+  background-color: #3a2d1b !important;
+}
+html.dark #admin-main.admin-ux :is(.text-amber-900, .text-amber-800) {
+  color: #f6d99b !important;
+}
+html.dark #admin-main.admin-ux :is(.border-amber-200, .border-amber-300) {
+  border-color: #72572d !important;
+}
+html.dark #admin-main.admin-ux :is(.bg-emerald-50, .bg-green-50, .bg-indigo-50, .bg-sky-50, .bg-rose-50) {
+  background-color: #29232e !important;
+}
+html.dark #admin-main.admin-ux :is(.text-emerald-800, .text-green-800, .text-indigo-800, .text-sky-800, .text-rose-800, .text-rose-700) {
+  color: #e6dff0 !important;
+}
