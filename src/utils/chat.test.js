@@ -1,4 +1,4 @@
-import { collectPendingDeliveryMessages, getChatPeerUidFromRoomId, getVisibleChatMessageIds } from './chat';
+import { collectPendingDeliveryMessages, getChatPeerUidFromRoomId, getVisibleChatMessageIds, mapRealtimeChatMessage } from './chat';
 
 const entry = (id, ratio, isIntersecting = true) => ({
   isIntersecting,
@@ -91,5 +91,37 @@ describe('getChatPeerUidFromRoomId', () => {
     expect(getChatPeerUidFromRoomId('alice-', 'alice')).toBeNull();
     expect(getChatPeerUidFromRoomId('x'.repeat(261), 'alice')).toBeNull();
     expect(getChatPeerUidFromRoomId(null, 'alice')).toBeNull();
+  });
+});
+
+describe('mapRealtimeChatMessage', () => {
+  const base = {
+    _id: '6729a0000000000000000001',
+    senderUid: 'sender',
+    receiverUid: 'recipient',
+    messageContent: 'Updated message',
+    timestamp: '2026-11-23T10:00:00.000Z',
+    status: 'read',
+    deliveredAt: '2026-11-23T10:01:00.000Z',
+    readAt: '2026-11-23T10:02:00.000Z',
+    editedAt: '2026-11-23T10:03:00.000Z',
+    editedByUid: 'sender',
+    deletedAt: '2026-11-23T10:04:00.000Z',
+    deletedByUid: 'sender',
+  };
+
+  test('maps the complete persisted message state for child-added and child-changed events', () => {
+    const mapped = mapRealtimeChatMessage({ key: base._id, val: () => base }, 'sender-recipient');
+    expect(mapped).toEqual({ ...base, roomId: 'sender-recipient' });
+  });
+
+  test('uses the Firebase child key when the record omits its message ID', () => {
+    const { _id, ...withoutId } = base;
+    expect(mapRealtimeChatMessage({ key: _id, val: () => withoutId }, 'sender-recipient')._id).toBe(_id);
+  });
+
+  test('rejects malformed or incomplete Firebase records', () => {
+    expect(mapRealtimeChatMessage({ key: 'bad-id', val: () => base }, 'sender-recipient')).toBeNull();
+    expect(mapRealtimeChatMessage({ key: base._id, val: () => null }, 'sender-recipient')).toBeNull();
   });
 });
