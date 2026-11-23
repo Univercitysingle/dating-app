@@ -58,6 +58,17 @@ describe('Profile page', () => {
     apiClient.get.mockResolvedValue(mockUser);
   });
 
+  it('renders the Tinder-inspired profile header, completion meter and section tabs', async () => {
+    renderWithProviders(<Profile />);
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/users/me'));
+    expect(screen.getByRole('heading', { name: 'My profile' })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Profile strength' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'My profile' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+    expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument();
+  });
+
   it('renders the 3-dot menu', async () => {
     renderWithProviders(<Profile />);
     await waitFor(() => expect(screen.queryByText(/Loading profile.../i)).not.toBeInTheDocument());
