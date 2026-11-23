@@ -8,7 +8,7 @@ import { resolvePhotoUrl, resolveWorkerPhotoUrl, PLACEHOLDER_IMAGE } from '../ut
 import ChatMessage from '../components/ChatMessage';
 import { useCallSession } from '../context/CallSessionContext';
 import { database } from '../firebase';
-import { ref, onChildAdded, off } from 'firebase/database';
+import { ref, onChildAdded, onChildChanged, off } from 'firebase/database';
 import { collectPendingDeliveryMessages, getChatPeerUidFromRoomId, getVisibleChatMessageIds } from '../utils/chat';
 
 function Chat() {
@@ -359,19 +359,30 @@ function Chat() {
     if (process.env.REACT_APP_ENABLE_FIREBASE_REALTIME_SYNC === 'true' && database && chatId) {
       try {
         chatRef = ref(database, `chats/${chatId}`);
-        onChildAdded(chatRef, (snapshot) => {
+        const mergeRealtimeMessage = (snapshot) => {
           const msg = snapshot.val();
-          if (msg) {
-            addMessage({
-              _id: msg._id || snapshot.key,
-              roomId: chatId,
-              senderUid: msg.senderUid,
-              receiverUid: msg.receiverUid,
-              messageContent: msg.messageContent,
-              timestamp: msg.timestamp,
-            });
-          }
-        });
+          if (!msg || typeof msg !== 'object') return;
+          // Child changes carry edits, soft deletions and receipt updates.
+          // Merge the complete persisted shape so both participants see the
+          // same state without waiting for the next history poll.
+          addMessage({
+            _id: msg._id || snapshot.key,
+            roomId: chatId,
+            senderUid: msg.senderUid,
+            receiverUid: msg.receiverUid,
+            messageContent: msg.messageContent,
+            timestamp: msg.timestamp,
+            ...(typeof msg.status === 'string' ? { status: msg.status } : {}),
+            ...(msg.deliveredAt ? { deliveredAt: msg.deliveredAt } : {}),
+            ...(msg.readAt ? { readAt: msg.readAt } : {}),
+            ...(msg.editedAt ? { editedAt: msg.editedAt } : {}),
+            ...(msg.editedByUid ? { editedByUid: msg.editedByUid } : {}),
+            ...(msg.deletedAt ? { deletedAt: msg.deletedAt } : {}),
+            ...(msg.deletedByUid ? { deletedByUid: msg.deletedByUid } : {}),
+          });
+        };
+        onChildAdded(chatRef, mergeRealtimeMessage);
+        onChildChanged(chatRef, mergeRealtimeMessage);
         setIsRoomJoined(true);
       } catch (fbErr) {
         logger.warn('Firebase RTDB listener error:', fbErr);
