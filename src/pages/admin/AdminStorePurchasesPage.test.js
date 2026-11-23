@@ -89,7 +89,7 @@ describe('AdminStorePurchasesPage', () => {
     ));
   });
 
-  test('records a refund only after explicit confirmation and reference entry', async () => {
+  test('records a completed refund through the accessible confirmation form', async () => {
     const transaction = {
       _id: '507f1f77bcf86cd799439012',
       transactionType: 'subscription',
@@ -101,28 +101,29 @@ describe('AdminStorePurchasesPage', () => {
     };
     apiClient.get.mockResolvedValue([transaction]);
     apiClient.post.mockResolvedValue({ message: 'Refund recorded' });
-    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
-    const prompt = jest.spyOn(window, 'prompt')
-      .mockReturnValueOnce('WEBXPAY-REFUND-123')
-      .mockReturnValueOnce('Verified in staging merchant portal');
 
     render(<AdminStorePurchasesPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'View' }));
     fireEvent.click(screen.getByRole('button', { name: 'Record completed refund' }));
 
+    expect(screen.getByRole('dialog', { name: 'Record completed refund' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('WebXPay refund reference'), { target: { value: 'WEBXPAY-REFUND-123' } });
+    fireEvent.change(screen.getByLabelText('Reconciliation note (optional)'), { target: { value: 'Verified in staging merchant portal' } });
+    const submit = screen.getByRole('button', { name: 'Confirm refund recorded' });
+    expect(submit).toBeDisabled();
+    fireEvent.click(screen.getByLabelText(/I confirm the refund has already been completed/i));
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(
       '/admin/users/purchases/507f1f77bcf86cd799439012/record-refund',
       {
         transactionType: 'subscription',
-        refundReference: 'WEBXPAY-REFUND-123',
+        refundReference: 'WEBXPay-REFUND-123',
         note: 'Verified in staging merchant portal'
       }
     ));
-    expect(confirm).toHaveBeenCalledTimes(1);
-    expect(prompt).toHaveBeenCalledTimes(2);
-    confirm.mockRestore();
-    prompt.mockRestore();
-  });
+  });;
 });
 
 
