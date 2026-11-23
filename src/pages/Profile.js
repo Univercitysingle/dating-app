@@ -666,21 +666,51 @@ function Profile() {
       }
   }
 
+  const profileSections = [Boolean(profile.bio), Boolean(profile.photos?.length), Boolean(profile.interests?.length), Boolean(profile.profilePrompts?.length), Boolean(profile.education), Boolean(profile.relationshipGoals)];
+  const profileCompletion = Math.round((profileSections.filter(Boolean).length / profileSections.length) * 100);
+
   return (
     <div className="profile-page min-h-screen">
-        <div className="page-container mx-auto w-full max-w-5xl p-4 sm:p-6">
-            <div className="profile-hero relative mb-6 h-80 w-full overflow-hidden rounded-3xl md:h-[min(70vh,680px)]">
-              <PhotoGallery photos={profile.photos || []} onEdit={isOwnProfile ? () => setIsEditingPhotos(true) : null} />
-                <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
-                    <h1 className="text-3xl font-bold text-white">{profile.name}, {profile.age}</h1>
-                    <div className="flex items-center mt-1">
-                        {isPremium && <PremiumBadge />}
-                        {isVerified && <VerifiedBadge />}
-                    </div>
-                </div>
+      <div className="page-container mx-auto w-full max-w-5xl px-3 py-5 sm:px-6 sm:py-8">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-rose-500">{isOwnProfile ? 'Your space' : 'Get to know'}</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">{isOwnProfile ? 'My profile' : 'Profile'}</h1>
+          </div>
+          {isOwnProfile && <button type="button" onClick={() => setActiveTab('settings')} className="rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 shadow-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">Settings</button>}
+        </div>
+        <div className="profile-hero relative mb-5 h-[min(72vh,620px)] min-h-[390px] w-full overflow-hidden rounded-[28px] sm:min-h-[460px]">
+          <PhotoGallery photos={profile.photos || []} onEdit={isOwnProfile ? () => setIsEditingPhotos(true) : null} />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent px-5 pb-5 pt-24 sm:px-7 sm:pb-7">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div className="mb-2 flex flex-wrap items-center gap-2">{isPremium && <PremiumBadge />}{isVerified && <VerifiedBadge />}</div>
+                <h2 className="text-3xl font-extrabold tracking-tight text-white drop-shadow sm:text-4xl">{profile.name}, {profile.age}</h2>
+                <p className="mt-1 text-sm font-medium text-white/85">{[profile.education, profile.relationshipGoals].filter(Boolean).join(' · ')}</p>
+              </div>
+              {isOwnProfile && <button type="button" onClick={() => setIsEditingPhotos(true)} className="pointer-events-auto rounded-full bg-white/95 px-4 py-2.5 text-sm font-bold text-neutral-900 shadow-lg">Edit photos</button>}
             </div>
-
-            <div className="flex flex-wrap justify-end items-center gap-3 mb-6">
+          </div>
+        </div>
+        {isOwnProfile && (
+          <div className="mb-5 rounded-2xl border border-rose-100 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900 sm:flex sm:items-center sm:justify-between sm:gap-5">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-3"><p className="text-sm font-bold text-neutral-900 dark:text-white">Profile strength</p><span className="text-sm font-extrabold text-rose-500">{profileCompletion}%</span></div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800" role="progressbar" aria-label="Profile strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow={profileCompletion}>
+                <div className="h-full rounded-full bg-gradient-to-r from-rose-400 to-pink-600 transition-all duration-500" style={{ width: \`\${profileCompletion}%\` }} />
+              </div>
+              <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">A complete profile helps people get to know the real you.</p>
+            </div>
+            <button type="button" onClick={() => { setIsEditing(true); setActiveTab('profile'); }} className="mt-3 w-full shrink-0 rounded-full bg-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm sm:mt-0 sm:w-auto">{isEditing ? 'Continue editing' : 'Edit profile'}</button>
+          </div>
+        )}
+        {isOwnProfile && (
+          <div className="mb-6 flex gap-2 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900" role="tablist" aria-label="Profile sections">
+            <button type="button" role="tab" aria-selected={activeTab === 'profile'} onClick={() => setActiveTab('profile')} className={\`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition \${activeTab === 'profile' ? 'bg-rose-500 text-white shadow-sm' : 'text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800'}\`}>My profile</button>
+            <button type="button" role="tab" aria-selected={activeTab === 'settings'} onClick={() => setActiveTab('settings')} className={\`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition \${activeTab === 'settings' ? 'bg-rose-500 text-white shadow-sm' : 'text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800'}\`}>Settings</button>
+          </div>
+        )}
+        <div className="flex flex-wrap justify-end items-center gap-3 mb-6">
                 {!isOwnProfile && (
                     <>
                       <div className="flex space-x-3">
