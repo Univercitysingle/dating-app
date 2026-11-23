@@ -1,73 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 
 const GROUPS = [
-  {
-    key: 'relationshipIntent',
-    title: 'What are you looking for?',
-    description: 'Choose the kind of connection you are open to.',
-    options: [
-      ['long_term', 'A long-term relationship'],
-      ['casual_dating', 'Casual dating'],
-      ['friendship', 'Friendship and social connection'],
-      ['exploring', 'Exploring without a fixed expectation']
-    ]
-  },
-  {
-    key: 'relationshipStyles',
-    title: 'Relationship styles',
-    description: 'Select the relationship structures you are comfortable exploring.',
-    options: [
-      ['monogamy', 'Monogamy'],
-      ['open_relationship', 'Open relationship'],
-      ['ethical_non_monogamy', 'Ethical non-monogamy'],
-      ['polyamory', 'Polyamory'],
-      ['partner_inclusive', 'Partner-inclusive dating'],
-      ['group_connection', 'Group connections']
-    ]
-  },
-  {
-    key: 'desires',
-    title: 'Desires and interests',
-    description: 'A non-graphic catalogue of interests you may want to explore.',
-    options: [
-      ['romantic_exploration', 'Romantic exploration'],
-      ['adventure', 'Adventure and spontaneity'],
-      ['roleplay', 'Roleplay and imagination'],
-      ['sensory_experiences', 'Sensory experiences'],
-      ['power_dynamics', 'Power dynamics'],
-      ['kink_aware', 'Kink-aware exploration'],
-      ['shared_fantasies', 'Sharing fantasies through conversation'],
-      ['playful_experimentation', 'Playful experimentation']
-    ]
-  },
-  {
-    key: 'curiosities',
-    title: 'Curiosities',
-    description: 'Things you are curious about. Curiosity does not mean consent or commitment.',
-    options: [
-      ['new_experiences', 'Trying new experiences'],
-      ['nontraditional_relationships', 'Non-traditional relationship structures'],
-      ['group_social_experiences', 'Group social experiences'],
-      ['partner_inclusive_dating', 'Partner-inclusive dating'],
-      ['roleplay', 'Roleplay and imagination'],
-      ['sensory_exploration', 'Sensory exploration']
-    ]
-  },
-  {
-    key: 'boundaries',
-    title: 'My boundaries',
-    description: 'Let people know what matters to your comfort and privacy.',
-    options: [
-      ['no_unsolicited_explicit_media', 'No unsolicited explicit media'],
-      ['discuss_before_escalating', 'Discuss boundaries before taking things further'],
-      ['no_pressure', 'No pressure or assumptions'],
-      ['privacy_first', 'Privacy comes first'],
-      ['no_group_invitations', 'No group invitations'],
-      ['no_partner_linking', 'No linked-partner requests']
-    ]
-  }
+  { key: 'relationshipIntent', title: 'What are you looking for?', description: 'The kind of connection you are open to.', options: [['long_term', 'A long-term relationship'], ['casual_dating', 'Casual dating'], ['friendship', 'Friendship and social connection'], ['exploring', 'Exploring without a fixed expectation']] },
+  { key: 'relationshipStyles', title: 'Relationship styles', description: 'Relationship structures you are comfortable exploring.', options: [['monogamy', 'Monogamy'], ['open_relationship', 'Open relationship'], ['ethical_non_monogamy', 'Ethical non-monogamy'], ['polyamory', 'Polyamory'], ['partner_inclusive', 'Partner-inclusive dating'], ['group_connection', 'Group connections']] },
+  { key: 'desires', title: 'Desires and interests', description: 'A non-graphic catalogue of interests you may want to explore.', options: [['romantic_exploration', 'Romantic exploration'], ['adventure', 'Adventure and spontaneity'], ['roleplay', 'Roleplay and imagination'], ['sensory_experiences', 'Sensory experiences'], ['power_dynamics', 'Power dynamics'], ['kink_aware', 'Kink-aware exploration'], ['shared_fantasies', 'Sharing fantasies through conversation'], ['playful_experimentation', 'Playful experimentation']] },
+  { key: 'curiosities', title: 'Curiosities', description: 'Things you are curious about. Curiosity does not mean consent or commitment.', options: [['new_experiences', 'Trying new experiences'], ['nontraditional_relationships', 'Non-traditional relationship structures'], ['group_social_experiences', 'Group social experiences'], ['partner_inclusive_dating', 'Partner-inclusive dating'], ['roleplay', 'Roleplay and imagination'], ['sensory_exploration', 'Sensory exploration']] },
+  { key: 'boundaries', title: 'My boundaries', description: 'The things that help you feel comfortable, respected and safe.', options: [['no_unsolicited_explicit_media', 'No unsolicited explicit media'], ['discuss_before_escalating', 'Discuss boundaries before taking things further'], ['no_pressure', 'No pressure or assumptions'], ['privacy_first', 'Privacy comes first'], ['no_group_invitations', 'No group invitations'], ['no_partner_linking', 'No linked-partner requests']] }
 ];
 
 const EMPTY_PREFERENCES = {
@@ -89,6 +29,11 @@ const DesiresDiscoveryPanel = () => {
   const [error, setError] = useState('');
   const [requiresAgeVerification, setRequiresAgeVerification] = useState(false);
 
+  const selectedCount = useMemo(
+    () => GROUPS.reduce((total, group) => total + (preferences[group.key]?.length || 0), 0),
+    [preferences]
+  );
+
   useEffect(() => {
     let active = true;
     apiClient.get('/users/me/desires')
@@ -98,6 +43,7 @@ const DesiresDiscoveryPanel = () => {
         for (const group of GROUPS) {
           if (!Array.isArray(next[group.key])) next[group.key] = [];
         }
+        next.visibility = { ...EMPTY_PREFERENCES.visibility, ...(data?.visibility || {}) };
         setPreferences(next);
         setConsent(next.consent === true);
       })
@@ -111,9 +57,7 @@ const DesiresDiscoveryPanel = () => {
           setError(serverMessage || 'Desires & Discovery could not be loaded. Please try again.');
         }
       })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
@@ -125,11 +69,12 @@ const DesiresDiscoveryPanel = () => {
       return { ...current, [group]: Array.from(selected) };
     });
     setMessage('');
+    setError('');
   };
 
   const save = async () => {
     if (!consent) {
-      setError('Please confirm that you understand and agree before saving.');
+      setError('Please confirm your consent before saving these preferences.');
       return;
     }
     setSaving(true);
@@ -149,9 +94,12 @@ const DesiresDiscoveryPanel = () => {
         }
       };
       const saved = await apiClient.put('/users/me/desires', payload);
-      setPreferences({ ...EMPTY_PREFERENCES, ...saved });
+      const next = { ...EMPTY_PREFERENCES, ...saved };
+      for (const group of GROUPS) if (!Array.isArray(next[group.key])) next[group.key] = [];
+      next.visibility = { ...EMPTY_PREFERENCES.visibility, ...(saved?.visibility || {}) };
+      setPreferences(next);
       setConsent(true);
-      setMessage('Your private preferences have been saved.');
+      setMessage('Your preferences have been saved securely.');
     } catch (saveError) {
       setError(saveError?.data?.error || saveError?.message || 'Your preferences could not be saved. Please try again.');
     } finally {
@@ -176,91 +124,79 @@ const DesiresDiscoveryPanel = () => {
     }
   };
 
-  if (loading) return <div className="py-4 text-sm text-neutral-500" role="status">Loading your private preferences</div>;
+  if (loading) return <div className="desires-loading" role="status"><span className="desires-loading-dot" />Loading your private preferences</div>;
 
   return (
-    <div className="space-y-5">
-      <p className="text-sm text-neutral-600 dark:text-neutral-300">
-        Explore what you want, what you are curious about and what your boundaries are.
-        Every selection is optional. Curiosity is not consent.
-      </p>
-      <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
-        Desires, curiosities and boundaries always remain private. Relationship intent and relationship styles are private by default. You can separately choose to show either of those two categories on your profile. You can change visibility or withdraw consent at any time.
+    <div className="desires-panel">
+      <div className="desires-intro">
+        <div>
+          <span className="desires-eyebrow">YOUR PREFERENCES</span>
+          <p>Share what matters to you, at your own pace. Every selection is optional.</p>
+        </div>
+        <div className="desires-selection-count" aria-live="polite">
+          <strong>{selectedCount}</strong><span>selected</span>
+        </div>
       </div>
-      {GROUPS.map(group => (
-        <fieldset key={group.key} className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <legend className="font-semibold text-neutral-800 dark:text-neutral-100">{group.title}</legend>
-            {['relationshipIntent', 'relationshipStyles'].includes(group.key) ? (
-              <label className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300">
-                <span>Profile visibility</span>
-                <select
-                  aria-label={group.title + ' profile visibility'}
-                  value={preferences.visibility?.[group.key] === 'public' ? 'public' : 'private'}
-                  onChange={event => setPreferences(current => ({
-                    ...current,
-                    visibility: { ...current.visibility, [group.key]: event.target.value }
-                  }))}
-                  disabled={saving}
-                  className="rounded-md border border-neutral-300 bg-white px-2 py-1 dark:border-neutral-600 dark:bg-neutral-800"
-                >
-                  <option value="private">Private</option>
-                  <option value="public">Show on my profile</option>
-                </select>
-              </label>
-            ) : (
-              <span className="text-xs text-neutral-500 dark:text-neutral-400">Always private</span>
-            )}
-          </div>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">{group.description}</p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {group.options.map(([value, label]) => (
-              <label key={value} className="flex cursor-pointer items-start gap-2 rounded-lg border border-neutral-200 p-3 text-sm dark:border-neutral-700">
-                <input
-                  type="checkbox"
-                  checked={preferences[group.key].includes(value)}
-                  onChange={() => toggleOption(group.key, value)}
-                  disabled={saving}
-                  className="mt-0.5 rounded border-neutral-400 text-primary focus:ring-primary"
-                />
-                <span className="text-neutral-700 dark:text-neutral-200">{label}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ))}
-      <label className="flex items-start gap-3 rounded-lg border border-neutral-300 p-3 text-sm dark:border-neutral-600">
-        <input
-          type="checkbox"
-          checked={consent}
-          onChange={event => { setConsent(event.target.checked); setError(''); }}
-          disabled={saving}
-          className="mt-0.5 rounded border-neutral-400 text-primary focus:ring-primary"
-        />
-        <span className="text-neutral-700 dark:text-neutral-200">
-          I understand these are sensitive personal preferences. I voluntarily consent to saving them privately
-          for future relationship discovery features. I can withdraw this consent and delete the data at any time.
-        </span>
+
+      <div className="desires-privacy-note">
+        <span className="desires-privacy-icon" aria-hidden="true">⌑</span>
+        <div><strong>Your privacy comes first</strong><p>Desires, curiosities and boundaries are always private. Relationship intent and relationship styles are private by default. You control whether those two categories appear on your profile. You can change visibility or withdraw consent at any time.</p></div>
+      </div>
+
+      <div className="desires-groups">
+        {GROUPS.map((group, index) => {
+          const selected = preferences[group.key] || [];
+          const visibilityControlled = ['relationshipIntent', 'relationshipStyles'].includes(group.key);
+          return (
+            <fieldset key={group.key} className="desires-group">
+              <div className="desires-group-heading">
+                <div className="desires-group-title-wrap">
+                  <span className="desires-group-index">{String(index + 1).padStart(2, '0')}</span>
+                  <div><legend>{group.title}</legend><p>{group.description}</p></div>
+                </div>
+                <div className="desires-group-meta">
+                  <span className="desires-count">{selected.length} selected</span>
+                  {visibilityControlled ? (
+                    <label className="desires-visibility">
+                      <span>Visibility</span>
+                      <select aria-label={group.title + ' profile visibility'} value={preferences.visibility?.[group.key] === 'public' ? 'public' : 'private'} onChange={event => setPreferences(current => ({ ...current, visibility: { ...current.visibility, [group.key]: event.target.value } }))} disabled={saving}>
+                        <option value="private">Private</option><option value="public">On profile</option>
+                      </select>
+                    </label>
+                  ) : <span className="desires-private-label">Private</span>}
+                </div>
+              </div>
+              <div className="desires-options">
+                {group.options.map(([value, label]) => {
+                  const checked = selected.includes(value);
+                  return (
+                    <label key={value} className={`desires-option ${checked ? 'is-selected' : ''}`}>
+                      <input type="checkbox" checked={checked} onChange={() => toggleOption(group.key, value)} disabled={saving} />
+                      <span className="desires-option-check" aria-hidden="true">{checked ? '✓' : '+'}</span>
+                      <span>{label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          );
+        })}
+      </div>
+
+      <label className="desires-consent">
+        <input type="checkbox" checked={consent} onChange={event => { setConsent(event.target.checked); setError(''); }} disabled={saving} />
+        <span><strong>Consent to save my preferences</strong><span>I understand these are sensitive personal preferences. I voluntarily agree to save them privately for future relationship discovery features. I can withdraw consent and delete this data at any time.</span></span>
       </label>
-      {error && <div className="space-y-2" role="alert">
-        <p className="text-sm text-red-600">{error}</p>
-        {requiresAgeVerification && (
-          <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            Add your date of birth in your profile to complete adult age verification. Your full date of birth is not shown on public profiles.
-            {' '}<Link to="/profile" className="font-semibold text-primary underline underline-offset-2">Open your profile</Link>, choose Edit Profile, then enter your date of birth under Details and save.
-          </p>
-        )}
-      </div>}
-      {message && <p className="text-sm text-green-700 dark:text-green-400" role="status">{message}</p>}
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={save} disabled={saving} className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">
-          {saving ? 'Saving...' : 'Save private preferences'}
-        </button>
-        {preferences.consent && (
-          <button type="button" onClick={remove} disabled={saving} className="rounded-full border border-red-300 px-5 py-2 text-sm font-semibold text-red-700 disabled:opacity-50 dark:border-red-800 dark:text-red-300">
-            Delete preferences
-          </button>
-        )}
+
+      {error && <div className="desires-feedback is-error" role="alert"><strong>We could not complete that action</strong><p>{error}</p>{requiresAgeVerification && <p>Add your date of birth in your profile to complete adult age verification. Your full date of birth is not shown publicly. <Link to="/profile">Open your profile</Link>, choose Edit Profile, then enter your date of birth under Details and save.</p>}</div>}
+      {message && <div className="desires-feedback is-success" role="status">{message}</div>}
+
+      <div className="desires-actions">
+        <p>Your changes are not applied until you save.</p>
+        <div>
+          {preferences.consent && <button type="button" onClick={remove} disabled={saving} className="desires-delete-button">Delete preferences</button>}
+          <button type="button" onClick={save} disabled={saving || !consent} className="desires-save-button">{saving ? 'Saving preferences…' : 'Save preferences'}</button>
+        </div>
       </div>
     </div>
   );
