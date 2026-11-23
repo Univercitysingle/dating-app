@@ -54,3 +54,32 @@ export const getChatPeerUidFromRoomId = (roomId, currentUid) => {
   if (!peerUid || peerUid === currentUid || peerUid.length > 128) return null;
   return peerUid;
 };
+
+export const mapRealtimeChatMessage = (snapshot, roomId) => {
+  const message = snapshot?.val?.();
+  const id = message?._id || snapshot?.key;
+  if (!message || typeof message !== 'object' || Array.isArray(message) ||
+      typeof id !== 'string' || !MESSAGE_ID_PATTERN.test(id) ||
+      typeof roomId !== 'string' || !roomId ||
+      typeof message.senderUid !== 'string' || !message.senderUid ||
+      typeof message.receiverUid !== 'string' || !message.receiverUid ||
+      typeof message.messageContent !== 'string') {
+    return null;
+  }
+
+  return {
+    _id: id,
+    roomId,
+    senderUid: message.senderUid,
+    receiverUid: message.receiverUid,
+    messageContent: message.messageContent,
+    timestamp: message.timestamp,
+    ...(typeof message.status === 'string' ? { status: message.status } : {}),
+    ...(message.deliveredAt ? { deliveredAt: message.deliveredAt } : {}),
+    ...(message.readAt ? { readAt: message.readAt } : {}),
+    ...(message.editedAt ? { editedAt: message.editedAt } : {}),
+    ...(message.editedByUid ? { editedByUid: message.editedByUid } : {}),
+    ...(message.deletedAt ? { deletedAt: message.deletedAt } : {}),
+    ...(message.deletedByUid ? { deletedByUid: message.deletedByUid } : {}),
+  };
+};
