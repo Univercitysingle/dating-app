@@ -22,3 +22,19 @@ Cloudflare Pages/Workers, MongoDB Atlas, Firebase Authentication, Firebase RTDB,
 Treat this specification as a living contract. For each item, record implementation status, automated test, staging evidence, last verified commit, owner, dependency, and rollback/retention impact. Distinguish documented design from verified runtime behaviour. Reconcile against source and staging before release.
 
 Cross-cutting gaps requiring explicit closure: a complete API route/method/authz/schema/error catalogue; MongoDB collection schemas, indexes, uniqueness, TTL and migration/rollback definitions; Firebase RTDB rules and push subscription/delivery/retry lifecycle; tested backup/restore with RPO/RTO; payment replay/idempotency/reconciliation/refund and stale-pending recovery; moderation message edit/delete permissions and immutable audit events; account export/deletion propagation and backup retention; supported browser/device, PWA/offline and notification permission matrix; accessibility checks for keyboard, screen readers, contrast and forms; localization, timezone and RTL readiness. Do not imply these are implemented unless backed by evidence.
+
+
+## Google Authentication popup and COOP compatibility (2026-11-23)
+
+A browser console warning was observed during Google Sign-In at `Login.js:149`: `Cross-Origin-Opener-Policy policy would block the window.closed call.` The user reported that Google login had worked earlier the same evening. This observation is not sufficient to conclude that the sign-in flow is broken or that the current COOP policy caused an authentication failure.
+
+**Operational decision:** retain the existing Pages security headers for now. Do not remove COOP, weaken isolation, suppress the console warning, or change Firebase popup logic based on this warning alone.
+
+When investigating a reproducible failure:
+1. Record the exact deployed Pages commit and compare it with the last known-good deployment.
+2. Inspect the actual response headers served by the staging Pages origin, including COOP and any Cross-Origin-Embedder-Policy (COEP) header. Do not infer active headers from repository configuration alone.
+3. Determine whether the Google popup opens, completes, closes, and returns a Firebase authenticated user. Test the redirect flow separately.
+4. Check Firebase Authorized Domains and browser console/network errors.
+5. If Firebase authentication succeeds but `/api/users/me` returns 503, investigate the API Worker, authentication-token verification, and dependencies as a separate failure path.
+
+Only evaluate `Cross-Origin-Opener-Policy: same-origin-allow-popups` if the popup failure is reproducible and evidence identifies COOP as the cause. Validate the security-isolation trade-off and regression-test popup and redirect authentication, session restoration, and other cross-origin-dependent features on staging before changing the header. A console warning by itself is not a release blocker.
