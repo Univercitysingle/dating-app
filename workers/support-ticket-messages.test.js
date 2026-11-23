@@ -210,3 +210,52 @@ test("support ticket numbers are sequential, padded numeric references", async (
     await allocateSupportTicketNumber(db)
   ], ["1001", "1002", "1003"]);
 });
+
+
+test("concurrent customer reads converge on one numeric reference for a legacy ticket", async () => {
+  const { ObjectId } = await import("mongodb");
+  const customerId = new ObjectId("abcdef0123456789abcdef04");
+  const ticketObjectId = new ObjectId("abcdef0123456789abcdef05");
+  let storedTicketNumber = "legacy-uuid-reference";
+  let sequence = 0;
+  const supportTickets = {
+    async findOne(query) {
+      if (query.userId) return { _id: ticketObjectId, userId: customerId, ticketNumber: storedTicketNumber, status: "Open" };
+      return { ticketNumber: storedTicketNumber };
+    },
+    async updateOne(query, update) {
+      assert.equal(query.ticketNumber, "legacy-uuid-reference");
+      if (storedTicketNumber !== "legacy-uuid-reference") return { matchedCount: 0 };
+      storedTicketNumber = update.$set.ticketNumber;
+      return { matchedCount: 1 };
+    }
+  };
+  const db = {
+    collection(name) {
+      if (name === "users") return { findOne: async query => query.uid ? { _id: customerId } : null };
+      if (name === "supporttickets") return supportTickets;
+      if (name === "counters") return {
+        findOneAndUpdate: async () => ({ _id: "support-ticket-number", sequence: ++sequence })
+      };
+      if (name === "ticketmessages") return {
+        find: () => ({ sort() { return this; }, toArray: async () => [] })
+      };
+      assert.fail("Unexpected collection: " + name);
+    }
+  };
+  const connection = Object.create(MongoDBConnection.prototype);
+  connection.getClient = async () => ({});
+  connection.getDatabase = () => db;
+
+  const [first, second] = await Promise.all([
+    connection.getSupportTicket("customer-uid", ticketObjectId.toHexString()),
+    connection.getSupportTicket("customer-uid", ticketObjectId.toHexString())
+  ]);
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(first.body.ticket.ticketNumber, storedTicketNumber);
+  assert.equal(second.body.ticket.ticketNumber, storedTicketNumber);
+  assert.match(storedTicketNumber, /^100\\d+$/);
+  assert.equal(sequence, 2);
+});
