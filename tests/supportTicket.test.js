@@ -215,8 +215,8 @@ describe('Support Ticket Flow', () => {
     expect(stored.deletedAt).toBeTruthy();
   });
 
-  it('prevents customers from editing messages after the 15-minute window', async () => {
-    const message = await TicketMessage.create({ ticketId: ticket._id, senderId: user._id, message: 'Old message', createdAt: new Date(Date.now() - 16 * 60 * 1000) });
+  it('prevents customers from editing messages after the one-minute window', async () => {
+    const message = await TicketMessage.create({ ticketId: ticket._id, senderId: user._id, message: 'Old message', createdAt: new Date(Date.now() - 2 * 60 * 1000) });
     const response = await request(app).patch(`/tickets/${ticket._id}/messages/${message._id}`).send({ message: 'Too late' });
     expect(response.status).toBe(403);
   });
