@@ -38,6 +38,7 @@ export default function IncomingCallMonitor() {
   const seenMessagesRef = useRef(new Set());
   const initializedRef = useRef({ notifications: false, messages: false });
   const activeCallIdRef = useRef(null);
+  const incomingDialogRef = useRef(null);
   const [incomingCall, setIncomingCall] = useState(null);
   const [callActionBusy, setCallActionBusy] = useState(false);
   const [callActionError, setCallActionError] = useState('');
@@ -55,6 +56,41 @@ export default function IncomingCallMonitor() {
     } catch (_) {}
     window.location.assign(`/chat/${encodeURIComponent(incomingCall.roomId)}`);
   };
+
+  useEffect(() => {
+    if (!incomingCall) return undefined;
+    const previousFocus = document.activeElement;
+    const dialog = incomingDialogRef.current;
+    const selector = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () => dialog ? Array.from(dialog.querySelectorAll(selector)) : [];
+    const focusable = getFocusable();
+    (focusable[0] || dialog)?.focus();
+
+    const handleKeyDown = event => {
+      if (event.key !== 'Tab' || !dialog) return;
+      const items = getFocusable();
+      if (!items.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [incomingCall?._id]);
 
   const rejectIncomingCall = async () => {
     if (!incomingCall?._id || callActionBusy) return;
@@ -350,7 +386,7 @@ export default function IncomingCallMonitor() {
   }, [user?.uid]);
 
   return incomingCall ? (
-    <div className="fixed inset-0 z-[11000] flex items-center justify-center bg-gradient-to-b from-emerald-950 via-slate-950 to-slate-950 px-5 py-8 text-white" role="dialog" aria-modal="true" aria-label={incomingCall.type === 'video' ? 'Incoming video call' : 'Incoming voice call'}>
+    <div ref={incomingDialogRef} tabIndex={-1} className="fixed inset-0 z-[11000] flex items-center justify-center bg-gradient-to-b from-emerald-950 via-slate-950 to-slate-950 px-5 py-8 text-white" role="dialog" aria-modal="true" aria-label={incomingCall.type === 'video' ? 'Incoming video call' : 'Incoming voice call'}>
       <div className="flex w-full max-w-sm flex-col items-center text-center">
         <div className="mb-6 flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-white/15 bg-slate-700 text-4xl font-semibold shadow-2xl">
           {incomingCall.callerPhoto || incomingCall.callerAvatar
