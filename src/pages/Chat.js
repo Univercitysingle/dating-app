@@ -15,6 +15,10 @@ function Chat() {
   const [input, setInput] = useState('');
   const [error, setError] = useState(null);
   const [isUnmatching, setIsUnmatching] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [editingMessage, setEditingMessage] = useState(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [isEditingMessage, setIsEditingMessage] = useState(false);
   const [isRoomJoined, setIsRoomJoined] = useState(false);
   const [otherUser, setOtherUser] = useState(null);
   const [isTyping, setIsTyping] = useState(false);
@@ -59,7 +63,6 @@ function Chat() {
   const handleUnmatch = async () => {
     const targetUid = otherUser?.uid || otherUserUid;
     if (!targetUid || isUnmatching) return;
-    if (!window.confirm('Unmatch this person? You will no longer be able to message each other. This does not block them.')) return;
     setIsUnmatching(true);
     try {
       await apiClient.post(`/users/unmatch/${encodeURIComponent(targetUid)}`);
@@ -463,21 +466,19 @@ function Chat() {
 
   const handleEditMessage = async (message) => {
     if (!message?._id || !/^[a-fA-F0-9]{24}$/.test(String(message._id)) || message.deletedAt) return;
-    const nextContent = window.prompt('Edit your message', message.messageContent || '');
-    if (nextContent === null || !nextContent.trim() || nextContent.trim() === message.messageContent) return;
-    try {
-      const updated = await apiClient.patch('/chat/messages/' + encodeURIComponent(message._id), { messageContent: nextContent.trim() });
-      addMessage({ ...message, ...updated, _id: String(updated._id || message._id), roomId: chatId });
-      setError(null);
-    } catch (requestError) {
-      setError(requestError?.data?.error || requestError?.message || 'Could not edit this message.');
-    }
+    setEditingMessage(message);
+    setEditDraft(message.messageContent || '');
   };
 
   const handleDeleteMessage = async (message) => {
     if (!message?._id || !/^[a-fA-F0-9]{24}$/.test(String(message._id)) || message.deletedAt) return;
-    if (!window.confirm('Delete this message? The conversation will show a deleted-message placeholder.')) return;
-    try {
+    setConfirmAction({
+      title: 'Delete this message?',
+      description: 'The conversation will show a deleted-message placeholder. This action cannot be undone.',
+      confirmLabel: 'Delete message',
+      destructive: true,
+      onConfirm: async () => {
+        try {
       const result = await apiClient.delete('/chat/messages/' + encodeURIComponent(message._id));
       const deletedMessage = result?.message;
       addMessage({
@@ -488,11 +489,40 @@ function Chat() {
         messageContent: 'This message was deleted.',
         deletedAt: deletedMessage?.deletedAt || new Date().toISOString(),
       });
+          setError(null);
+        } catch (requestError) {
+          setError(requestError?.data?.error || requestError?.message || 'Could not delete this message.');
+        }
+      },
+    });
+  };
+
+  const submitEditMessage = async (event) => {
+    event.preventDefault();
+    const message = editingMessage;
+    const nextContent = editDraft.trim();
+    if (!message || !nextContent || nextContent === message.messageContent || isEditingMessage) return;
+    setIsEditingMessage(true);
+    try {
+      const updated = await apiClient.patch('/chat/messages/' + encodeURIComponent(message._id), { messageContent: nextContent });
+      addMessage({ ...message, ...updated, _id: String(updated._id || message._id), roomId: chatId });
+      setEditingMessage(null);
+      setEditDraft('');
       setError(null);
     } catch (requestError) {
-      setError(requestError?.data?.error || requestError?.message || 'Could not delete this message.');
+      setError(requestError?.data?.error || requestError?.message || 'Could not edit this message.');
+    } finally {
+      setIsEditingMessage(false);
     }
   };
+
+  const requestUnmatch = () => setConfirmAction({
+    title: 'Unmatch this person?',
+    description: 'You will no longer be able to message each other. This does not block them.',
+    confirmLabel: 'Unmatch',
+    destructive: true,
+    onConfirm: handleUnmatch,
+  });
 
   const handleInputChange = (e) => {
     const value = e.target.value;
@@ -547,7 +577,7 @@ function Chat() {
           </div>
         </Link>
         <div className="flex flex-shrink-0 items-center gap-2">
-          <button type="button" onClick={handleUnmatch} disabled={!otherUserUid && !otherUser?.uid || isUnmatching} className="rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950" title="End this match without blocking">{isUnmatching ? 'Ending…' : 'Unmatch'}</button>
+          <button type="button" onClick={requestUnmatch} disabled={!otherUserUid && !otherUser?.uid || isUnmatching} className="rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950" title="End this match without blocking">{isUnmatching ? 'Ending…' : 'Unmatch'}</button>
           <div id={`chat-call-actions-${chatId}`} className="chat-header-actions flex flex-shrink-0 items-center gap-1.5" aria-label="Voice and video call actions" />
         </div>
       </header>
@@ -596,6 +626,41 @@ function Chat() {
           </div>
         )}
       </main>
+
+      {confirmAction && (
+        <div className="chat-dialog-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setConfirmAction(null);
+        }}>
+          <section className="chat-action-dialog" role="alertdialog" aria-modal="true" aria-labelledby="chat-confirm-title" aria-describedby="chat-confirm-description">
+            <h2 id="chat-confirm-title">{confirmAction.title}</h2>
+            <p id="chat-confirm-description">{confirmAction.description}</p>
+            <div className="chat-dialog-actions">
+              <button type="button" className="chat-dialog-cancel" onClick={() => setConfirmAction(null)}>Cancel</button>
+              <button type="button" className={confirmAction.destructive ? 'chat-dialog-confirm chat-dialog-danger' : 'chat-dialog-confirm'} onClick={async () => {
+                const action = confirmAction;
+                setConfirmAction(null);
+                await action.onConfirm();
+              }}>{confirmAction.confirmLabel}</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {editingMessage && (
+        <div className="chat-dialog-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !isEditingMessage) setEditingMessage(null);
+        }}>
+          <form className="chat-action-dialog" role="dialog" aria-modal="true" aria-labelledby="chat-edit-title" onSubmit={submitEditMessage}>
+            <h2 id="chat-edit-title">Edit message</h2>
+            <label className="chat-edit-label" htmlFor="chat-edit-message">Message</label>
+            <textarea id="chat-edit-message" className="chat-edit-textarea" rows="4" maxLength="5000" value={editDraft} onChange={(event) => setEditDraft(event.target.value)} autoFocus />
+            <div className="chat-dialog-actions">
+              <button type="button" className="chat-dialog-cancel" onClick={() => setEditingMessage(null)} disabled={isEditingMessage}>Cancel</button>
+              <button type="submit" className="chat-dialog-confirm" disabled={isEditingMessage || !editDraft.trim() || editDraft.trim() === editingMessage.messageContent}>{isEditingMessage ? 'Saving…' : 'Save changes'}</button>
+            </div>
+          </form>
+        </div>
+      )}
+
       <footer className="chat-composer chat-whatsapp-composer flex-shrink-0">
         <form onSubmit={sendMessage} className="chat-composer-form mx-auto flex w-full max-w-3xl items-center gap-2 sm:gap-3">
           <span className="chat-composer-mark" aria-hidden="true">♡</span>
