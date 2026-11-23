@@ -383,7 +383,7 @@ const StorePage = () => {
       <section aria-labelledby="store-items-heading">
         <div className="mb-5">
           <h2 id="store-items-heading" className="text-2xl font-bold text-gray-900">One-time extras</h2>
-          <p className="mt-1 text-sm text-gray-500">One-time extras are temporarily unavailable while their USD checkout and entitlement delivery are being completed.</p>
+          <p className="mt-1 text-sm text-gray-500">Buy Super Likes, Undo Swipes and 30-minute Profile Boosts separately. Credits or boost time are added only after WebXPay confirms successful USD payment.</p>
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {storeItems.map((item) => (
@@ -393,7 +393,9 @@ const StorePage = () => {
                 <p className="mb-4 text-sm leading-6 text-gray-500">{item.description}</p>
                 <p className="mb-4 text-lg font-bold text-gray-900">{formatPrice(item.price)}</p>
               </div>
-              <button type="button" disabled={true} className="app-primary-button w-full rounded-full px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Coming soon</button>
+              <button type="button" onClick={() => startCheckout({ kind: 'item', item })} disabled={isProcessing} className="app-primary-button w-full rounded-full px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                {isProcessing ? 'Preparing secure checkout…' : 'Buy now'}
+              </button>
             </article>
           ))}
         </div>
