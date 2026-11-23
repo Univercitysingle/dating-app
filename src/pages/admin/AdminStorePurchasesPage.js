@@ -96,12 +96,12 @@ const AdminStorePurchasesPage = () => {
         <div className="py-8">
           <div className="flex justify-between items-center">
             <h2 className="text-2xl font-semibold leading-tight">IPG Payment Monitoring</h2>
-            <button onClick={fetchPurchases} className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">
+            <button type="button" onClick={fetchPurchases} disabled={isLoading} className="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50">
                 Refresh
             </button>
           </div>
 
-          <div className="my-4 flex space-x-2">
+          <div className="my-4 flex gap-2 overflow-x-auto pb-2" role="group" aria-label="Filter payment records">
             <FilterButton status="all">All</FilterButton>
             <FilterButton status="pending">Pending</FilterButton>
             <FilterButton status="completed">Completed</FilterButton>
@@ -114,9 +114,9 @@ const AdminStorePurchasesPage = () => {
           </div>
 
           {error && <p className="text-red-500">{error}</p>}
-          <div className="-mx-4 sm:-mx-8 px-4 sm:px-8 py-4 overflow-x-auto">
-            <div className="inline-block min-w-full shadow rounded-lg overflow-hidden">
-              <table className="min-w-full leading-normal">
+          <div className="-mx-4 overflow-x-auto px-4 py-4 sm:mx-0 sm:px-0">
+            <div className="inline-block min-w-full overflow-hidden rounded-lg shadow">
+              <table className="min-w-full leading-normal" aria-label="Payment records">
                 <thead>
                   <tr>
                     <th className="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">User</th>
@@ -153,7 +153,7 @@ const AdminStorePurchasesPage = () => {
                           <p className="text-gray-900 whitespace-no-wrap">{new Date(purchase.createdAt).toLocaleDateString()}</p>
                         </td>
                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm text-right">
-                          <button onClick={() => handleView(purchase)} className="text-indigo-600 hover:text-indigo-900">View</button>
+                          <button type="button" onClick={() => handleView(purchase)} className="rounded-md px-3 py-2 font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">View</button>
                         </td>
                       </tr>
                     ))
@@ -165,9 +165,9 @@ const AdminStorePurchasesPage = () => {
         </div>
       </div>
       {selectedPurchase && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-8 w-full max-w-lg">
-            <h2 className="text-2xl font-bold mb-4">Payment Details</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-6">
+          <div role="dialog" aria-modal="true" aria-labelledby="payment-details-title" className="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-8">
+            <h2 id="payment-details-title" className="mb-4 text-2xl font-bold">Payment Details</h2>
             <p><strong>User:</strong> {selectedPurchase.userId ? selectedPurchase.userId.name : 'Unknown User'}</p>
             <p><strong>Type:</strong> {selectedPurchase.transactionType === 'subscription' ? 'Subscription' : 'Store purchase'}</p>
             <p><strong>Item:</strong> {selectedPurchase.itemName || selectedPurchase.plan || selectedPurchase.itemId || 'Unknown item'}</p>
@@ -200,7 +200,7 @@ const AdminStorePurchasesPage = () => {
               <p className="my-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">Awaiting confirmation from WebXPay. Payment status and purchased benefits are updated by the verified gateway response. No manual action is required.</p>
             )}
             <div className="flex justify-end space-x-4">
-              <button onClick={handleCloseModal} className="px-4 py-2 rounded-md text-gray-700 bg-gray-200 hover:bg-gray-300">Close</button>
+              <button type="button" onClick={handleCloseModal} className="rounded-md bg-gray-100 px-4 py-2 text-gray-700 hover:bg-gray-200">Close</button>
               {adminUser?.role === 'superadmin' && selectedPurchase.status === 'refund_required' && (
                 <button
                   onClick={() => handleRecordRefund(selectedPurchase)}
