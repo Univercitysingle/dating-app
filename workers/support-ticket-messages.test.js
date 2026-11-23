@@ -18,6 +18,7 @@ test("customer ticket reads exclude private staff notes and their attachments", 
     isInternalNote: true,
     attachments: [{ key: "support-private", url: "private-url" }]
   };
+  const updates = [];
   const connection = new MongoDBConnection({}, {});
   connection.getClient = async () => ({});
   connection.getDatabase = () => ({
@@ -103,7 +104,7 @@ test("customers cannot edit or delete staff replies or private internal notes", 
 });
 
 
-test("customers cannot edit or delete their messages after the one-minute window", async () => {
+test("customers cannot edit old messages but can still delete their own messages", async () => {
   const { ObjectId } = await import("mongodb");
   const customerObjectId = new ObjectId("abcdef0123456789abcdef04");
   const ticketObjectId = new ObjectId(ticketId);
@@ -122,11 +123,16 @@ test("customers cannot edit or delete their messages after the one-minute window
         async findOne(query) { assert.deepEqual(query, { uid: "customer" }); return { _id: customerObjectId }; }
       };
       if (name === "supporttickets") return {
-        async findOne(query) { assert.deepEqual(query, { _id: ticketObjectId, userId: customerObjectId }); return { _id: ticketObjectId, userId: customerObjectId }; }
+        async findOne(query) { assert.deepEqual(query, { _id: ticketObjectId, userId: customerObjectId }); return { _id: ticketObjectId, userId: customerObjectId }; },
+        async updateOne() { return { matchedCount: 1 }; }
       };
       if (name === "ticketmessages") return {
         async findOne(query) { return { ...oldMessage }; },
-        async updateOne() { assert.fail("Expired message must not be mutated"); }
+        async updateOne(...args) { updates.push(args); return { matchedCount: 1 }; }
+      };
+      if (name === "auditlogs") return {
+        async insertOne() { return { insertedId: "audit-delete" }; },
+        async deleteOne() { return { deletedCount: 1 }; }
       };
       assert.fail("Unexpected collection: " + name);
     }
