@@ -6,6 +6,8 @@ const ticketId = "0123456789abcdef01234567";
 const messageId = "abcdef0123456789abcdef01";
 
 test("customer ticket reads exclude private staff notes and their attachments", async () => {
+  const { ObjectId } = await import("mongodb");
+  const ticketObjectId = new ObjectId(ticketId);
   const observedMessageQuery = [];
   const publicMessage = { _id: messageId, message: "Customer-visible reply", senderId: "abcdef0123456789abcdef03" };
   const internalNote = {
@@ -25,7 +27,7 @@ test("customer ticket reads exclude private staff notes and their attachments", 
         }
       };
       if (name === "supporttickets") return {
-        async findOne() { return { _id: ticketId, userId: "customer-id" }; }
+        async findOne() { return { _id: ticketObjectId, userId: "customer-id" }; }
       };
       if (name === "ticketmessages") return {
         find(query) {
@@ -44,7 +46,7 @@ test("customer ticket reads exclude private staff notes and their attachments", 
 
   assert.equal(result.status, 200);
   assert.deepEqual(observedMessageQuery[0], {
-    ticketId: (await import("mongodb")).ObjectId.createFromHexString(ticketId),
+    ticketId: ticketObjectId,
     isInternalNote: { $ne: true }
   });
   assert.equal(result.body.messages.length, 1);
