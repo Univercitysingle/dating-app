@@ -92,7 +92,7 @@ describe('StorePage membership catalogue safety', () => {
     expect(subscribe).toBeEnabled();
     fireEvent.click(subscribe);
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith('/subscription', { plan: 'plus', currency: 'USD' }));
-    expect(await screen.findByText(/USD checkout is not available yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/We could not start checkout\. Please try again\./i)).toBeInTheDocument();
 
     const unavailableExtras = screen.getAllByRole('button', { name: /coming soon/i });
     expect(unavailableExtras).toHaveLength(6);
