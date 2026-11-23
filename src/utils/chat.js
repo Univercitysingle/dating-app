@@ -83,3 +83,23 @@ export const mapRealtimeChatMessage = (snapshot, roomId) => {
     ...(message.deletedByUid ? { deletedByUid: message.deletedByUid } : {}),
   };
 };
+
+export const mergeChatMessageRevision = (existing, incoming) => {
+  if (!existing) return incoming;
+  if (!incoming) return existing;
+  const revisionTime = message => {
+    const value = message.updatedAt || message.editedAt || message.deletedAt || message.timestamp;
+    const parsed = value ? Date.parse(value) : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const incomingIsNewer = revisionTime(incoming) >= revisionTime(existing);
+  const merged = incomingIsNewer
+    ? { ...existing, ...incoming }
+    : { ...incoming, ...existing };
+  const statusRank = { sent: 1, delivered: 2, read: 3 };
+  merged.status = (statusRank[incoming.status] || 0) > (statusRank[existing.status] || 0)
+    ? incoming.status : existing.status;
+  merged.deliveredAt = existing.deliveredAt || incoming.deliveredAt;
+  merged.readAt = existing.readAt || incoming.readAt;
+  return merged;
+};
