@@ -6980,7 +6980,9 @@ export class MongoDBConnection {
       let realtimeSyncQueued = true;
       for (const message of syncedMessages) {
         try {
-          await this.queueFirebaseChatMessageSync({ ...message, _id: String(message._id) });
+          if (!(await this.queueFirebaseChatMessageSync({ ...message, _id: String(message._id) }))) {
+            realtimeSyncQueued = false;
+          }
         } catch (error) {
           realtimeSyncQueued = false;
           console.warn("Durable Firebase read receipt sync could not be queued", {
