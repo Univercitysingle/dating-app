@@ -1165,8 +1165,21 @@ export default {
         const body = await response.json().catch(() => ({ error: "Profile service unavailable" }));
         return json(body, response.status);
       } catch (error) {
-        if (error instanceof FirebaseKeyServiceError) return json({ error: "Authentication service unavailable" }, 503);
+        if (error instanceof FirebaseKeyServiceError) {
+          console.error("Profile authentication key service failed", {
+            phase: "profile-authentication",
+            name: error.name,
+            message: String(error.message || "Firebase public key service unavailable").slice(0, 160)
+          });
+          return json({ error: "Authentication service unavailable" }, 503);
+        }
         if (error instanceof FirebaseTokenError) return json({ error: "Unauthorized" }, 401);
+        console.error("Profile API request failed", {
+          phase: "profile-api",
+          name: error && typeof error.name === "string" ? error.name : "Error",
+          code: error && (typeof error.code === "string" || typeof error.code === "number") ? error.code : undefined,
+          message: error && typeof error.message === "string" ? error.message.slice(0, 160) : undefined
+        });
         return json({ error: "Profile service unavailable" }, 503);
       }
     }
