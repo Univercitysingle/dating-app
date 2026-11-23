@@ -382,7 +382,7 @@ const AdminSupportTicketDetailPage = () => {
                 ) : <p className={`whitespace-pre-wrap break-words text-sm leading-6 text-slate-700 ${msg.deletedAt ? 'italic opacity-70' : ''}`}>{msg.deletedAt ? 'This message was deleted.' : msg.message}</p>}
                 {msg.editedAt && !msg.deletedAt && <span className="mt-1 block text-[11px] text-slate-500">Edited {formatDate(msg.editedAt)}</span>}
                 {!msg.deletedAt && editingMessageId !== msg._id && <div className="mt-2 flex gap-3 text-xs">
-                  <button type="button" onClick={() => handleEditMessage(msg)} className="font-semibold text-indigo-700 underline">Edit</button>
+                  {Number.isFinite(new Date(msg.createdAt).getTime()) && messageActionNow >= new Date(msg.createdAt).getTime() && messageActionNow - new Date(msg.createdAt).getTime() <= 60 * 1000 && <button type="button" onClick={() => handleEditMessage(msg)} className="font-semibold text-indigo-700 underline">Edit</button>}
                   <button type="button" onClick={() => handleDeleteMessage(msg)} className="font-semibold text-rose-700 underline">Delete</button>
                 </div>}
                 {!msg.deletedAt && Array.isArray(msg.attachments) && msg.attachments.length > 0 && <div className="mt-3 space-y-2 border-t border-slate-200/70 pt-3">
