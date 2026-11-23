@@ -1577,6 +1577,35 @@ test("moderation uses explicit temporary and permanent account states and suppor
 });
 
 
+test("one-time store extras create fixed-price USD orders", async () => {
+  const expected = {
+    "super-like-5": ["5 Super Likes", 2.49],
+    "undo-swipes-5": ["5 Undo Swipes", 1.49],
+    "profile-boost-1": ["Profile Boost (30 minutes)", 1.99]
+  };
+  for (const [itemId, [itemName, price]] of Object.entries(expected)) {
+    let inserted;
+    const users = { async findOne({ uid }) { return { _id: "user-id", uid, name: "Buyer", email: "buyer@example.com" }; } };
+    const purchases = { async insertOne(doc) { inserted = doc; return { insertedId: "0123456789abcdef01234567" }; } };
+    const db = { collection(name) {
+      if (name === "users") return users;
+      if (name === "purchases") return purchases;
+      assert.fail("Unexpected collection " + name);
+    } };
+    const connection = new MongoDBConnection({}, {});
+    connection.getClient = async () => ({});
+    connection.getDatabase = () => db;
+    const result = await connection.createPendingPurchase("buyer-uid", itemId);
+    assert.equal(result.status, 201, itemId);
+    assert.equal(result.body.price, price, itemId);
+    assert.equal(result.body.currency, "USD", itemId);
+    assert.equal(inserted.itemName, itemName, itemId);
+    assert.equal(inserted.itemPrice, String(price), itemId);
+    assert.equal(inserted.currency, "USD", itemId);
+    assert.equal(inserted.status, "pending", itemId);
+  }
+});
+
 test("private gallery purchases fail closed until secure media delivery is available", async () => {
   const connection = new MongoDBConnection({}, {});
   connection.getClient = async () => { assert.fail("Gallery checkout must not access the database while disabled"); };
@@ -1701,7 +1730,10 @@ test("successful profile boost payment grants exactly 30 minutes of visibility",
   const { ObjectId } = await import("mongodb");
   const orderId = "0123456789abcdef01234567";
   const userId = new ObjectId("abcdef0123456789abcdef01");
-  const purchase = { _id: new ObjectId(orderId), userId, itemId: "profile-boost-1", status: "pending" };
+  const purchase = {
+    _id: new ObjectId(orderId), userId, itemId: "profile-boost-1",
+    itemName: "Profile Boost (30 minutes)", itemPrice: "1.99", currency: "USD", status: "pending"
+  };
   const purchases = {
     async findOne(query) { return query?._id?.$ne ? null : purchase; },
     async updateOne(query, update) { Object.assign(purchase, update.$set || {}); return { modifiedCount: 1 }; }
