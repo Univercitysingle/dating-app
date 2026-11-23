@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
 
@@ -40,8 +40,10 @@ const AdminSupportTicketListPage = () => {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const requestSequence = useRef(0);
 
   const fetchTickets = useCallback(async () => {
+    const requestId = ++requestSequence.current;
     setIsLoading(true);
     setError(null);
     try {
@@ -53,13 +55,20 @@ const AdminSupportTicketListPage = () => {
       if (assignment) params.set('assignment', assignment);
       if (search) params.set('search', search);
       const response = await apiClient.get('/admin/support-tickets?' + params.toString());
-      setTickets(Array.isArray(response?.tickets) ? response.tickets : []);
+      if (requestId !== requestSequence.current) return;
+      const nextTotalPages = Math.max(1, Number(response?.totalPages) || 1);
       setTotal(Number(response?.total) || 0);
-      setTotalPages(Math.max(1, Number(response?.totalPages) || 1));
+      setTotalPages(nextTotalPages);
+      if (page > nextTotalPages) {
+        setPage(nextTotalPages);
+        return;
+      }
+      setTickets(Array.isArray(response?.tickets) ? response.tickets : []);
     } catch (err) {
+      if (requestId !== requestSequence.current) return;
       setError(err.data?.message || err.message || 'An error occurred while fetching tickets.');
     } finally {
-      setIsLoading(false);
+      if (requestId === requestSequence.current) setIsLoading(false);
     }
   }, [page, status, priority, category, sla, assignment, search]);
 
@@ -163,9 +172,9 @@ const AdminSupportTicketListPage = () => {
           <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">Page {page} of {totalPages}</span>
         </div>
         <div className="grid grid-cols-1 gap-3 p-3 md:hidden">
-          {isLoading ? (
-            <div className="rounded-xl border border-slate-100 p-8 text-center text-sm text-slate-500">Loading support inbox…</div>
-          ) : error ? (
+          {isLoading && tickets.length === 0 ? (
+            <div className="rounded-xl border border-slate-100 p-8 text-center text-sm text-slate-500"><span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 align-middle" /> <span className="ml-2">Loading support inbox…</span></div>
+          ) : error && tickets.length === 0 ? (
             <div className="rounded-xl border border-slate-100 p-6 text-center text-sm text-slate-500">The queue could not be loaded. Use the retry action above.</div>
           ) : tickets.length === 0 ? (
             <div className="rounded-xl border border-slate-100 p-8 text-center"><p className="font-semibold text-slate-800">No matching tickets</p><p className="mt-1 text-sm text-slate-500">Try another search or clear the filters.</p></div>
@@ -194,9 +203,9 @@ const AdminSupportTicketListPage = () => {
           <table className="min-w-full">
             <thead><tr><th>Ticket</th><th>Customer</th><th>Subject</th><th>Status</th><th>Priority</th><th>Category</th><th>Assignment</th><th>SLA</th><th>Last updated</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
-              {isLoading ? (
+              {isLoading && tickets.length === 0 ? (
                 <tr><td colSpan="10" className="py-12 text-center"><span className="inline-flex items-center gap-3 text-sm text-slate-500"><span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />Loading support inbox…</span></td></tr>
-              ) : error ? (
+              ) : error && tickets.length === 0 ? (
                 <tr><td colSpan="10" className="py-10 text-center text-sm text-slate-500">The queue could not be loaded. Use the retry action above.</td></tr>
               ) : tickets.length === 0 ? (
                 <tr><td colSpan="10" className="px-5 py-14 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-xl text-emerald-600">✓</div><p className="mt-3 font-semibold text-slate-800">No matching tickets</p><p className="mt-1 text-sm text-slate-500">Try another search or clear the filters.</p></td></tr>
