@@ -118,6 +118,7 @@ const SwipeDeck = () => {
   const navigate = useNavigate();
   const discoverRequestSequence = useRef(0);
   const swipeInFlight = useRef(false);
+  const undoInFlight = useRef(false);
 
   const fetchUsersToSwipe = useCallback(async (filters = {}) => {
     // The API only accepts maxDistance for an explicitly selected Nearby
@@ -270,7 +271,10 @@ const SwipeDeck = () => {
   };
 
   const handleUndo = async () => {
-    if (isVoting || isUndoing) return;
+    // Guard synchronously so rapid taps cannot submit multiple undo requests
+    // before React has rendered the disabled state.
+    if (isVoting || isUndoing || swipeInFlight.current || undoInFlight.current) return;
+    undoInFlight.current = true;
     setIsUndoing(true);
     setSwipeError(null);
     try {
@@ -282,6 +286,7 @@ const SwipeDeck = () => {
       console.error("Error undoing swipe:", err);
       setSwipeError(getUserFriendlyError(err, 'Your last action could not be undone. Please try again.'));
     } finally {
+      undoInFlight.current = false;
       setIsUndoing(false);
     }
   };
