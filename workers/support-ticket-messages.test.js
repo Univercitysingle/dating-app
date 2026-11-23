@@ -8,8 +8,10 @@ const messageId = "abcdef0123456789abcdef01";
 test("customer ticket reads exclude private staff notes and their attachments", async () => {
   const { ObjectId } = await import("mongodb");
   const ticketObjectId = new ObjectId(ticketId);
+  const customerObjectId = new ObjectId("abcdef0123456789abcdef04");
+  const staffObjectId = new ObjectId("abcdef0123456789abcdef03");
   const observedMessageQuery = [];
-  const publicMessage = { _id: messageId, message: "Customer-visible reply", senderId: "abcdef0123456789abcdef03" };
+  const publicMessage = { _id: new ObjectId(messageId), message: "Customer-visible reply", senderId: staffObjectId };
   const internalNote = {
     _id: "abcdef0123456789abcdef02",
     message: "Private investigation note",
@@ -21,13 +23,14 @@ test("customer ticket reads exclude private staff notes and their attachments", 
   connection.getDatabase = () => ({
     collection(name) {
       if (name === "users") return {
-        async findOne() { return { _id: "customer-id" }; },
-        find() {
-          return { async toArray() { return [{ _id: "abcdef0123456789abcdef03", name: "Support" }]; } };
+        async findOne(query) { assert.deepEqual(query, { uid: "customer" }); return { _id: customerObjectId }; },
+        find(query) {
+          assert.deepEqual(query, { _id: { $in: [staffObjectId] } });
+          return { async toArray() { return [{ _id: staffObjectId, name: "Support" }]; } };
         }
       };
       if (name === "supporttickets") return {
-        async findOne() { return { _id: ticketObjectId, userId: "customer-id" }; }
+        async findOne(query) { assert.deepEqual(query, { _id: ticketObjectId, userId: customerObjectId }); return { _id: ticketObjectId, userId: customerObjectId }; }
       };
       if (name === "ticketmessages") return {
         find(query) {
@@ -51,21 +54,25 @@ test("customer ticket reads exclude private staff notes and their attachments", 
   });
   assert.equal(result.body.messages.length, 1);
   assert.equal(result.body.messages[0].message, "Customer-visible reply");
+  assert.equal(String(result.body.messages[0].senderId._id), String(publicMessage.senderId));
   assert.equal(result.body.messages.some(message => message._id === internalNote._id), false);
   assert.equal(JSON.stringify(result.body).includes("Private investigation note"), false);
 });
 
 test("customers cannot edit or delete staff replies or private internal notes", async () => {
+  const { ObjectId } = await import("mongodb");
+  const customerObjectId = new ObjectId("abcdef0123456789abcdef04");
+  const ticketObjectId = new ObjectId(ticketId);
   const messageQueries = [];
   const connection = new MongoDBConnection({}, {});
   connection.getClient = async () => ({});
   connection.getDatabase = () => ({
     collection(name) {
       if (name === "users") return {
-        async findOne() { return { _id: "customer-id" }; }
+        async findOne(query) { assert.deepEqual(query, { uid: "customer" }); return { _id: customerObjectId }; }
       };
       if (name === "supporttickets") return {
-        async findOne() { return { _id: ticketId, userId: "customer-id" }; }
+        async findOne(query) { assert.deepEqual(query, { _id: ticketObjectId, userId: customerObjectId }); return { _id: ticketObjectId, userId: customerObjectId }; }
       };
       if (name === "ticketmessages") return {
         async findOne(query) {
@@ -87,7 +94,9 @@ test("customers cannot edit or delete staff replies or private internal notes", 
   assert.equal(deleted.status, 404);
   assert.equal(messageQueries.length, 2);
   for (const query of messageQueries) {
-    assert.equal(query.senderId, "customer-id");
+    assert.equal(query.senderId, customerObjectId);
+    assert.equal(query._id instanceof ObjectId, true);
+    assert.equal(query.ticketId, ticketObjectId);
     assert.deepEqual(query.isFromAdmin, { $ne: true });
     assert.deepEqual(query.isInternalNote, { $ne: true });
   }
