@@ -101,3 +101,86 @@ test("customers cannot edit or delete staff replies or private internal notes", 
     assert.deepEqual(query.isInternalNote, { $ne: true });
   }
 });
+
+
+test("admins can edit and soft-delete private staff notes with audit history", async () => {
+  const { ObjectId } = await import("mongodb");
+  const ticketObjectId = new ObjectId(ticketId);
+  const messageObjectId = new ObjectId(messageId);
+  const staffObjectId = new ObjectId("abcdef0123456789abcdef03");
+  const observedQueries = [];
+  const auditEvents = [];
+  const updates = [];
+  const makeConnection = () => {
+    const connection = new MongoDBConnection({}, {});
+    connection.requireAdmin = async () => ({ status: 200, body: { authorized: true } });
+    connection.getClient = async () => ({});
+    connection.getDatabase = () => ({
+      collection(name) {
+        if (name === "users") return {
+          async findOne(query) {
+            assert.deepEqual(query, { uid: "admin-user" });
+            return { _id: staffObjectId };
+          }
+        };
+        if (name === "supporttickets") return {
+          async findOne(query) {
+            assert.deepEqual(query, { _id: ticketObjectId });
+            return { _id: ticketObjectId };
+          },
+          async updateOne(...args) { updates.push(args); return { matchedCount: 1 }; }
+        };
+        if (name === "ticketmessages") return {
+          async findOne(query) {
+            observedQueries.push(query);
+            return {
+              _id: messageObjectId,
+              ticketId: ticketObjectId,
+              senderId: staffObjectId,
+              message: "Private staff note",
+              isInternalNote: true,
+              isFromAdmin: true,
+              attachments: [{ key: "private-file" }],
+              createdAt: new Date(),
+              updatedAt: new Date("2026-11-23T10:00:00.000Z")
+            };
+          },
+          async updateOne(...args) { updates.push(args); return { matchedCount: 1 }; }
+        };
+        if (name === "auditlogs") return {
+          async insertOne(event) {
+            auditEvents.push(event);
+            return { insertedId: "audit-" + auditEvents.length };
+          },
+          async deleteOne() { return { deletedCount: 1 }; }
+        };
+        assert.fail("Unexpected collection: " + name);
+      }
+    });
+    return connection;
+  };
+
+  const editResult = await makeConnection().updateSupportTicketMessage(
+    "admin-user", ticketId, messageId, { message: "Corrected private note" }, true
+  );
+  assert.equal(editResult.status, 200);
+  assert.equal(editResult.body.message, "Corrected private note");
+  assert.equal(observedQueries[0].isInternalNote, undefined);
+  assert.equal(observedQueries[0].isFromAdmin, undefined);
+  assert.equal(auditEvents[0].eventType, "support_ticket_message_edited");
+  assert.equal(auditEvents[0].actorType, "admin");
+
+  const deleteResult = await makeConnection().deleteSupportTicketMessage(
+    "admin-user", ticketId, messageId, true
+  );
+  assert.equal(deleteResult.status, 200);
+  assert.equal(observedQueries[1].isInternalNote, undefined);
+  assert.equal(observedQueries[1].isFromAdmin, undefined);
+  assert.equal(auditEvents[1].eventType, "support_ticket_message_deleted");
+  assert.deepEqual(auditEvents[1].attachments, [{ key: "private-file" }]);
+  const deleteMutation = updates.find(([filter, update]) =>
+    update?.$unset?.attachments === ""
+  );
+  assert.ok(deleteMutation);
+  assert.equal(deleteMutation[1].$set.message, "This message was deleted.");
+});
