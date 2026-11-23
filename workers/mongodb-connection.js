@@ -7536,6 +7536,14 @@ export class MongoDBConnection {
     const url = new URL(request.url);
     if (request.method !== "POST") return json({ error: "Not found" }, 404);
 
+    // Internal readiness probes are unauthenticated and must run before the
+    // account-state gate. The API Worker uses this route to verify the actual
+    // MongoDB connection rather than treating a missing route as DB downtime.
+    if (url.pathname === "/internal/ping") {
+      const result = await this.ping();
+      return json(result, result.ok ? 200 : 503);
+    }
+
     // All authenticated Durable Object operations pass this account-state gate.
     // Cloning preserves the request body for the route handler below.
     const guardBody = await request.clone().json().catch(() => null);
