@@ -131,13 +131,13 @@ const editOwnTicketMessage = async (req, res) => {
   try {
     const ticket = await SupportTicket.findOne({ _id: ticketId, userId: req.user._id });
     if (!ticket) return res.status(404).json({ message: 'Ticket not found.' });
-    const cutoff = new Date(Date.now() - 15 * 60 * 1000);
+    const cutoff = new Date(Date.now() - 60 * 1000);
     const updated = await TicketMessage.findOneAndUpdate({
       _id: messageId, ticketId, senderId: req.user._id,
       isFromAdmin: false, isInternalNote: false, deletedAt: null,
       createdAt: { $gte: cutoff },
     }, { $set: { message: message.trim(), editedAt: new Date() } }, { new: true, runValidators: true });
-    if (!updated) return res.status(403).json({ message: 'This message cannot be edited. The edit window may have expired.' });
+    if (!updated) return res.status(403).json({ message: 'Messages can only be edited within one minute of sending.' });
     return res.json(updated);
   } catch (error) {
     console.error('Error editing support message:', error);
@@ -153,13 +153,13 @@ const deleteOwnTicketMessage = async (req, res) => {
   try {
     const ticket = await SupportTicket.findOne({ _id: ticketId, userId: req.user._id });
     if (!ticket) return res.status(404).json({ message: 'Ticket not found.' });
-    const cutoff = new Date(Date.now() - 60 * 60 * 1000);
+    const cutoff = new Date(Date.now() - 60 * 1000);
     const target = await TicketMessage.findOne({
       _id: messageId, ticketId, senderId: req.user._id,
       isFromAdmin: false, isInternalNote: false, deletedAt: null,
       createdAt: { $gte: cutoff },
     }).select('+deletedMessage');
-    if (!target) return res.status(403).json({ message: 'This message cannot be deleted. The deletion window may have expired.' });
+    if (!target) return res.status(403).json({ message: 'Messages can only be deleted within one minute of sending.' });
     target.deletedMessage = target.message;
     target.message = 'This message was deleted.';
     target.deletedAt = new Date();
