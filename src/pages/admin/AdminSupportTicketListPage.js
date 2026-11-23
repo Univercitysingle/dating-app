@@ -89,21 +89,24 @@ const AdminSupportTicketListPage = () => {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-7">
-        <div>
+      <header className="support-inbox-header flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[.18em] text-indigo-600">Customer care</p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Support inbox</h2>
-          <p className="mt-2 text-sm text-slate-500">Search, prioritise your queue and keep customer conversations moving.</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Support inbox</h1>
+          <p className="mt-1 text-sm text-slate-500">Manage requests, assign ownership and respond to customers.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600">{total} {total === 1 ? 'ticket' : 'tickets'}</span>
-          <button type="button" onClick={fetchTickets} disabled={isLoading} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-700 disabled:opacity-50">
+        <div className="flex shrink-0 items-center gap-3">
+          <div className="rounded-xl bg-slate-50 px-4 py-2.5">
+            <span className="block text-lg font-bold leading-5 tabular-nums text-slate-900">{total}</span>
+            <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Total tickets</span>
+          </div>
+          <button type="button" onClick={fetchTickets} disabled={isLoading} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-50" aria-label="Refresh support tickets">
             <span className={isLoading ? 'animate-spin' : ''} aria-hidden="true">↻</span>{isLoading ? 'Refreshing' : 'Refresh'}
           </button>
         </div>
       </header>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <section className="support-inbox-filters rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <form onSubmit={handleSearch} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-[minmax(260px,1.5fr)_repeat(5,minmax(135px,1fr))_auto_auto]">
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Search tickets</span>
@@ -169,7 +172,7 @@ const AdminSupportTicketListPage = () => {
           ) : tickets.map((ticket) => (
             <article key={ticket._id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-500">{ticket.ticketNumber || 'Ticket'}</span>
+                <span className="text-xs font-bold text-slate-500">{ticket.ticketNumber ? `#${ticket.ticketNumber}` : 'Ticket number pending'}</span>
                 <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusStyle(ticket.status)}`}>{ticket.status || 'Unknown'}</span>
               </div>
               <h4 className="mt-3 break-words text-sm font-semibold text-slate-900">{ticket.subject || 'No subject'}</h4>
@@ -199,7 +202,7 @@ const AdminSupportTicketListPage = () => {
                 <tr><td colSpan="10" className="px-5 py-14 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-xl text-emerald-600">✓</div><p className="mt-3 font-semibold text-slate-800">No matching tickets</p><p className="mt-1 text-sm text-slate-500">Try another search or clear the filters.</p></td></tr>
               ) : tickets.map((ticket) => (
                 <tr key={ticket._id}>
-                  <td><span className="font-semibold text-slate-800">{ticket.ticketNumber || 'Ticket'}</span></td>
+                  <td><span className="font-semibold text-slate-800">{ticket.ticketNumber ? `#${ticket.ticketNumber}` : 'Ticket number pending'}</span></td>
                   <td><span className="font-medium text-slate-800">{ticket.userId?.name || 'Unknown user'}</span>{ticket.userId?.email && <span className="mt-0.5 block text-xs text-slate-400">{ticket.userId.email}</span>}</td>
                   <td><span className="block max-w-[280px] truncate font-medium text-slate-700" title={ticket.subject}>{ticket.subject || 'No subject'}</span></td>
                   <td><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusStyle(ticket.status)}`}>{ticket.status || 'Unknown'}</span></td>
