@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
 
@@ -48,6 +48,10 @@ const AdminSupportTicketDetailPage = () => {
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [pendingDeleteMessage, setPendingDeleteMessage] = useState(null);
   const [isDeletingMessage, setIsDeletingMessage] = useState(false);
+  const deleteDialogRef = useRef(null);
+  const deleteTriggerRef = useRef(null);
+  const isDeletingMessageRef = useRef(false);
+  isDeletingMessageRef.current = isDeletingMessage;
 
   const fetchTicketDetails = useCallback(async () => {
     setIsLoading(true);
@@ -71,6 +75,33 @@ const AdminSupportTicketDetailPage = () => {
   }, [ticketId]);
 
   useEffect(() => { fetchTicketDetails(); }, [fetchTicketDetails]);
+
+  useEffect(() => {
+    if (!pendingDeleteMessage) return undefined;
+    const dialog = deleteDialogRef.current;
+    const focusable = dialog?.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    (focusable?.[0] || dialog)?.focus();
+    const onKeyDown = event => {
+      if (event.key === 'Escape' && !isDeletingMessageRef.current) {
+        event.preventDefault();
+        setPendingDeleteMessage(null);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const items = Array.from(dialog.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+      if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      deleteTriggerRef.current?.focus?.();
+      deleteTriggerRef.current = null;
+    };
+  }, [pendingDeleteMessage]);
 
   const handleAttachmentChange = (event) => {
     const selected = Array.from(event.target.files || []);
@@ -156,6 +187,7 @@ const AdminSupportTicketDetailPage = () => {
   };
 
   const handleDeleteMessage = (msg) => {
+    deleteTriggerRef.current = document.activeElement;
     setError(null);
     setPendingDeleteMessage(msg);
   };
@@ -220,7 +252,7 @@ const AdminSupportTicketDetailPage = () => {
       <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-4" role="presentation" onMouseDown={event => {
         if (event.target === event.currentTarget && !isDeletingMessage) setPendingDeleteMessage(null);
       }}>
-        <section className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="admin-delete-message-title" aria-describedby="admin-delete-message-description">
+        <section ref={deleteDialogRef} tabIndex={-1} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl outline-none" role="alertdialog" aria-modal="true" aria-labelledby="admin-delete-message-title" aria-describedby="admin-delete-message-description">
           <h2 id="admin-delete-message-title" className="text-lg font-semibold text-slate-900">Delete this support message?</h2>
           <p id="admin-delete-message-description" className="mt-2 text-sm leading-6 text-slate-600">The message will be removed from the conversation. Its original content will remain in restricted audit history.</p>
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
