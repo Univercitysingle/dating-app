@@ -271,7 +271,7 @@ const StorePage = () => {
       <section aria-labelledby="subscription-plans-heading" className="mb-12">
         <div className="mb-5">
           <h2 id="subscription-plans-heading" className="text-2xl font-bold text-gray-900">Choose your membership</h2>
-          <p className="mt-1 text-sm text-gray-500">Four clear membership levels. Gold is our recommended balance of features and value. Only benefits currently enforced by the backend are listed. Prices are proposed USD launch prices; checkout remains disabled until gateway settlement and all advertised features are verified.</p>
+          <p className="mt-1 text-sm text-gray-500">Choose a membership and complete payment securely through WebXPay. All prices are in USD. Checkout is available only when the payment service confirms USD settlement approval.</p>
         </div>
         {currentEntitlements && (
           <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700" aria-live="polite">
@@ -330,10 +330,12 @@ const StorePage = () => {
               </div>
               <button
                 type="button"
-                disabled={true}
+                onClick={() => plan.plan !== 'free' && startCheckout({ kind: 'subscription', plan })}
+                disabled={plan.plan === 'free' || isProcessing}
+                aria-label={plan.plan === 'free' ? 'Free membership included' : `Subscribe to ${plan.name}`}
                 className="app-primary-button mt-6 w-full rounded-full px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {plan.plan === 'free' ? 'Included' : 'Coming soon'}
+                {plan.plan === 'free' ? 'Included' : isProcessing ? 'Preparing secure checkout…' : `Get ${plan.name}`}
               </button>
             </article>
           ))}
@@ -343,7 +345,7 @@ const StorePage = () => {
       <section aria-labelledby="passes-heading" className="mb-12">
         <div className="mb-5">
           <h2 id="passes-heading" className="text-2xl font-bold text-gray-900">Optional passes</h2>
-          <p className="mt-1 text-sm text-gray-500">Optional one-off add-ons are planned. They are not active or purchasable yet, and do not renew automatically.</p>
+          <p className="mt-1 text-sm text-gray-500">These one-off passes are not available for purchase yet. They will be enabled after USD pricing, payment settlement and automatic entitlement delivery are verified.</p>
         </div>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {optionalPasses.map((pass) => (
@@ -363,7 +365,7 @@ const StorePage = () => {
       <section aria-labelledby="store-items-heading">
         <div className="mb-5">
           <h2 id="store-items-heading" className="text-2xl font-bold text-gray-900">One-time extras</h2>
-          <p className="mt-1 text-sm text-gray-500">Top up selected features without changing your membership.</p>
+          <p className="mt-1 text-sm text-gray-500">One-time extras are temporarily unavailable while their USD checkout and entitlement delivery are being completed.</p>
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {storeItems.map((item) => (
