@@ -697,7 +697,7 @@ function Profile() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-3"><p className="text-sm font-bold text-neutral-900 dark:text-white">Profile strength</p><span className="text-sm font-extrabold text-rose-500">{profileCompletion}%</span></div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800" role="progressbar" aria-label="Profile strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow={profileCompletion}>
-                <div className="h-full rounded-full bg-gradient-to-r from-rose-400 to-pink-600 transition-all duration-500" style={{ width: \`\${profileCompletion}%\` }} />
+                <div className="h-full rounded-full bg-gradient-to-r from-rose-400 to-pink-600 transition-all duration-500" style={{ width: `${profileCompletion}%` }} />
               </div>
               <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">A complete profile helps people get to know the real you.</p>
             </div>
@@ -706,8 +706,8 @@ function Profile() {
         )}
         {isOwnProfile && (
           <div className="mb-6 flex gap-2 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900" role="tablist" aria-label="Profile sections">
-            <button type="button" role="tab" aria-selected={activeTab === 'profile'} onClick={() => setActiveTab('profile')} className={\`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition \${activeTab === 'profile' ? 'bg-rose-500 text-white shadow-sm' : 'text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800'}\`}>My profile</button>
-            <button type="button" role="tab" aria-selected={activeTab === 'settings'} onClick={() => setActiveTab('settings')} className={\`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition \${activeTab === 'settings' ? 'bg-rose-500 text-white shadow-sm' : 'text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800'}\`}>Settings</button>
+            <button type="button" role="tab" aria-selected={activeTab === 'profile'} onClick={() => setActiveTab('profile')} className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${activeTab === 'profile' ? 'bg-rose-500 text-white shadow-sm' : 'text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}>My profile</button>
+            <button type="button" role="tab" aria-selected={activeTab === 'settings'} onClick={() => setActiveTab('settings')} className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${activeTab === 'settings' ? 'bg-rose-500 text-white shadow-sm' : 'text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}>Settings</button>
           </div>
         )}
         <div className="flex flex-wrap justify-end items-center gap-3 mb-6">
