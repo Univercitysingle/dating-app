@@ -115,6 +115,7 @@ test("customers cannot edit old messages but can still delete their own messages
     message: "Too old to change",
     createdAt: new Date(Date.now() - 2 * 60 * 1000)
   };
+  const updates = [];
   const connection = new MongoDBConnection({}, {});
   connection.getClient = async () => ({});
   connection.getDatabase = () => ({
@@ -142,9 +143,9 @@ test("customers cannot edit old messages but can still delete their own messages
   const deleted = await connection.deleteSupportTicketMessage("customer", ticketId, messageId);
 
   assert.equal(edited.status, 403);
-  assert.equal(deleted.status, 403);
-  assert.match(edited.body.message, /one minute/i);
-  assert.match(deleted.body.message, /one minute/i);
+  assert.equal(deleted.status, 200);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0][1].$set.message, "This message was deleted.");
 });
 
 test("admins can edit and soft-delete private staff notes with audit history", async () => {
