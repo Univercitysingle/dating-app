@@ -1,6 +1,6 @@
 import { authenticateFirebaseRequest, FirebaseTokenError, FirebaseKeyServiceError } from "./firebase-auth.js";
 import { isValidWebXPayTransactionDate, normalizeWebXPayReference } from "./mongodb-connection.js";
-import { isFirebaseRtdbConfigured, syncChatMessageStatusToRtdb, syncChatMessageToRtdb, syncChatRoomMembership } from "./firebase-rtdb.js";
+import { isFirebaseRtdbConfigured, syncChatMessageToRtdb, syncChatRoomMembership } from "./firebase-rtdb.js";
 import { Buffer } from "node:buffer";
 import { sendWebPush } from "./push-notifications.js";
 import { constants, createPublicKey, createSign, publicDecrypt, publicEncrypt, timingSafeEqual } from "node:crypto";
@@ -2962,23 +2962,9 @@ export default {
           body: JSON.stringify({ claims, messageId: chatMessageAction[1], payload })
         });
         const result = await response.json().catch(() => ({ error: "Chat message operation unavailable" }));
-        if (response.ok && env.ENABLE_FIREBASE_REALTIME_SYNC === "true") {
-          const messageForSync = isEdit ? result : result.message;
-          if (messageForSync && messageForSync.roomId && messageForSync.senderUid && messageForSync.receiverUid) {
-            try {
-              await syncChatMessageToRtdb(env, {
-                ...messageForSync,
-                _id: String(messageForSync._id),
-                timestamp: messageForSync.timestamp instanceof Date
-                  ? messageForSync.timestamp.toISOString() : messageForSync.timestamp
-              });
-            } catch {
-              console.warn("Firebase chat message mutation sync was not completed", {
-                phase: isEdit ? "edit-realtime-chat-message" : "delete-realtime-chat-message"
-              });
-            }
-          }
-        }
+        // The MongoDB Durable Object has already queued the canonical snapshot
+        // for retryable Firebase synchronization. Avoid a second direct write
+        // here, which could race a newer edit or deletion.
         return json(result, response.status);
       } catch (error) {
         if (error instanceof FirebaseKeyServiceError) return json({ error: "Authentication service unavailable" }, 503);
@@ -3083,26 +3069,10 @@ export default {
             body: JSON.stringify({ claims, payload })
           });
           const result = await response.json().catch(() => ({ error: "Chat status update unavailable" }));
-          let responseBody = result;
-          if (response.ok && env.ENABLE_FIREBASE_REALTIME_SYNC === "true") {
-            let realtimeSync = false;
-            const verifiedMessageIds = Array.isArray(result.updatedMessageIds) ? result.updatedMessageIds : [];
-            if (payload && typeof payload.roomId === "string" && verifiedMessageIds.length) {
-              try {
-                const sync = await syncChatMessageStatusToRtdb(
-                  env, payload.roomId, verifiedMessageIds,
-                  chatRoute[1] === "read" ? "read" : "delivered"
-                );
-                realtimeSync = sync.synced === verifiedMessageIds.length;
-              } catch {
-                console.warn("Firebase chat receipt sync was not completed", {
-                  phase: chatRoute[1] === "read" ? "read-realtime-chat-receipt" : "delivery-realtime-chat-receipt"
-                });
-              }
-            }
-            responseBody = { ...result, realtimeSync };
-          }
-          return json(responseBody, response.status);
+          // Receipt snapshots are queued by the MongoDB Durable Object.
+          // Returning queue state lets the client retry when durable enqueueing
+          // fails, without issuing a competing direct RTDB PATCH.
+          return json(result, response.status);
         }
         const response = await connection.fetch("https://internal.invalid/internal/chat/send", {
           method: "POST", headers: { "content-type": "application/json" },
