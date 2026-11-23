@@ -7,7 +7,7 @@ export async function allocateSupportTicketNumber(db) {
   const counter = result?.value || result;
   const sequence = Number(counter?.sequence);
   if (!Number.isSafeInteger(sequence) || sequence < 1) throw new Error("Unable to allocate a support ticket number");
-  return String(sequence).padStart(6, "0");
+  return String(1000 + sequence);
 }
 
 async function ensureSupportTicketNumber(db, ticket) {
