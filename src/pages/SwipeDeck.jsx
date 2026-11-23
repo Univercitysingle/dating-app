@@ -37,10 +37,10 @@ const MatchModal = ({ matchInfo, currentUserPhoto, onContinue, onChat }) => {
                 </div>
             </div>
             <div data-gsap-enter className="flex flex-col items-center">
-                 <button onClick={onChat} className="mt-4 px-8 py-3 bg-primary text-white rounded-full text-lg font-semibold hover:bg-primary-dark transition-transform transform hover:scale-105">
+                 <button type="button" onClick={onChat} className="mt-4 px-8 py-3 bg-primary text-white rounded-full text-lg font-semibold hover:bg-primary-dark transition-transform transform hover:scale-105">
                     Send a Message
                 </button>
-                <button onClick={onContinue} className="mt-4 px-8 py-2 text-white text-md">
+                <button type="button" onClick={onContinue} className="mt-4 px-8 py-2 text-white text-md">
                     Keep Swiping
                 </button>
             </div>
@@ -350,7 +350,7 @@ const SwipeDeck = () => {
   return (
     <div className="discover-page flex flex-col bg-neutral-50 dark:bg-neutral-900">
         {swipeError && (
-          <div className="absolute top-5 left-1/2 -translate-x-1/2 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50">
+          <div className="absolute top-5 left-1/2 -translate-x-1/2 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50" role="alert" aria-live="assertive">
             {swipeError}
           </div>
         )}
