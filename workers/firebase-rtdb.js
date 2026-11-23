@@ -136,6 +136,7 @@ export async function syncChatMessageToRtdb(env, message, fetchImpl = fetch) {
     receiverUid: message.receiverUid,
     messageContent: message.messageContent,
     timestamp: message.timestamp instanceof Date ? message.timestamp.toISOString() : message.timestamp,
+    ...(message.updatedAt ? { updatedAt: message.updatedAt instanceof Date ? message.updatedAt.toISOString() : message.updatedAt } : {}),
     ...(typeof message.status === "string" ? { status: message.status } : {}),
     ...(message.deliveredAt ? { deliveredAt: message.deliveredAt instanceof Date ? message.deliveredAt.toISOString() : message.deliveredAt } : {}),
     ...(message.readAt ? { readAt: message.readAt instanceof Date ? message.readAt.toISOString() : message.readAt } : {}),
