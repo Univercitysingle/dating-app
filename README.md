@@ -2,7 +2,7 @@
 
 A dating platform for profiles, discovery, matching, conversations, real-time communication, verification, monetisation, trust and safety, and administration.
 
-**Documentation last updated:** 2026-11-18  
+**Documentation last updated:** 2026-11-23  
 **Active migration branch:** migrate-to-serverless
 
 > Documentation describes scope and observed implementation. Planned or documented functionality is not automatically implemented, tested or production-ready.
@@ -152,3 +152,17 @@ This changes the security gate's scope, not the advisory status. The frontend st
 ### Product expansion: intent-first dating
 
 The planned product direction combines fast swipe discovery, intentional first-move controls, and flexible relationship exploration. See the [Relationship Discovery, Intent and Consent Specification](./docs/features/RELATIONSHIP_DISCOVERY_INTENT_AND_CONSENT_SPEC.md) and [Feature Roadmap](./docs/product/FEATURE_ROADMAP.md). These are planned capabilities, not implementation claims.
+
+## Google Sign-In popup warning (2026-11-23)
+
+A Chrome console warning was observed at `Login.js:149`:
+
+```text
+Cross-Origin-Opener-Policy policy would block the window.closed call.
+```
+
+Google Sign-In had worked earlier on the same day. The warning alone does not establish that authentication is failing and is not proof of a regression in Firebase Authentication. **Current decision: leave the existing Cross-Origin-Opener-Policy (COOP) and other security headers unchanged.** Do not suppress the warning or weaken the header solely to remove this console message.
+
+If the warning recurs alongside a reproducible sign-in failure, capture the Pages response headers and the complete popup/redirect outcome, then compare the deployed frontend revision and Firebase SDK version with the last known-good state. Confirm whether Firebase returns an authenticated user before investigating the subsequent `/api/users/me` request. Treat a `/api/users/me` 503 as a separate API/Worker failure unless evidence links the two.
+
+Only consider `Cross-Origin-Opener-Policy: same-origin-allow-popups` after reproducing a popup compatibility issue and reviewing the isolation impact against the application's other browser features. Any header change must be tested on staging for Google popup and redirect sign-in, authentication state restoration, and security-header regressions. See [integration specification](./docs/architecture/INTEGRATION_SPEC.md) and [testing and acceptance plan](./docs/operations/TESTING_AND_ACCEPTANCE_PLAN.md).
