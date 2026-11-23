@@ -66,13 +66,27 @@ describe('SwipeDeck swipe submission safety', () => {
     expect(await screen.findByRole('button', { name: 'Undo last swipe' })).toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.doubleClick(screen.getByRole('button', { name: 'Undo last swipe' }));
+      const undoButton = screen.getByRole('button', { name: 'Undo last swipe' });
+      fireEvent.click(undoButton);
+      fireEvent.click(undoButton);
     });
 
     expect(apiClient.post).toHaveBeenCalledTimes(1);
     expect(apiClient.post).toHaveBeenCalledWith('/swipe/undo');
 
     await act(async () => { resolveUndo({}); });
+  });
+
+  it('keeps undo available when the discover queue is empty', async () => {
+    apiClient.get.mockResolvedValue([]);
+    apiClient.post.mockResolvedValue({});
+
+    render(<MemoryRouter><SwipeDeck /></MemoryRouter>);
+    expect(await screen.findByRole('heading', { name: /you've seen everyone nearby/i })).toBeInTheDocument();
+    const undoButton = screen.getByRole('button', { name: 'Undo last swipe' });
+    expect(undoButton).toBeEnabled();
+    fireEvent.click(undoButton);
+    expect(apiClient.post).toHaveBeenCalledWith('/swipe/undo');
   });
 
   it('restores the profile when the swipe request fails so the user can retry', async () => {
