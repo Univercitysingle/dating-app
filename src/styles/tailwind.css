@@ -6195,7 +6195,7 @@ body { min-height: 100%; min-height: 100dvh; overscroll-behavior-y: none; }
 .profile-page .desires-group-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; }
 .profile-page .desires-group-title-wrap { display:flex; align-items:flex-start; gap:11px; min-width:0; }
 .profile-page .desires-group-index { display:grid; flex:0 0 29px; width:29px; height:29px; place-items:center; border-radius:9px; background:#f8edf1; color:#c43b65; font-size:10px; font-weight:900; }
-.profile-page .desires-group legend { padding:0; color:#342738; font-size:14px; font-weight:850; letter-spacing:-.02em; }
+.profile-page .desires-group-title { padding:0; color:#342738; font-size:14px; font-weight:850; letter-spacing:-.02em; }
 .profile-page .desires-group-title-wrap p { margin:3px 0 0; color:#837987; font-size:11px; line-height:1.45; }
 .profile-page .desires-group-meta { display:flex; flex:0 0 auto; align-items:center; gap:9px; }
 .profile-page .desires-count,.profile-page .desires-private-label { color:#8b7e8d; font-size:10px; font-weight:750; }
