@@ -7,7 +7,7 @@ const messageId = "abcdef0123456789abcdef01";
 
 test("customer ticket reads exclude private staff notes and their attachments", async () => {
   const observedMessageQuery = [];
-  const publicMessage = { _id: messageId, message: "Customer-visible reply", senderId: "staff-id" };
+  const publicMessage = { _id: messageId, message: "Customer-visible reply", senderId: "abcdef0123456789abcdef03" };
   const internalNote = {
     _id: "abcdef0123456789abcdef02",
     message: "Private investigation note",
@@ -21,7 +21,7 @@ test("customer ticket reads exclude private staff notes and their attachments", 
       if (name === "users") return {
         async findOne() { return { _id: "customer-id" }; },
         find() {
-          return { async toArray() { return [{ _id: "staff-id", name: "Support" }]; } };
+          return { async toArray() { return [{ _id: "abcdef0123456789abcdef03", name: "Support" }]; } };
         }
       };
       if (name === "supporttickets") return {
