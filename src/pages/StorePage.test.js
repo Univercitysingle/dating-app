@@ -103,9 +103,14 @@ describe('StorePage membership catalogue safety', () => {
     }));
     expect(await screen.findByText(/We could not start checkout\. Please try again\./i)).toBeInTheDocument();
 
-    const unavailableExtras = screen.getAllByRole('button', { name: /coming soon/i });
-    expect(unavailableExtras).toHaveLength(3);
-    expect(unavailableExtras.every((button) => button.disabled)).toBe(true);
+    const extras = screen.getAllByRole('button', { name: 'Buy now' });
+    expect(extras).toHaveLength(3);
+    expect(extras.every((button) => !button.disabled)).toBe(true);
+    fireEvent.click(extras[0]);
+    await waitFor(() => expect(apiClient.post).toHaveBeenLastCalledWith('/purchase/store-item', {
+      itemId: 'super-like-5',
+      currency: 'USD'
+    }));
   });
 });
 
