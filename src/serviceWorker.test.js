@@ -25,6 +25,7 @@ function createServiceWorkerHarness(fetchImpl = jest.fn()) {
     keys: jest.fn(async () => [
       'hart2hart-pwa-v1',
       'hart2hart-pwa-v2',
+      'hart2hart-pwa-v3',
       'unrelated-cache'
     ]),
     delete: jest.fn(async key => {
@@ -141,7 +142,26 @@ describe('service worker cache and offline security policy', () => {
     await expect(responsePromise).resolves.toBe(cachedManifest);
   });
 
-  test('uses the cached offline page when a navigation request cannot reach the network', async () => {
+  test('serves the cached application shell for offline SPA navigation', async () => {
+    const fetchMock = jest.fn(async () => { throw new Error('offline'); });
+    const { listeners, cacheStore } = createServiceWorkerHarness(fetchMock);
+    const appShell = makeResponse('application shell');
+    cacheStore.set('/', appShell);
+    const request = {
+      method: 'GET',
+      url: 'https://app.example/discover',
+      mode: 'navigate'
+    };
+    let responsePromise;
+    listeners.get('fetch')({
+      request,
+      respondWith: promise => { responsePromise = promise; }
+    });
+
+    await expect(responsePromise).resolves.toBe(appShell);
+  });
+
+  test('uses the offline help page when the application shell is unavailable', async () => {
     const fetchMock = jest.fn(async () => { throw new Error('offline'); });
     const { listeners, cacheStore } = createServiceWorkerHarness(fetchMock);
     const offlinePage = makeResponse('offline fallback');
@@ -167,8 +187,8 @@ describe('service worker cache and offline security policy', () => {
 
     await activation;
 
-    expect(deletedCaches).toEqual(['hart2hart-pwa-v1', 'hart2hart-pwa-v2']);
-    expect(caches.delete).toHaveBeenCalledTimes(2);
+    expect(deletedCaches).toEqual(['hart2hart-pwa-v1', 'hart2hart-pwa-v2', 'hart2hart-pwa-v3']);
+    expect(caches.delete).toHaveBeenCalledTimes(3);
     expect(self.clients.claim).toHaveBeenCalledTimes(1);
   });
 });
