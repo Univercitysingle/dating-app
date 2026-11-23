@@ -46,6 +46,8 @@ const AdminSupportTicketDetailPage = () => {
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editDraft, setEditDraft] = useState('');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [pendingDeleteMessage, setPendingDeleteMessage] = useState(null);
+  const [isDeletingMessage, setIsDeletingMessage] = useState(false);
 
   const fetchTicketDetails = useCallback(async () => {
     setIsLoading(true);
@@ -153,15 +155,24 @@ const AdminSupportTicketDetailPage = () => {
     }
   };
 
-  const handleDeleteMessage = async (msg) => {
-    if (!window.confirm('Delete this message? Its content will be retained in restricted audit history.')) return;
+  const handleDeleteMessage = (msg) => {
+    setError(null);
+    setPendingDeleteMessage(msg);
+  };
+
+  const confirmDeleteMessage = async () => {
+    if (!pendingDeleteMessage || isDeletingMessage) return;
+    setIsDeletingMessage(true);
     try {
-      await apiClient.delete('/admin/support-tickets/' + ticketId + '/messages/' + msg._id);
+      await apiClient.delete('/admin/support-tickets/' + ticketId + '/messages/' + pendingDeleteMessage._id);
+      setPendingDeleteMessage(null);
       await fetchTicketDetails();
-      setActionMessage('Message deleted.');
+      setActionMessage('Message deleted. Its original content remains in restricted audit history.');
       setError(null);
     } catch (err) {
       setError(err.data?.message || err.message || 'Unable to delete this message.');
+    } finally {
+      setIsDeletingMessage(false);
     }
   };
 
@@ -204,6 +215,21 @@ const AdminSupportTicketDetailPage = () => {
   if (!ticket) return <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">Ticket not found.</div>;
 
   return (
+    <>
+    {pendingDeleteMessage && (
+      <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-4" role="presentation" onMouseDown={event => {
+        if (event.target === event.currentTarget && !isDeletingMessage) setPendingDeleteMessage(null);
+      }}>
+        <section className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="admin-delete-message-title" aria-describedby="admin-delete-message-description">
+          <h2 id="admin-delete-message-title" className="text-lg font-semibold text-slate-900">Delete this support message?</h2>
+          <p id="admin-delete-message-description" className="mt-2 text-sm leading-6 text-slate-600">The message will be removed from the conversation. Its original content will remain in restricted audit history.</p>
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" onClick={() => setPendingDeleteMessage(null)} disabled={isDeletingMessage} className="rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">Cancel</button>
+            <button type="button" onClick={confirmDeleteMessage} disabled={isDeletingMessage} className="rounded-full bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:cursor-wait disabled:opacity-60">{isDeletingMessage ? 'Deleting…' : 'Delete message'}</button>
+          </div>
+        </section>
+      </div>
+    )}
     <div className="mx-auto w-full min-w-0 max-w-screen-2xl space-y-4 sm:space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/admin/support-tickets" className="text-sm font-semibold text-indigo-700 hover:text-indigo-900">← Back to support inbox</Link>
@@ -355,6 +381,7 @@ const AdminSupportTicketDetailPage = () => {
         </form>
       </section>
     </div>
+    </>
   );
 };
 
