@@ -6929,7 +6929,9 @@ export class MongoDBConnection {
       let realtimeSyncQueued = true;
       for (const message of syncedMessages) {
         try {
-          await this.queueFirebaseChatMessageSync({ ...message, _id: String(message._id) });
+          if (!(await this.queueFirebaseChatMessageSync({ ...message, _id: String(message._id) }))) {
+            realtimeSyncQueued = false;
+          }
         } catch (error) {
           realtimeSyncQueued = false;
           console.warn("Durable Firebase delivery receipt sync could not be queued", {
@@ -7150,7 +7152,7 @@ export class MongoDBConnection {
       };
       let realtimeSyncQueued = true;
       try {
-        await this.queueFirebaseChatMessageSync({ ...updatedMessage, _id: String(id) });
+        realtimeSyncQueued = await this.queueFirebaseChatMessageSync({ ...updatedMessage, _id: String(id) });
       } catch (error) {
         realtimeSyncQueued = false;
         console.warn("Durable Firebase chat edit sync could not be queued", {
@@ -7203,7 +7205,7 @@ export class MongoDBConnection {
       };
       let realtimeSyncQueued = true;
       try {
-        await this.queueFirebaseChatMessageSync({ ...deletedMessage, _id: String(id) });
+        realtimeSyncQueued = await this.queueFirebaseChatMessageSync({ ...deletedMessage, _id: String(id) });
       } catch (error) {
         realtimeSyncQueued = false;
         console.warn("Durable Firebase chat delete sync could not be queued", {
