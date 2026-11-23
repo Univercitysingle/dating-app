@@ -213,7 +213,7 @@ const SwipeDeck = () => {
   const handleVote = async (userId, direction) => {
     // React state updates are asynchronous. A ref closes the small window in
     // which two rapid taps or a tap plus a keyboard shortcut can submit twice.
-    if (!userId || swipeInFlight.current || isVoting || isUndoing) return;
+    if (!userId || swipeInFlight.current || undoInFlight.current || isVoting || isUndoing) return;
     const selectedUser = users.find((candidate) => candidate.uid === userId);
     if (!selectedUser) return;
 
