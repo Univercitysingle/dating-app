@@ -8,9 +8,25 @@ const STATIC_PATHS = new Set([
 ]);
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE_URLS))
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(PRECACHE_URLS);
+
+    // Precache the current CRA entry bundles so the installed shell can boot
+    // offline after its first successful installation.
+    const shell = await cache.match('/');
+    if (shell?.clone) {
+      try {
+        const html = await shell.clone().text();
+        const assets = [...html.matchAll(
+          /(?:src|href)=["'](\\/static\\/[^"']+\\.(?:js|css)(?:\\?[^"']*)?)["']/g
+        )].map(match => match[1]);
+        if (assets.length) await cache.addAll([...new Set(assets)]);
+      } catch {
+        // Keep the offline help page available if optional bundle precaching fails.
+      }
+    }
+  })());
 });
 
 self.addEventListener('activate', event => {
