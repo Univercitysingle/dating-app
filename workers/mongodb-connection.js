@@ -1,3 +1,26 @@
+export async function allocateSupportTicketNumber(db) {
+  const result = await db.collection("counters").findOneAndUpdate(
+    { _id: "support-ticket-number" },
+    { $inc: { sequence: 1 } },
+    { upsert: true, returnDocument: "after" }
+  );
+  const counter = result?.value || result;
+  const sequence = Number(counter?.sequence);
+  if (!Number.isSafeInteger(sequence) || sequence < 1) throw new Error("Unable to allocate a support ticket number");
+  return String(sequence).padStart(6, "0");
+}
+
+async function ensureSupportTicketNumber(db, ticket) {
+  if (!ticket || /^\d{1,12}$/.test(String(ticket.ticketNumber || ""))) return ticket;
+  const ticketNumber = await allocateSupportTicketNumber(db);
+  const result = await db.collection("supporttickets").updateOne(
+    { _id: ticket._id, ticketNumber: ticket.ticketNumber },
+    { $set: { ticketNumber, updatedAt: ticket.updatedAt || ticket.createdAt || new Date() } }
+  );
+  if (result.matchedCount) return { ...ticket, ticketNumber };
+  const current = await db.collection("supporttickets").findOne({ _id: ticket._id }, { projection: { ticketNumber: 1 } });
+  return { ...ticket, ticketNumber: current?.ticketNumber || ticketNumber };
+}
 export function isValidEmailAddress(value) {
   if (typeof value !== "string") return false;
   const email = value.trim();
@@ -3456,7 +3479,7 @@ export class MongoDBConnection {
       // ticket, rather than waiting for an administrator to edit metadata.
       const ticket = {
         userId: user._id,
-        ticketNumber: crypto.randomUUID(),
+        ticketNumber: await allocateSupportTicketNumber(db),
         subject: payload.subject.trim(),
         status: "Open",
         priority: "Normal",
@@ -3488,7 +3511,8 @@ export class MongoDBConnection {
       const user = await db.collection("users").findOne({ uid }, { projection: { _id: 1 } });
       if (!user) return { status: 404, body: { message: "User not found" } };
       const tickets = await db.collection("supporttickets").find({ userId: user._id }).sort({ createdAt: -1 }).toArray();
-      return { status: 200, body: tickets };
+      const numberedTickets = await Promise.all(tickets.map(ticket => ensureSupportTicketNumber(db, ticket)));
+      return { status: 200, body: numberedTickets };
     } catch {
       return { status: 503, body: { message: "Support ticket service is temporarily unavailable." } };
     }
@@ -3505,6 +3529,7 @@ export class MongoDBConnection {
       if (!user) return { status: 404, body: { message: "User not found" } };
       const ticket = await db.collection("supporttickets").findOne({ _id: new ObjectId(ticketId), userId: user._id });
       if (!ticket) return { status: 404, body: { message: "Ticket not found" } };
+      const numberedTicket = await ensureSupportTicketNumber(db, ticket);
       const messages = await db.collection("ticketmessages").find({ ticketId: ticket._id, isInternalNote: { $ne: true } }).sort({ createdAt: 1 }).toArray();
       const senderIds = [...new Set(messages.map(item => String(item.senderId)))];
       const { ObjectId: MongoObjectId } = await import("mongodb");
@@ -3512,7 +3537,7 @@ export class MongoDBConnection {
         ? await db.collection("users").find({ _id: { $in: senderIds.map(id => new MongoObjectId(id)) } }, { projection: { name: 1 } }).toArray()
         : [];
       const names = new Map(senders.map(sender => [String(sender._id), sender.name || ""]));
-      return { status: 200, body: { ticket, messages: messages.map(item => ({ ...item, senderId: { _id: item.senderId, name: names.get(String(item.senderId)) || "" } })) } };
+      return { status: 200, body: { ticket: numberedTicket, messages: messages.map(item => ({ ...item, senderId: { _id: item.senderId, name: names.get(String(item.senderId)) || "" } })) } };
     } catch {
       return { status: 503, body: { message: "Support ticket service is temporarily unavailable." } };
     }
@@ -5753,6 +5778,7 @@ export class MongoDBConnection {
         ticketsCollection.find(query).sort({ updatedAt: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit).toArray(),
         ticketsCollection.countDocuments(query)
       ]);
+      const numberedTickets = await Promise.all(tickets.map(ticket => ensureSupportTicketNumber(db, ticket)));
       const userIds = tickets.map(ticket => ticket.userId).filter(Boolean);
       const { ObjectId } = await import("mongodb");
       const normalizedIds = userIds.map(value => typeof value === "string" && /^[a-fA-F0-9]{24}$/.test(value) ? new ObjectId(value) : value);
@@ -5768,7 +5794,7 @@ export class MongoDBConnection {
       ).toArray() : [];
       const staffNameMap = new Map(assignedStaff.map(person => [person.uid, person.name || "Administrator"]));
       return { status: 200, body: {
-        tickets: tickets.map(ticket => ({
+        tickets: numberedTickets.map(ticket => ({
           ...ticket,
           userId: userMap.get(String(ticket.userId)) || null,
           assignedToName: ticket.assignedToUid ? (staffNameMap.get(ticket.assignedToUid) || "Administrator") : null
@@ -5790,6 +5816,7 @@ export class MongoDBConnection {
       const ticket = await db.collection("supporttickets").findOne({ _id: new ObjectId(ticketId) });
       if (!ticket) return { status: 404, body: { message: "Ticket not found" } };
       const userProjection = access.role === "superadmin" ? { name: 1, email: 1 } : { name: 1 };
+      const numberedTicket = await ensureSupportTicketNumber(db, ticket);
       const [user, messages, staff, history] = await Promise.all([
         db.collection("users").findOne({ _id: ticket.userId }, { projection: userProjection }),
         db.collection("ticketmessages").find({ ticketId: new ObjectId(ticketId) }).sort({ createdAt: 1 }).toArray(),
@@ -5805,7 +5832,7 @@ export class MongoDBConnection {
       ).toArray() : [];
       const senderMap = new Map(senders.map(sender => [String(sender._id), sender]));
       return { status: 200, body: {
-        ticket: { ...ticket, userId: user || null },
+        ticket: { ...numberedTicket, userId: user || null },
         staff: staff.filter(item => typeof item.uid === "string").map(({ uid, name, role }) => ({ uid, name: name || "Administrator", role })),
         history,
         messages: messages.map(message => ({ ...message, senderId: senderMap.get(String(message.senderId)) || null }))
