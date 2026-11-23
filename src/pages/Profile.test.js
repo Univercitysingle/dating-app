@@ -120,6 +120,18 @@ describe('Profile page', () => {
     expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument();
   });
 
+  it('groups Personality Type and Interests inside the Lifestyle section', async () => {
+    renderWithProviders(<Profile />);
+    await waitFor(() => expect(screen.queryByText(/Loading profile.../i)).not.toBeInTheDocument());
+
+    const lifestyleHeading = screen.getByRole('heading', { name: 'Lifestyle' });
+    expect(lifestyleHeading).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Personality Type' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Interests' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Personality Type', level: 2 })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Interests', level: 2 })).not.toBeInTheDocument();
+  });
+
   it('does not render the Social Media section', async () => {
     renderWithProviders(<Profile />);
     await waitFor(() => expect(screen.queryByText(/Loading profile.../i)).not.toBeInTheDocument());
