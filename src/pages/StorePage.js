@@ -320,7 +320,7 @@ const StorePage = () => {
           </div>
         )}
         {currentSubscription?.status === 'active' && (
-          <p className="mb-4 text-xs text-gray-500">Subscription record: {currentSubscription.plan}{currentSubscription.endDate ? ` · renews or ends ${new Date(currentSubscription.endDate).toLocaleDateString()}` : ''}</p>
+          <p className="mb-4 text-xs text-gray-500">Subscription record: {currentSubscription.plan}{currentSubscription.endDate ? ` · expires ${new Date(currentSubscription.endDate).toLocaleDateString()}` : ''}</p>
         )}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
           {subscriptionPlans.map((plan) => (
