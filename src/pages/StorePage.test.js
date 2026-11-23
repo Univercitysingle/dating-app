@@ -67,7 +67,7 @@ describe('StorePage membership catalogue safety', () => {
     expect(await screen.findByText(/0 boosts remaining this month/i)).toBeInTheDocument();
   });
 
-  test('offers enabled USD membership checkout and keeps unsupported extras unavailable', async () => {
+  test('offers independent USD optional-pass checkout alongside membership checkout', async () => {
     apiClient.post.mockRejectedValue(new Error('USD checkout is not available yet.'));
     render(<MemoryRouter initialEntries={['/store']}><StorePage /></MemoryRouter>);
 
@@ -94,8 +94,17 @@ describe('StorePage membership catalogue safety', () => {
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith('/subscription', { plan: 'plus', currency: 'USD' }));
     expect(await screen.findByText(/We could not start checkout\. Please try again\./i)).toBeInTheDocument();
 
+    const passButton = screen.getAllByRole('button', { name: 'Buy pass' })[0];
+    expect(passButton).toBeEnabled();
+    fireEvent.click(passButton);
+    await waitFor(() => expect(apiClient.post).toHaveBeenLastCalledWith('/purchase/store-item', {
+      itemId: 'travel-pass-7d',
+      currency: 'USD'
+    }));
+    expect(await screen.findByText(/We could not start checkout\\. Please try again\\./i)).toBeInTheDocument();
+
     const unavailableExtras = screen.getAllByRole('button', { name: /coming soon/i });
-    expect(unavailableExtras).toHaveLength(6);
+    expect(unavailableExtras).toHaveLength(3);
     expect(unavailableExtras.every((button) => button.disabled)).toBe(true);
   });
 });
