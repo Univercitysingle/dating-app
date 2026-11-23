@@ -401,9 +401,10 @@ const AdminSupportTicketDetailPage = () => {
             </select>
             <span className="mt-1 block text-xs text-slate-500">Templates are inserted into the editor only. Review and edit the text before sending.</span>
           </label>
-          <textarea id="admin-ticket-message" rows="5" maxLength={4000} value={newMessage} onChange={event => setNewMessage(event.target.value)} placeholder={isInternalNote ? 'Write a private note for other support staff…' : 'Write a clear reply to the customer…'} className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm leading-6 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+          <textarea id="admin-ticket-message" rows="5" maxLength={4000} value={newMessage} onChange={event => setNewMessage(event.target.value)} aria-describedby="admin-ticket-message-count" placeholder={isInternalNote ? 'Write a private note for other support staff…' : 'Write a clear reply to the customer…'} className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm leading-6 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
+              <p id="admin-ticket-message-count" className="text-xs text-slate-500" aria-live="polite">{newMessage.length}/4000 characters</p>
               <label htmlFor="admin-ticket-attachments" className="block text-xs font-semibold text-slate-600">Attachments: up to 5 files, 10 MB each</label>
               <input id="admin-ticket-attachments" type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" onChange={handleAttachmentChange} className="mt-1 block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-700" />
               {attachments.length > 0 && <p className="mt-1 text-xs text-slate-500">{attachments.map(file => file.name).join(' · ')}</p>}
