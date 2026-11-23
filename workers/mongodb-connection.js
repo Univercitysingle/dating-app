@@ -5765,8 +5765,9 @@ export class MongoDBConnection {
       if (search) {
         const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const regex = { $regex: escaped, $options: "i" };
-        const ticketNumberSearch = search.replace(/^#\\s*/, "");
-        const ticketNumberRegex = { $regex: ticketNumberSearch.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\        const regex = { $regex: escaped, $options: "i" };"), $options: "i" };
+        const ticketNumberSearch = search.replace(/^#\s*/, "");
+        const escapedTicketNumber = ticketNumberSearch.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
+        const ticketNumberRegex = { $regex: escapedTicketNumber, $options: "i" };
         const matchingUsers = await db.collection("users").find(
           { $or: [{ name: regex }, ...(access.role === "superadmin" ? [{ email: regex }] : [])] },
           { projection: { _id: 1 } }
