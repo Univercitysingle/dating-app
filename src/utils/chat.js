@@ -74,6 +74,7 @@ export const mapRealtimeChatMessage = (snapshot, roomId) => {
     receiverUid: message.receiverUid,
     messageContent: message.messageContent,
     timestamp: message.timestamp,
+    ...(message.updatedAt ? { updatedAt: message.updatedAt } : {}),
     ...(typeof message.status === 'string' ? { status: message.status } : {}),
     ...(message.deliveredAt ? { deliveredAt: message.deliveredAt } : {}),
     ...(message.readAt ? { readAt: message.readAt } : {}),
