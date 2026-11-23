@@ -21,6 +21,8 @@ const SupportTicketDetailPage = () => {
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editDraft, setEditDraft] = useState('');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [pendingDeleteMessage, setPendingDeleteMessage] = useState(null);
+  const [isDeletingMessage, setIsDeletingMessage] = useState(false);
 
   const fetchTicketDetails = async () => {
     setIsLoading(true);
@@ -123,14 +125,23 @@ const SupportTicketDetailPage = () => {
     }
   };
 
-  const handleDeleteMessage = async (msg) => {
-    if (!window.confirm('Delete this message? It will be replaced with a deleted-message notice.')) return;
+  const handleDeleteMessage = (msg) => {
+    setActionError(null);
+    setPendingDeleteMessage(msg);
+  };
+
+  const confirmDeleteMessage = async () => {
+    if (!pendingDeleteMessage || isDeletingMessage) return;
+    setIsDeletingMessage(true);
+    setActionError(null);
     try {
-      await apiClient.delete('/support-tickets/' + ticketId + '/messages/' + msg._id);
+      await apiClient.delete('/support-tickets/' + ticketId + '/messages/' + pendingDeleteMessage._id);
+      setPendingDeleteMessage(null);
       await fetchTicketDetails();
-      setActionError(null);
     } catch (err) {
       setActionError(getUserFriendlyError(err, 'Your message could not be deleted.'));
+    } finally {
+      setIsDeletingMessage(false);
     }
   };
 
@@ -166,6 +177,20 @@ const SupportTicketDetailPage = () => {
 
   return (
     <div className="container mx-auto px-4 sm:px-8 py-8">
+      {pendingDeleteMessage && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4" role="presentation" onMouseDown={event => {
+          if (event.target === event.currentTarget && !isDeletingMessage) setPendingDeleteMessage(null);
+        }}>
+          <section className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="delete-ticket-message-title" aria-describedby="delete-ticket-message-description">
+            <h2 id="delete-ticket-message-title" className="text-lg font-semibold text-slate-900">Delete this message?</h2>
+            <p id="delete-ticket-message-description" className="mt-2 text-sm leading-6 text-slate-600">The message will be replaced with a deleted-message notice. This action cannot be undone.</p>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setPendingDeleteMessage(null)} disabled={isDeletingMessage} className="rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">Cancel</button>
+              <button type="button" onClick={confirmDeleteMessage} disabled={isDeletingMessage} className="rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60">{isDeletingMessage ? 'Deleting…' : 'Delete message'}</button>
+            </div>
+          </section>
+        </div>
+      )}
       <div className="bg-white p-6 rounded-lg shadow-md">
         <div className="flex justify-between items-start mb-4">
           <div>
