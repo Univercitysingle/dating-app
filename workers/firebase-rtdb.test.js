@@ -139,6 +139,30 @@ test("chat delivery and read receipts patch only existing message nodes", async 
 });
 
 
+test("a delayed delivery receipt cannot downgrade a message already marked read", async () => {
+  const env = makeEnv();
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url) === "https://oauth2.googleapis.com/token") {
+      return new Response(JSON.stringify({ access_token: "test-admin-token", expires_in: 3600 }), { status: 200 });
+    }
+    if (init.method === "GET") {
+      return new Response(JSON.stringify({
+        _id: "0123456789abcdef01234567",
+        status: "read",
+        readAt: "2026-11-23T10:00:00.000Z"
+      }), { status: 200 });
+    }
+    return new Response("null", { status: 200 });
+  };
+  const result = await syncChatMessageStatusToRtdb(
+    env, "uid-a-uid-b", ["0123456789abcdef01234567"], "delivered", fetchImpl
+  );
+  assert.deepEqual(result, { synced: 1, skipped: 0, status: "delivered" });
+  assert.equal(calls.some(call => call.init.method === "PATCH"), false);
+});
+
 test("chat receipt sync rejects invalid status and message identifiers", async () => {
   const env = makeEnv();
   const { fetchImpl } = createFetchRecorder();
