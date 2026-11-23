@@ -82,7 +82,7 @@ describe('Profile page', () => {
     const menuButton = screen.getByRole('button', { name: /menu/i });
     fireEvent.click(menuButton);
     expect(screen.getByText('Edit Profile')).toBeInTheDocument();
-    expect(screen.queryByText('Settings')).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Settings' })).toBeInTheDocument();
   });
 
   it('enters edit mode when "Edit Profile" is clicked', async () => {
