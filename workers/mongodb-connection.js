@@ -3567,7 +3567,7 @@ export class MongoDBConnection {
       const message = await db.collection("ticketmessages").findOne(messageQuery);
       if (!message) return { status: 404, body: { message: "Message not found" } };
       const createdAtMs = new Date(message.createdAt).getTime();
-      if (!adminAction && (!Number.isFinite(createdAtMs) || createdAtMs > Date.now() || Date.now() - createdAtMs > 60 * 1000)) {
+      if (!Number.isFinite(createdAtMs) || createdAtMs > Date.now() || Date.now() - createdAtMs > 60 * 1000) {
         return { status: 403, body: { message: "Messages can only be edited within one minute of sending." } };
       }
       // Use optimistic concurrency so simultaneous edits cannot overwrite one
