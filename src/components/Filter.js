@@ -13,6 +13,11 @@ const DEFAULTS = {
   preference: 'everyone',
 };
 
+const normalizeNumber = (value, fallback, min, max) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.min(max, Math.max(min, Math.round(parsed))) : fallback;
+};
+
 const SelectField = ({ id, label, value, onChange, options, hint }) => (
   <div className="filter-field">
     <label htmlFor={id} className="filter-label">{label}</label>
@@ -26,15 +31,18 @@ const SelectField = ({ id, label, value, onChange, options, hint }) => (
 );
 
 const Filter = ({ onApply, onClose = () => {}, initialFilters = {} }) => {
-  const [minAge, setMinAge] = useState(initialFilters.minAge ?? DEFAULTS.minAge);
-  const [maxAge, setMaxAge] = useState(initialFilters.maxAge ?? DEFAULTS.maxAge);
-  const [maxDistance, setMaxDistance] = useState(initialFilters.maxDistance ?? DEFAULTS.maxDistance);
-  const [travelMode, setTravelMode] = useState(initialFilters.travelMode || (initialFilters.city ? 'city' : initialFilters.country ? 'country' : 'anywhere'));
-  const [lookingFor, setLookingFor] = useState(initialFilters.lookingFor || DEFAULTS.lookingFor);
+  const normalizedMinAge = normalizeNumber(initialFilters.minAge, DEFAULTS.minAge, 18, 100);
+  const normalizedMaxAge = Math.max(normalizedMinAge, normalizeNumber(initialFilters.maxAge, DEFAULTS.maxAge, 18, 100));
+  const requestedTravelMode = initialFilters.travelMode || (initialFilters.city ? 'city' : initialFilters.country ? 'country' : 'anywhere');
+  const [minAge, setMinAge] = useState(normalizedMinAge);
+  const [maxAge, setMaxAge] = useState(normalizedMaxAge);
+  const [maxDistance, setMaxDistance] = useState(normalizeNumber(initialFilters.maxDistance, DEFAULTS.maxDistance, 1, 100));
+  const [travelMode, setTravelMode] = useState(['anywhere', 'nearby', 'city', 'country'].includes(requestedTravelMode) ? requestedTravelMode : 'anywhere');
+  const [lookingFor, setLookingFor] = useState(['', 'Relationship', 'Casual (FWB)', 'Friendship', "Don't know yet"].includes(initialFilters.lookingFor) ? initialFilters.lookingFor : DEFAULTS.lookingFor);
   const [sexualOrientation, setSexualOrientation] = useState(initialFilters.sexualOrientation || DEFAULTS.sexualOrientation);
-  const [city, setCity] = useState(initialFilters.city || DEFAULTS.city);
-  const [country, setCountry] = useState(initialFilters.country || DEFAULTS.country);
-  const [preference, setPreference] = useState(initialFilters.preference || DEFAULTS.preference);
+  const [city, setCity] = useState(typeof initialFilters.city === 'string' ? initialFilters.city.slice(0, 100) : DEFAULTS.city);
+  const [country, setCountry] = useState(typeof initialFilters.country === 'string' ? initialFilters.country.slice(0, 100) : DEFAULTS.country);
+  const [preference, setPreference] = useState(['everyone', 'Female', 'Male', 'Other'].includes(initialFilters.preference) ? initialFilters.preference : DEFAULTS.preference);
   const [locationEnabled, setLocationEnabled] = useState(false);
   const [locationStale, setLocationStale] = useState(false);
   const [locationBusy, setLocationBusy] = useState(false);
@@ -253,11 +261,11 @@ const Filter = ({ onApply, onClose = () => {}, initialFilters = {} }) => {
             <SelectField id="travel-mode" label="Discovery location" value={travelMode} onChange={(event) => { setTravelMode(event.target.value); setLocationMessage(''); }} options={[["anywhere", "Anywhere / international"], ["nearby", "Near my current location"], ["city", "Explore a specific city"], ["country", "Explore a specific country"]]} hint="This only filters profiles by their listed city or country, or by opted-in GPS distance. It does not track travel." />
             {travelMode === 'city' && <div className="filter-field">
               <label htmlFor="discovery-city" className="filter-label">Destination city</label>
-              <input id="discovery-city" type="text" value={city} maxLength={100} onChange={event => setCity(event.target.value)} placeholder="Enter city" className="filter-select" autoComplete="off" />
+              <input id="discovery-city" type="text" value={city} maxLength={100} required onChange={event => setCity(event.target.value)} placeholder="Enter city" className="filter-select" autoComplete="address-level2" />
             </div>}
             {travelMode === 'country' && <div className="filter-field">
               <label htmlFor="discovery-country" className="filter-label">Destination country</label>
-              <input id="discovery-country" type="text" value={country} maxLength={100} onChange={event => setCountry(event.target.value)} placeholder="Enter country" className="filter-select" autoComplete="off" />
+              <input id="discovery-country" type="text" value={country} maxLength={100} required onChange={event => setCountry(event.target.value)} placeholder="Enter country" className="filter-select" autoComplete="country-name" />
             </div>}
             {travelMode === 'nearby' && <div className="filter-field filter-distance-field">
               <div className="filter-range-heading">
