@@ -108,11 +108,11 @@ async function assessInBrowser(videoBlob, photos, challenge) {
     let qualityPassFrames = 0;
 
     for (const sampleTime of sampleTimes) {
-      video.currentTime = sampleTime;
       await new Promise((resolve, reject) => {
         const timeout = window.setTimeout(() => reject(new Error('Timed out while analyzing the recording. Please try again.')), 4000);
         video.onseeked = () => { window.clearTimeout(timeout); resolve(); };
         video.onerror = () => { window.clearTimeout(timeout); reject(new Error('A video frame could not be analyzed.')); };
+        video.currentTime = sampleTime;
       });
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       framesAnalyzed += 1;
