@@ -519,7 +519,12 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$WEBXPAY_USD_SETTLEMENT_APPROVED" == "true" ]]; then
-            echo "USD settlement is approved. Live payment creation is not exercised by this anonymous smoke test."
+            STATUS="$(curl --silent --show-error --output /tmp/usd-subscription-response.json --write-out '%{http_code}' --request POST --header 'content-type: application/json' --data '{"plan":"plus"}' "$WORKER_URL/api/subscription")"
+            test "$STATUS" = "401" || { echo "::error::Approved USD subscription checkout must require Firebase authentication before creating an order; received HTTP $STATUS."; cat /tmp/usd-subscription-response.json; exit 1; }
+            STATUS="$(curl --silent --show-error --output /tmp/usd-store-response.json --write-out '%{http_code}' --request POST --header 'content-type: application/json' --data '{}' "$WORKER_URL/api/purchase/store-item")"
+            test "$STATUS" = "503" || { echo "::error::Store-item checkout must remain disabled until its catalogue is migrated to USD; received HTTP $STATUS."; cat /tmp/usd-store-response.json; exit 1; }
+            jq -e '.error == "USD checkout is not available yet. No payment has been created."' /tmp/usd-store-response.json >/dev/null || { echo "::error::Disabled store-item checkout did not return the explicit no-payment-created response."; cat /tmp/usd-store-response.json; exit 1; }
+            echo "Approved USD subscription route requires authentication; non-migrated store-item checkout remains disabled."
             exit 0
           fi
           for PATH_TO_CHECK in "/api/subscription" "/api/purchase/store-item"; do
