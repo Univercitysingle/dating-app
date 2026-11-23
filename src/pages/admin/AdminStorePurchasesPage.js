@@ -78,8 +78,10 @@ const AdminStorePurchasesPage = () => {
 
   const FilterButton = ({ status, children }) => (
     <button
+      type="button"
       onClick={() => setFilter(status)}
-      className={`px-4 py-2 text-sm font-medium rounded-md ${
+      aria-pressed={filter === status}
+      className={`px-4 py-2 text-sm font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
         filter === status
           ? 'bg-primary text-white'
           : 'bg-white text-gray-700 hover:bg-gray-50'
