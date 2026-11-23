@@ -51,7 +51,7 @@ function loadPhoto(url) {
   });
 }
 
-async function assessInBrowser(videoBlob, photos) {
+async function assessInBrowser(videoBlob, photos, challenge) {
   const faceapi = await loadFaceApi();
   await loadFaceModels(faceapi);
   const urls = (Array.isArray(photos) ? photos : [])
@@ -78,46 +78,104 @@ async function assessInBrowser(videoBlob, photos) {
     for (const url of urls) {
       try {
         const image = await loadPhoto(url);
-        const result = await faceapi.detectSingleFace(image, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 }))
-          .withFaceLandmarks(true).withFaceDescriptor();
-        if (result?.descriptor) referenceDescriptors.push(result.descriptor);
+        const detections = await faceapi.detectAllFaces(image, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 }))
+          .withFaceLandmarks(true).withFaceDescriptors();
+        if (detections.length === 1 && detections[0].descriptor) referenceDescriptors.push(detections[0].descriptor);
       } catch {
-        // One inaccessible photo must not prevent comparison with the remaining photos.
+        // Continue with other profile photos when one image is unavailable or invalid.
       }
     }
     if (!referenceDescriptors.length) {
-      return { status: 'unavailable', framesAnalyzed: 0, framesWithFace: 0, profilePhotosCompared: 0, bestDistance: null };
+      return { status: 'unavailable', framesAnalyzed: 0, framesWithFace: 0, profilePhotosCompared: 0, bestDistance: null, medianDistance: null, framesWithMultipleFaces: 0, qualityPassFrames: 0, challengeAssessment: 'inconclusive' };
     }
 
     const canvas = document.createElement('canvas');
     canvas.width = 640;
     canvas.height = 480;
     const context = canvas.getContext('2d', { willReadFrequently: true });
-    let framesWithFace = 0;
-    let bestDistance = null;
+    if (!context) throw new Error('Your browser could not initialize local image analysis.');
+
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    if (duration < 2) throw new Error('The recording is too short for the automatic checks. Please record again.');
+    const sampleTimes = [0.12, 0.32, 0.52, 0.72, 0.9].map(fraction => Math.min(duration - 0.05, duration * fraction));
+    const distances = [];
+    const yawSignals = [];
+    const pitchSignals = [];
+    const smileSignals = [];
     let framesAnalyzed = 0;
-    await video.play();
-    for (let sample = 0; sample < 5; sample += 1) {
-      await new Promise(resolve => window.setTimeout(resolve, 850));
-      if (video.readyState < 2 || video.ended) break;
+    let framesWithFace = 0;
+    let framesWithMultipleFaces = 0;
+    let qualityPassFrames = 0;
+
+    for (const sampleTime of sampleTimes) {
+      video.currentTime = sampleTime;
+      await new Promise((resolve, reject) => {
+        const timeout = window.setTimeout(() => reject(new Error('Timed out while analyzing the recording. Please try again.')), 4000);
+        video.onseeked = () => { window.clearTimeout(timeout); resolve(); };
+        video.onerror = () => { window.clearTimeout(timeout); reject(new Error('A video frame could not be analyzed.')); };
+      });
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       framesAnalyzed += 1;
-      const result = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 }))
-        .withFaceLandmarks(true).withFaceDescriptor();
-      if (!result?.descriptor) continue;
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let luminance = 0;
+      for (let i = 0; i < pixels.length; i += 16) luminance += (0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]);
+      const averageBrightness = luminance / (pixels.length / 16);
+      const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 }))
+        .withFaceLandmarks(true).withFaceDescriptors();
+      if (detections.length > 1) framesWithMultipleFaces += 1;
+      if (detections.length !== 1) continue;
+
+      const result = detections[0];
+      const box = result.detection.box;
+      const faceAreaRatio = (box.width * box.height) / (canvas.width * canvas.height);
+      const centered = Math.abs((box.x + box.width / 2) - canvas.width / 2) < canvas.width * 0.22;
+      const qualityPass = averageBrightness >= 45 && averageBrightness <= 220 && faceAreaRatio >= 0.035 && faceAreaRatio <= 0.65 && centered;
+      if (qualityPass) qualityPassFrames += 1;
       framesWithFace += 1;
+
+      const points = result.landmarks.positions;
+      const leftEye = points[36], rightEye = points[45], nose = points[30], upperLip = points[62], lowerLip = points[66];
+      if (leftEye && rightEye && nose) {
+        const eyeWidth = Math.max(1, Math.hypot(rightEye.x - leftEye.x, rightEye.y - leftEye.y));
+        const eyeMidX = (leftEye.x + rightEye.x) / 2;
+        const eyeMidY = (leftEye.y + rightEye.y) / 2;
+        yawSignals.push((nose.x - eyeMidX) / eyeWidth);
+        pitchSignals.push((nose.y - eyeMidY) / eyeWidth);
+        if (upperLip && lowerLip) smileSignals.push(Math.abs(lowerLip.y - upperLip.y) / eyeWidth);
+      }
+
       for (const reference of referenceDescriptors) {
         const distance = faceapi.euclideanDistance(result.descriptor, reference);
-        if (Number.isFinite(distance) && (bestDistance === null || distance < bestDistance)) bestDistance = distance;
+        if (Number.isFinite(distance) && distance >= 0 && distance <= 2) distances.push(distance);
       }
     }
 
+    const sortedDistances = distances.slice().sort((a, b) => a - b);
+    const medianDistance = sortedDistances.length
+      ? sortedDistances[Math.floor(sortedDistances.length / 2)]
+      : null;
+    const bestDistance = sortedDistances.length ? sortedDistances[0] : null;
+    const signalRange = values => values.length > 1 ? Math.max(...values) - Math.min(...values) : 0;
+    const movementRange = challenge?.value === 'turn_left' || challenge?.value === 'turn_right'
+      ? signalRange(yawSignals)
+      : challenge?.value === 'look_up' ? signalRange(pitchSignals)
+        : challenge?.value === 'smile' ? signalRange(smileSignals) : 0;
+    const challengeAssessment = framesWithFace >= 3 && movementRange >= (challenge?.value === 'look_up' ? 0.12 : 0.08)
+      ? 'movement_signal_detected'
+      : 'inconclusive';
+    const enoughQuality = qualityPassFrames >= 3 && framesWithFace >= 3 && framesWithMultipleFaces === 0;
+    const assessed = enoughQuality && medianDistance !== null;
+
     return {
-      status: framesWithFace > 0 && bestDistance !== null ? 'assessed' : 'unavailable',
+      status: assessed ? 'assessed' : 'unavailable',
       framesAnalyzed,
       framesWithFace,
       profilePhotosCompared: referenceDescriptors.length,
-      bestDistance
+      bestDistance,
+      medianDistance,
+      framesWithMultipleFaces,
+      qualityPassFrames,
+      challengeAssessment
     };
   } finally {
     video.pause();
@@ -237,10 +295,10 @@ const PhotoVerificationPanel = ({ isVerified = false, photos = [] }) => {
       let clientAssessment = { status: 'unavailable', framesAnalyzed: 0, framesWithFace: 0, profilePhotosCompared: 0, bestDistance: null };
       try {
         setAssessmentNote('Comparing your selfie with your profile photos on this device…');
-        clientAssessment = await assessInBrowser(videoBlob, photos);
+        clientAssessment = await assessInBrowser(videoBlob, photos, challenge);
         setAssessmentNote(clientAssessment.status === 'assessed'
-          ? 'Local face comparison completed. The result is advisory and will not approve or reject your request.'
-          : 'Local comparison was inconclusive. Your request will continue to manual review.');
+          ? 'Automatic checks completed: face visibility, single-face presence, lighting, framing and profile-photo similarity were assessed locally. These checks are advisory only.'
+          : 'Automatic checks could not confidently assess the recording. You can still submit it for manual review or record another video.');
       } catch {
         setAssessmentNote('Browser face comparison was unavailable. Your request will continue to manual review.');
       }
@@ -272,7 +330,7 @@ const PhotoVerificationPanel = ({ isVerified = false, photos = [] }) => {
     <section className="profile-settings-group" aria-labelledby="photo-verification-title">
       <h3 id="photo-verification-title">Photo verification</h3>
       <p className="text-sm text-neutral-600 dark:text-neutral-300 mb-3">
-        Record a short live selfie video. Your browser can compare sampled frames with your profile photos using your device processor. Profile image pixels and face descriptors used for this optional comparison stay on your device. A superadmin makes the final decision. The submitted video is encrypted and removed after review or after seven days.
+        Record a short live selfie video. Your browser automatically checks sampled frames for face visibility, multiple faces, lighting, framing, profile-photo similarity and a basic challenge movement signal. Profile image pixels, sampled frames and face descriptors stay on your device. A superadmin makes the final decision. The submitted video is encrypted and removed after review or after seven days.
       </p>
       {status.status === 'loading' ? <p>Loading verification status…</p> : null}
       {isVerified || status.status === 'verified' || status.status === 'approved' ? (
@@ -291,7 +349,7 @@ const PhotoVerificationPanel = ({ isVerified = false, photos = [] }) => {
       ) : null}
       {!isVerified && status.status !== 'verified' && status.status !== 'approved' && status.status !== 'pending_review' && (
         <>
-          <p className="text-sm mb-3">Camera access starts only when you press the button. Face matching runs locally after recording. Its result is untrusted and is not proof of identity or liveness. A superadmin reviews the video and profile photos before any approval.</p>
+          <p className="text-sm mb-3">Camera access starts only when you press the button. After recording, your browser automatically checks face visibility, multiple faces, lighting, framing, profile-photo similarity and a basic challenge movement signal. All analysis runs locally. These checks are untrusted and cannot prove identity or liveness. A superadmin reviews the video and profile photos before approval.</p>
           <video ref={videoRef} src={previewUrl || undefined} controls playsInline muted className="w-full max-w-sm rounded-xl bg-black aspect-video" />
           {challenge && <p className="my-3 font-medium">Your random challenge: {challenge.label}</p>}
           <div className="flex flex-wrap gap-3 my-3">
