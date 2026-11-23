@@ -204,11 +204,11 @@ const AdminSupportTicketListPage = () => {
             <thead><tr><th scope="col">Ticket</th><th scope="col">Customer</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Category</th><th scope="col">Assignment</th><th scope="col">SLA</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {isLoading && tickets.length === 0 ? (
-                <tr><td colSpan="10" className="py-12 text-center"><span className="inline-flex items-center gap-3 text-sm text-slate-500"><span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />Loading support inbox…</span></td></tr>
+                <tr><td colSpan="9" className="py-12 text-center"><span className="inline-flex items-center gap-3 text-sm text-slate-500"><span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />Loading support inbox…</span></td></tr>
               ) : error && tickets.length === 0 ? (
-                <tr><td colSpan="10" className="py-10 text-center text-sm text-slate-500">The queue could not be loaded. Use the retry action above.</td></tr>
+                <tr><td colSpan="9" className="py-10 text-center text-sm text-slate-500">The queue could not be loaded. Use the retry action above.</td></tr>
               ) : tickets.length === 0 ? (
-                <tr><td colSpan="10" className="px-5 py-14 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-xl text-emerald-600">✓</div><p className="mt-3 font-semibold text-slate-800">No matching tickets</p><p className="mt-1 text-sm text-slate-500">Try another search or clear the filters.</p></td></tr>
+                <tr><td colSpan="9" className="px-5 py-14 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-xl text-emerald-600">✓</div><p className="mt-3 font-semibold text-slate-800">No matching tickets</p><p className="mt-1 text-sm text-slate-500">Try another search or clear the filters.</p></td></tr>
               ) : tickets.map((ticket) => (
                 <tr key={ticket._id}>
                   <td><span className="font-semibold text-slate-800">{ticket.ticketNumber ? `#${ticket.ticketNumber}` : 'Ticket number pending'}</span></td>
