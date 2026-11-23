@@ -6921,7 +6921,7 @@ export class MongoDBConnection {
       const messages = db.collection("chatmessages");
       const result = await messages.updateMany(
         { _id: { $in: ids }, roomId, receiverUid: uid, status: "sent" },
-        { $set: { status: "delivered", deliveredAt: new Date() } }
+        { $set: { status: "delivered", deliveredAt: new Date(), updatedAt: new Date() } }
       );
       const syncedMessages = await messages.find(
         { _id: { $in: ids }, roomId, receiverUid: uid, status: "delivered" }
@@ -6972,7 +6972,7 @@ export class MongoDBConnection {
       const messages = db.collection("chatmessages");
       const result = await messages.updateMany(
         { _id: { $in: ids }, roomId, receiverUid: uid, status: { $in: ["sent", "delivered"] } },
-        { $set: { status: "read", deliveredAt: now, readAt: now } }
+        { $set: { status: "read", deliveredAt: now, readAt: now, updatedAt: now } }
       );
       const syncedMessages = await messages.find(
         { _id: { $in: ids }, roomId, receiverUid: uid, status: "read" }
