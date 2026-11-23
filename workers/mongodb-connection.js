@@ -3511,7 +3511,8 @@ export class MongoDBConnection {
       const user = await db.collection("users").findOne({ uid }, { projection: { _id: 1 } });
       if (!user) return { status: 404, body: { message: "User not found" } };
       const tickets = await db.collection("supporttickets").find({ userId: user._id }).sort({ createdAt: -1 }).toArray();
-      return { status: 200, body: tickets };
+      const numberedTickets = await Promise.all(tickets.map(ticket => ensureSupportTicketNumber(db, ticket)));
+      return { status: 200, body: numberedTickets };
     } catch {
       return { status: 503, body: { message: "Support ticket service is temporarily unavailable." } };
     }
@@ -3528,6 +3529,7 @@ export class MongoDBConnection {
       if (!user) return { status: 404, body: { message: "User not found" } };
       const ticket = await db.collection("supporttickets").findOne({ _id: new ObjectId(ticketId), userId: user._id });
       if (!ticket) return { status: 404, body: { message: "Ticket not found" } };
+      const numberedTicket = await ensureSupportTicketNumber(db, ticket);
       const messages = await db.collection("ticketmessages").find({ ticketId: ticket._id, isInternalNote: { $ne: true } }).sort({ createdAt: 1 }).toArray();
       const senderIds = [...new Set(messages.map(item => String(item.senderId)))];
       const { ObjectId: MongoObjectId } = await import("mongodb");
@@ -3535,7 +3537,7 @@ export class MongoDBConnection {
         ? await db.collection("users").find({ _id: { $in: senderIds.map(id => new MongoObjectId(id)) } }, { projection: { name: 1 } }).toArray()
         : [];
       const names = new Map(senders.map(sender => [String(sender._id), sender.name || ""]));
-      return { status: 200, body: { ticket, messages: messages.map(item => ({ ...item, senderId: { _id: item.senderId, name: names.get(String(item.senderId)) || "" } })) } };
+      return { status: 200, body: { ticket: numberedTicket, messages: messages.map(item => ({ ...item, senderId: { _id: item.senderId, name: names.get(String(item.senderId)) || "" } })) } };
     } catch {
       return { status: 503, body: { message: "Support ticket service is temporarily unavailable." } };
     }
@@ -5763,11 +5765,13 @@ export class MongoDBConnection {
       if (search) {
         const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const regex = { $regex: escaped, $options: "i" };
+        const ticketNumberSearch = search.replace(/^#\\s*/, "");
+        const ticketNumberRegex = { $regex: ticketNumberSearch.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\        const regex = { $regex: escaped, $options: "i" };"), $options: "i" };
         const matchingUsers = await db.collection("users").find(
           { $or: [{ name: regex }, ...(access.role === "superadmin" ? [{ email: regex }] : [])] },
           { projection: { _id: 1 } }
         ).limit(200).toArray();
-        const searchClauses = [{ subject: regex }, { ticketNumber: regex }];
+        const searchClauses = [{ subject: regex }, { ticketNumber: ticketNumberRegex }];
         if (matchingUsers.length) searchClauses.push({ userId: { $in: matchingUsers.map(user => user._id) } });
         query.$or = searchClauses;
       }
