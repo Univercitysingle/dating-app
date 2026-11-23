@@ -264,7 +264,7 @@ function Login({ initialSignUp = false }) {
             : 'Login'}
         </h2>
         {verificationMessage && (
-          <p className="text-sm text-center text-green-300 py-2">
+          <p className="text-sm text-center text-green-300 py-2" role="status" aria-live="polite">
             {verificationMessage}
           </p>
         )}
@@ -274,7 +274,7 @@ function Login({ initialSignUp = false }) {
           </p>
         )}
         {error && (
-          <p className="text-sm text-center text-red-400 py-2">{error}</p>
+          <p className="text-sm text-center text-red-400 py-2" role="alert">{error}</p>
         )}
 
         {!showPhone && !showReset && (
@@ -283,6 +283,8 @@ function Login({ initialSignUp = false }) {
               <input
                 id="email"
                 type="email"
+                required
+                inputMode="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email"
@@ -295,6 +297,7 @@ function Login({ initialSignUp = false }) {
               <input
                 id="password"
                 type="password"
+                required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password"
@@ -334,6 +337,8 @@ function Login({ initialSignUp = false }) {
                   <input
                     id="phone"
                     type="tel"
+                    required
+                    inputMode="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+1234567890"
@@ -357,6 +362,9 @@ function Login({ initialSignUp = false }) {
                   <input
                     id="otp"
                     type="text"
+                    required
+                    inputMode="numeric"
+                    maxLength={6}
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
                     placeholder="Enter OTP"
@@ -383,6 +391,8 @@ function Login({ initialSignUp = false }) {
               <input
                 id="reset_email"
                 type="email"
+                required
+                inputMode="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email"
