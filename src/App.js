@@ -54,32 +54,21 @@ import PWAExperience from './components/PWAExperience';
 function PrivateRoute({ children }) {
   const { user, isLoading } = useAuth();
 
-  // --- START DIAGNOSTIC LOGGING ---
-  console.log('%cPrivateRoute Check:', 'color: green; font-weight: bold;', {
-    isLoading,
-    isUserPresent: !!user,
-    isOnboardingComplete: user ? user.isOnboardingComplete : 'N/A',
-  });
-  // --- END DIAGNOSTIC LOGGING ---
 
   if (isLoading) {
-    console.log('PrivateRoute Decision: Rendering loading screen.');
     return (
       <LoadingState title="Checking your session" message="Securely reconnecting you to Hart2Hart." slowMessage="Your connection is taking longer than expected. We are still checking your session." />
     );
   }
 
   if (!user) {
-    console.log('PrivateRoute Decision: No user found, redirecting to /login.');
     return <Navigate to="/login" replace />;
   }
 
   if (user.isOnboardingComplete === false) {
-    console.log('PrivateRoute Decision: Onboarding is not complete, redirecting to /onboarding.');
     return <Navigate to="/onboarding" replace />;
   }
 
-  console.log('PrivateRoute Decision: User is authenticated and onboarded, rendering children.');
   return children;
 }
 
