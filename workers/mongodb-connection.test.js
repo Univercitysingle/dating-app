@@ -5975,7 +5975,7 @@ test("payment reconciliation is restricted to superadmins", async () => {
 });
 
 
-test("customer support message edit and delete windows reject expired messages before auditing", async () => {
+test("customer support messages cannot be edited after one minute but remain deletable", async () => {
   const { ObjectId } = await import("mongodb");
   const actorId = new ObjectId();
   const ticketId = new ObjectId();
@@ -5984,15 +5984,24 @@ test("customer support message edit and delete windows reject expired messages b
     let auditAttempted = false;
     const oldMessage = {
       _id: messageId, ticketId, senderId: actorId, message: "Old customer message",
-      createdAt: new Date(Date.now() - (operation === "edit" ? 16 : 61) * 60 * 1000),
+      createdAt: new Date(Date.now() - 61 * 60 * 1000),
       isFromAdmin: false
     };
     const db = {
       collection(name) {
         if (name === "users") return { findOne: async () => ({ _id: actorId }) };
-        if (name === "supporttickets") return { findOne: async () => ({ _id: ticketId, userId: actorId }) };
-        if (name === "ticketmessages") return { findOne: async () => oldMessage };
-        if (name === "auditlogs") return { insertOne: async () => { auditAttempted = true; } };
+        if (name === "supporttickets") return {
+          findOne: async () => ({ _id: ticketId, userId: actorId }),
+          updateOne: async () => ({ matchedCount: 1 })
+        };
+        if (name === "ticketmessages") return {
+          findOne: async () => oldMessage,
+          updateOne: async () => ({ matchedCount: 1 })
+        };
+        if (name === "auditlogs") return {
+          insertOne: async () => { auditAttempted = true; return { insertedId: "audit-entry" }; },
+          deleteOne: async () => ({ deletedCount: 1 })
+        };
         assert.fail("Unexpected collection: " + name);
       }
     };
@@ -6002,11 +6011,10 @@ test("customer support message edit and delete windows reject expired messages b
     const result = operation === "edit"
       ? await connection.updateSupportTicketMessage("customer-uid", ticketId.toHexString(), messageId.toHexString(), { message: "Too late" })
       : await connection.deleteSupportTicketMessage("customer-uid", ticketId.toHexString(), messageId.toHexString());
-    assert.equal(result.status, 403);
-    assert.equal(auditAttempted, false);
+    assert.equal(result.status, operation === "edit" ? 403 : 200);
+    assert.equal(auditAttempted, operation === "delete");
   }
 });
-
 test("customer support ticket details never return internal staff notes", async () => {
   const { ObjectId } = await import("mongodb");
   const userId = new ObjectId();
