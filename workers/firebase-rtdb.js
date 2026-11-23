@@ -163,6 +163,9 @@ export async function syncChatMessageStatusToRtdb(env, roomId, messageIds, statu
     // from receipt metadata when the canonical message has not been mirrored.
     const existing = await readAuthenticatedDatabaseValue(env, path, fetchImpl);
     if (!existing || typeof existing !== "object" || Array.isArray(existing)) return false;
+    // Receipt state is monotonic. A delayed delivery request must never
+    // downgrade a message that has already been marked read in Realtime DB.
+    if (status === "delivered" && (existing.status === "read" || existing.readAt)) return true;
     await authenticatedDatabaseRequest(env, path, "PATCH", patch, fetchImpl);
     return true;
   }));
