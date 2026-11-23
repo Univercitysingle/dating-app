@@ -184,3 +184,29 @@ test("admins can edit and soft-delete private staff notes with audit history", a
   assert.ok(deleteMutation);
   assert.equal(deleteMutation[1].$set.message, "This message was deleted.");
 });
+
+
+test("support ticket numbers are sequential, padded numeric references", async () => {
+  let sequence = 0;
+  const db = {
+    collection(name) {
+      assert.equal(name, "counters");
+      return {
+        async findOneAndUpdate(filter, update, options) {
+          assert.deepEqual(filter, { _id: "support-ticket-number" });
+          assert.deepEqual(update, { $inc: { sequence: 1 } });
+          assert.equal(options.upsert, true);
+          assert.equal(options.returnDocument, "after");
+          sequence += 1;
+          return { _id: "support-ticket-number", sequence };
+        }
+      };
+    }
+  };
+  const { allocateSupportTicketNumber } = await import("./mongodb-connection.js");
+  assert.deepEqual([
+    await allocateSupportTicketNumber(db),
+    await allocateSupportTicketNumber(db),
+    await allocateSupportTicketNumber(db)
+  ], ["000001", "000002", "000003"]);
+});
