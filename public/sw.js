@@ -19,7 +19,7 @@ self.addEventListener('install', event => {
       try {
         const html = await shell.clone().text();
         const assets = [...html.matchAll(
-          /(?:src|href)=["'](\\/static\\/[^"']+\\.(?:js|css)(?:\\?[^"']*)?)["']/g
+          /(?:src|href)=["'](\/static\/[^"']+\.(?:js|css)(?:\?[^"']*)?)["']/g
         )].map(match => match[1]);
         if (assets.length) await cache.addAll([...new Set(assets)]);
       } catch {
