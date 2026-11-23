@@ -44,7 +44,61 @@ function Chat() {
   const pendingDeliveryRef = useRef(new Map());
   const pendingMessageRef = useRef(null);
   const addMessageRef = useRef(addMessage);
+  const confirmDialogRef = useRef(null);
+  const editDialogRef = useRef(null);
+  const dialogPreviousFocusRef = useRef(null);
   useEffect(() => { addMessageRef.current = addMessage; }, [addMessage]);
+
+  // Keep keyboard and screen-reader users inside the active modal, and return
+  // focus to the control that opened it when the modal closes.
+  useEffect(() => {
+    const dialog = confirmAction
+      ? confirmDialogRef.current
+      : editingMessage
+        ? editDialogRef.current
+        : null;
+    if (!dialog) return undefined;
+
+    const previousFocus = document.activeElement;
+    dialogPreviousFocusRef.current = previousFocus;
+    const getFocusable = () => Array.from(dialog.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    )).filter(element => element.getAttribute('aria-hidden') !== 'true');
+    const focusable = getFocusable();
+    (focusable[0] || dialog).focus();
+
+    const handleDialogKeyDown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (confirmAction) setConfirmAction(null);
+        else if (!isEditingMessage) setEditingMessage(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = getFocusable();
+      if (!items.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    dialog.addEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      dialog.removeEventListener('keydown', handleDialogKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+      dialogPreviousFocusRef.current = null;
+    };
+  }, [confirmAction, editingMessage, isEditingMessage]);
 
   useEffect(() => {
     if (!user?.uid || !chatId || !otherUser?.uid) return undefined;
@@ -631,7 +685,7 @@ function Chat() {
         <div className="chat-dialog-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setConfirmAction(null);
         }}>
-          <section className="chat-action-dialog" role="alertdialog" aria-modal="true" aria-labelledby="chat-confirm-title" aria-describedby="chat-confirm-description">
+          <section ref={confirmDialogRef} tabIndex={-1} className="chat-action-dialog" role="alertdialog" aria-modal="true" aria-labelledby="chat-confirm-title" aria-describedby="chat-confirm-description">
             <h2 id="chat-confirm-title">{confirmAction.title}</h2>
             <p id="chat-confirm-description">{confirmAction.description}</p>
             <div className="chat-dialog-actions">
@@ -649,7 +703,7 @@ function Chat() {
         <div className="chat-dialog-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget && !isEditingMessage) setEditingMessage(null);
         }}>
-          <form className="chat-action-dialog" role="dialog" aria-modal="true" aria-labelledby="chat-edit-title" onSubmit={submitEditMessage}>
+          <form ref={editDialogRef} tabIndex={-1} className="chat-action-dialog" role="dialog" aria-modal="true" aria-labelledby="chat-edit-title" onSubmit={submitEditMessage}>
             <h2 id="chat-edit-title">Edit message</h2>
             <label className="chat-edit-label" htmlFor="chat-edit-message">Message</label>
             <textarea id="chat-edit-message" className="chat-edit-textarea" rows="4" maxLength="5000" value={editDraft} onChange={(event) => setEditDraft(event.target.value)} autoFocus />
