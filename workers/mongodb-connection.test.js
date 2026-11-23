@@ -4058,6 +4058,7 @@ test("new support tickets receive a default priority, category, and SLA deadline
   const db = {
     collection(name) {
       if (name === "users") return { findOne: async () => ({ _id: userId }) };
+      if (name === "counters") return { findOneAndUpdate: async () => ({ _id: "support-ticket-number", sequence: 1 }) };
       if (name === "supporttickets") return {
         insertOne: async ticket => {
           insertedTicket = ticket;
@@ -4331,7 +4332,7 @@ test("customer ticket detail never returns private admin notes", async () => {
   const ticketId = "507f1f77bcf86cd799439021";
   let messageQuery;
   const userId = new ObjectId("507f1f77bcf86cd799439022");
-  const ticket = { _id: new ObjectId(ticketId), userId, status: "Waiting for Customer" };
+  const ticket = { _id: new ObjectId(ticketId), userId, status: "Waiting for Customer", ticketNumber: "1001" };
   const users = {
     findOne: async query => query.uid ? { _id: userId } : null,
     find: () => ({ toArray: async () => [] })
@@ -6008,7 +6009,7 @@ test("customer support ticket details never return internal staff notes", async 
         findOne: async () => ({ _id: userId }),
         find: () => ({ toArray: async () => [] })
       };
-      if (name === "supporttickets") return { findOne: async () => ({ _id: ticketId, userId }) };
+      if (name === "supporttickets") return { findOne: async () => ({ _id: ticketId, userId, ticketNumber: "1001" }) };
       if (name === "ticketmessages") return {
         find: query => {
           capturedMessageFilter = query;
