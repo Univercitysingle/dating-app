@@ -36,6 +36,30 @@ describe('ConversationsPage inbox synchronization', () => {
     jest.useRealTimers();
   });
 
+
+  it('announces inbox refresh activity to assistive technology', async () => {
+    let resolveRequest;
+    apiClient.get.mockImplementation(() => new Promise(resolve => { resolveRequest = resolve; }));
+
+    render(
+      <MemoryRouter>
+        <ConversationsPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('button', { name: 'Refreshing conversations' })).toBeDisabled();
+    expect(screen.getByText('Refreshing conversations.')).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getByRole('complementary')).toHaveAttribute('aria-busy', 'true');
+
+    await act(async () => {
+      resolveRequest([]);
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole('button', { name: 'Refresh conversations' })).toBeEnabled();
+    expect(screen.getByRole('complementary')).toHaveAttribute('aria-busy', 'false');
+  });
+
   it('shows unread totals and unread conversation highlighting data', async () => {
     apiClient.get.mockResolvedValue([
       conversation('room-a', 'Alex', '2026-11-04T09:00:00.000Z', '3'),
