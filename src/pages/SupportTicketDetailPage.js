@@ -23,10 +23,16 @@ const SupportTicketDetailPage = () => {
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [pendingDeleteMessage, setPendingDeleteMessage] = useState(null);
   const [isDeletingMessage, setIsDeletingMessage] = useState(false);
+  const [messageActionNow, setMessageActionNow] = useState(Date.now());
   const deleteDialogRef = useRef(null);
   const deleteTriggerRef = useRef(null);
   const isDeletingMessageRef = useRef(false);
   isDeletingMessageRef.current = isDeletingMessage;
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setMessageActionNow(Date.now()), 1000);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   const fetchTicketDetails = async () => {
     setIsLoading(true);
@@ -286,8 +292,8 @@ const SupportTicketDetailPage = () => {
                 ) : <p>{msg.deletedAt ? 'This message was deleted.' : msg.message}</p>}
                 {msg.editedAt && !msg.deletedAt && <span className="mt-1 block text-xs opacity-70">Edited</span>}
                 {!msg.isFromAdmin && !msg.deletedAt && editingMessageId !== msg._id && <div className="mt-2 flex gap-3 text-xs">
-                  {Date.now() - new Date(msg.createdAt).getTime() <= 60 * 1000 && <button type="button" onClick={() => handleEditMessage(msg)} className="underline">Edit</button>}
-                  {Date.now() - new Date(msg.createdAt).getTime() <= 60 * 1000 && <button type="button" onClick={() => handleDeleteMessage(msg)} className="underline">Delete</button>}
+                  {messageActionNow - new Date(msg.createdAt).getTime() <= 60 * 1000 && <button type="button" onClick={() => handleEditMessage(msg)} className="underline">Edit</button>}
+                  {messageActionNow - new Date(msg.createdAt).getTime() <= 60 * 1000 && <button type="button" onClick={() => handleDeleteMessage(msg)} className="underline">Delete</button>}
                 </div>}
                 {!msg.deletedAt && Array.isArray(msg.attachments) && msg.attachments.length > 0 && <div className="mt-3 space-y-2">
                   {msg.attachments.map((file) => <a key={file.key} href={file.url} target="_blank" rel="noreferrer" className="block underline break-all text-sm">
