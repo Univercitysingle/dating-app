@@ -34,6 +34,8 @@ test("chat delivery and read receipts constrain updates to the authenticated rec
 
   assert.equal(delivered.status, 200);
   assert.equal(read.status, 200);
+  assert.equal(delivered.body.realtimeSyncQueued, false);
+  assert.equal(read.body.realtimeSyncQueued, false);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].filter.receiverUid, "bob");
   assert.equal(calls[0].filter.roomId, "alice-bob");
