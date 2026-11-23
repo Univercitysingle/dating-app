@@ -4423,10 +4423,22 @@ export class MongoDBConnection {
       if (isAccountRestricted(user)) return { status: 403, body: { error: "This account is unavailable." } };
 
       const entitlementNow = new Date();
-      const activeSubscription = await db.collection("subscriptions").findOne(
-        { userId: user._id, status: "active", endDate: { $gt: entitlementNow } },
-        { projection: { _id: 1, plan: 1, currency: 1, endDate: 1 } }
-      );
+      let activeSubscription = null;
+      try {
+        activeSubscription = await db.collection("subscriptions").findOne(
+          { userId: user._id, status: "active", endDate: { $gt: entitlementNow } },
+          { projection: { _id: 1, plan: 1, currency: 1, endDate: 1 } }
+        );
+      } catch (error) {
+        // Subscription lookup is optional profile enrichment. A temporary
+        // subscription collection/index issue must not prevent a user signing in.
+        console.warn("Profile subscription enrichment unavailable", {
+          phase: "profile-subscription-lookup",
+          name: error && typeof error.name === "string" ? error.name : "Error",
+          code: error && (typeof error.code === "string" || typeof error.code === "number") ? error.code : undefined,
+          message: error && typeof error.message === "string" ? error.message.slice(0, 180) : undefined
+        });
+      }
 
       if (user.birthday) {
         const birthday = new Date(user.birthday);
@@ -4455,7 +4467,13 @@ export class MongoDBConnection {
       }
 
       return { status: 200, body: user };
-    } catch {
+    } catch (error) {
+      console.error("Current user profile lookup failed", {
+        phase: "current-user-profile",
+        name: error && typeof error.name === "string" ? error.name : "Error",
+        code: error && (typeof error.code === "string" || typeof error.code === "number") ? error.code : undefined,
+        message: error && typeof error.message === "string" ? error.message.slice(0, 180) : undefined
+      });
       return { status: 503, body: { error: "Profile service unavailable" } };
     }
   }
