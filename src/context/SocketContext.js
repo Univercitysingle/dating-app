@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import { database } from '../firebase';
 import { ref, onChildAdded, off } from 'firebase/database';
+import { mergeChatMessageRevision } from '../utils/chat';
 
 const SocketContext = createContext(null);
 
@@ -125,10 +126,7 @@ export const SocketProvider = ({ children }) => {
       const existingIndex = roomMessages.findIndex(m => String(m._id) === String(newMessage._id));
       if (existingIndex !== -1) {
         const existing = roomMessages[existingIndex];
-        const statusRank = { sent: 1, delivered: 2, read: 3 };
-        const nextStatus = (statusRank[newMessage.status] || 0) > (statusRank[existing.status] || 0)
-          ? newMessage.status : existing.status;
-        const merged = { ...existing, ...newMessage, status: nextStatus };
+        const merged = mergeChatMessageRevision(existing, newMessage);
         if (Object.keys(merged).every(key => merged[key] === existing[key])) return prevMessages;
         const updated = [...roomMessages];
         updated[existingIndex] = merged;
