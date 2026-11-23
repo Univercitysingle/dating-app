@@ -153,13 +153,11 @@ const deleteOwnTicketMessage = async (req, res) => {
   try {
     const ticket = await SupportTicket.findOne({ _id: ticketId, userId: req.user._id });
     if (!ticket) return res.status(404).json({ message: 'Ticket not found.' });
-    const cutoff = new Date(Date.now() - 60 * 1000);
     const target = await TicketMessage.findOne({
       _id: messageId, ticketId, senderId: req.user._id,
       isFromAdmin: false, isInternalNote: false, deletedAt: null,
-      createdAt: { $gte: cutoff },
     }).select('+deletedMessage');
-    if (!target) return res.status(403).json({ message: 'Messages can only be deleted within one minute of sending.' });
+    if (!target) return res.status(404).json({ message: 'Message not found or already deleted.' });
     target.deletedMessage = target.message;
     target.message = 'This message was deleted.';
     target.deletedAt = new Date();
