@@ -13,7 +13,7 @@ test("MongoDB Durable Object exposes an unauthenticated readiness ping", async (
 
   const response = await connection.fetch(new Request("https://internal.invalid/internal/ping", { method: "POST" }));
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true });
+  assert.deepEqual(await response.json(), { status: "ok" });
   assert.equal(pinged, true);
 });
 
