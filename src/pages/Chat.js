@@ -71,7 +71,7 @@ function Chat() {
       if (event.key === 'Escape') {
         event.preventDefault();
         if (confirmAction) setConfirmAction(null);
-        else if (!isEditingMessage) setEditingMessage(null);
+        else setEditingMessage(null);
         return;
       }
       if (event.key !== 'Tab') return;
@@ -92,13 +92,13 @@ function Chat() {
       }
     };
 
-    dialog.addEventListener('keydown', handleDialogKeyDown);
+    document.addEventListener('keydown', handleDialogKeyDown);
     return () => {
-      dialog.removeEventListener('keydown', handleDialogKeyDown);
+      document.removeEventListener('keydown', handleDialogKeyDown);
       if (previousFocus?.isConnected) previousFocus.focus();
       dialogPreviousFocusRef.current = null;
     };
-  }, [confirmAction, editingMessage, isEditingMessage]);
+  }, [confirmAction, editingMessage]);
 
   useEffect(() => {
     if (!user?.uid || !chatId || !otherUser?.uid) return undefined;
