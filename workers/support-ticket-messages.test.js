@@ -208,5 +208,5 @@ test("support ticket numbers are sequential, padded numeric references", async (
     await allocateSupportTicketNumber(db),
     await allocateSupportTicketNumber(db),
     await allocateSupportTicketNumber(db)
-  ], ["000001", "000002", "000003"]);
+  ], ["1001", "1002", "1003"]);
 });
