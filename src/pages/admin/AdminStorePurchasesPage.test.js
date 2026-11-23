@@ -80,8 +80,10 @@ describe('AdminStorePurchasesPage', () => {
     expect(refundFilter).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(refundFilter);
-    expect(refundFilter).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => {
+      expect(refundFilter).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+    });
 
     await waitFor(() => expect(apiClient.get).toHaveBeenLastCalledWith(
       '/admin/users/purchases',
