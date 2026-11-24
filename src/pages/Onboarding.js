@@ -55,11 +55,13 @@ const Onboarding = () => {
   const [selectedCountry, setSelectedCountry] = useState('AE');
   const [countrySearch, setCountrySearch] = useState('');
   const countryCode = countryCallingCodes.find(item => item.iso2 === selectedCountry)?.code || '+971';
-  const normalizedCountrySearch = countrySearch.trim().toLocaleLowerCase();
-  const filteredCountries = countryCallingCodes.filter(item => (
-    item.iso2 === selectedCountry
-    || `${item.country} ${item.iso2} ${item.code}`.toLocaleLowerCase().includes(normalizedCountrySearch)
+  const normalizedCountrySearch = countrySearch.trim().toLowerCase();
+  const matchingCountries = countryCallingCodes.filter(item => (
+    `${item.country} ${item.iso2} ${item.code}`.toLowerCase().includes(normalizedCountrySearch)
   ));
+  const filteredCountries = normalizedCountrySearch
+    ? [...matchingCountries, ...countryCallingCodes.filter(item => item.iso2 === selectedCountry && !matchingCountries.some(match => match.iso2 === item.iso2))]
+    : countryCallingCodes;
   const [mobileNumber, setMobileNumber] = useState('');
   const [heightFeet, setHeightFeet] = useState('');
   const [heightInches, setHeightInches] = useState('');
@@ -453,7 +455,7 @@ const Onboarding = () => {
                       </select>
                       <p className="text-xs text-gray-400" aria-live="polite">
                         {normalizedCountrySearch
-                          ? `Showing ${filteredCountries.length} matching countries and territories`
+                          ? `Showing ${matchingCountries.length} matching countries and territories`
                           : `${countryCallingCodes.length} countries and territories available`}
                       </p>
                     </div>
