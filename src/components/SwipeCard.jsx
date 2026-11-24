@@ -88,6 +88,11 @@ const SwipeCard = ({ user, onVote, onSwipe, style, superLike }) => {
   const nopeOpacity = useTransform(x, [-100, 0], [1, 0]);
 
   useEffect(() => {
+    setCurrentImageIndex(0);
+    setIsExpanded(false);
+  }, [user?.uid]);
+
+  useEffect(() => {
     if (!isExpanded) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -140,6 +145,7 @@ const SwipeCard = ({ user, onVote, onSwipe, style, superLike }) => {
   };
 
   const changeImage = (direction) => {
+    if (imageSources.length < 2) return;
     setCurrentImageIndex((prevIndex) => {
       if (direction === 'next') {
         return (prevIndex + 1) % imageSources.length;
@@ -189,21 +195,27 @@ const SwipeCard = ({ user, onVote, onSwipe, style, superLike }) => {
                     className="profile-card-photo h-full w-full"
                 />
 
-                {/* Navigation Areas */}
-                <div className="absolute inset-0 flex">
+                {/* Keep photo navigation compact so it does not block opening the profile. */}
+                {imageSources.length > 1 && (
+                  <div className="pointer-events-none absolute inset-y-0 left-0 right-0 z-10 flex items-center justify-between px-2">
                     <button
-                    type="button"
-                    aria-label="Previous profile photo"
-                    className="h-full w-1/2 bg-transparent"
-                    onClick={(event) => { event.stopPropagation(); changeImage('prev'); }}
-                    />
+                      type="button"
+                      aria-label="Previous profile photo"
+                      className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-xl text-white shadow-md backdrop-blur-sm transition hover:bg-black/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                      onClick={(event) => { event.stopPropagation(); changeImage('prev'); }}
+                    >
+                      <span aria-hidden="true">‹</span>
+                    </button>
                     <button
-                    type="button"
-                    aria-label="Next profile photo"
-                    className="h-full w-1/2 bg-transparent"
-                    onClick={(event) => { event.stopPropagation(); changeImage('next'); }}
-                    />
-                </div>
+                      type="button"
+                      aria-label="Next profile photo"
+                      className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-xl text-white shadow-md backdrop-blur-sm transition hover:bg-black/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                      onClick={(event) => { event.stopPropagation(); changeImage('next'); }}
+                    >
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Image Indicators */}
                 <div className="absolute top-2 left-2 right-2 flex space-x-1 z-10">
