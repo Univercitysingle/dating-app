@@ -334,6 +334,21 @@ function withTimeout(promise, timeoutMs, operation) {
   ]).finally(() => clearTimeout(timer));
 }
 
+export function classifyMongoConnectionError(error) {
+  const name = String(error?.name || "").toLowerCase();
+  const message = String(error?.message || "").toLowerCase();
+  const code = String(error?.code || "").toLowerCase();
+  if (/authentication|auth failed|bad auth|scram/.test(message) || ["18", "8000"].includes(code)) return "authentication_failed";
+  if (/enotfound|eai_again|dns/.test(message) || ["enotfound", "eai_again"].includes(code)) return "dns_resolution_failed";
+  if (/certificate|tls|ssl|handshake/.test(message) || /tls|certificate/.test(name)) return "tls_handshake_failed";
+  if (/econnrefused|connection refused/.test(message) || code === "econnrefused") return "connection_refused";
+  if (/timeout|timed out/.test(message) || /timeout/.test(name)) return "connection_timeout";
+  if (/serverselection/.test(name)) return "server_selection_failed";
+  if (/network/.test(name)) return "network_error";
+  if (/configuration is missing/.test(message)) return "missing_configuration";
+  return "database_ping_failed";
+}
+
 export function getMongoPoolSize(value) {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed >= 1 && parsed <= 20 ? parsed : 10;
@@ -822,7 +837,7 @@ export class MongoDBConnection {
         code: error && (typeof error.code === "string" || typeof error.code === "number") ? error.code : undefined,
         message: error && typeof error.message === "string" ? error.message.slice(0, 200) : undefined
       });
-      return { ok: false };
+      return { ok: false, reason: classifyMongoConnectionError(error) };
     }
   }
 
