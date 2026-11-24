@@ -9,6 +9,7 @@ test("MongoDB connection errors are reduced to safe diagnostic categories", () =
   assert.equal(classifyMongoConnectionError({ name: "Error", code: "ENOTFOUND", message: "getaddrinfo ENOTFOUND cluster.example" }), "dns_resolution_failed");
   assert.equal(classifyMongoConnectionError({ name: "MongoNetworkError", message: "socket closed" }), "network_error");
   assert.equal(classifyMongoConnectionError({ name: "Error", message: "MongoDB configuration is missing" }), "missing_configuration");
+  assert.equal(classifyMongoConnectionError({ name: "Error", message: "Exceeded allowed duration in Durable Objects free tier." }), "free_tier_duration_limit_exceeded");
   assert.equal(classifyMongoConnectionError({ name: "Error", message: "Unexpected failure" }), "database_ping_failed");
 });
 
