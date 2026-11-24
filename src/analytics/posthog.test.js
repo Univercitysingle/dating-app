@@ -1,0 +1,75 @@
+import posthog from 'posthog-js/dist/module.no-external';
+import {
+  captureAnalyticsEvent,
+  capturePageView,
+  getAnalyticsConsent,
+  initializePostHog,
+  setAnalyticsConsent,
+} from './posthog';
+
+jest.mock('posthog-js/dist/module.no-external', () => ({
+  __esModule: true,
+  default: {
+    init: jest.fn(),
+    has_opted_out_capturing: jest.fn(() => true),
+    opt_in_capturing: jest.fn(),
+    opt_out_capturing: jest.fn(),
+    capture: jest.fn(),
+    reset: jest.fn(),
+    identify: jest.fn(),
+  },
+}));
+
+describe('PostHog consent and privacy controls', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    jest.clearAllMocks();
+  });
+
+  test('does not initialize or capture before explicit consent', () => {
+    expect(getAnalyticsConsent()).toBe('unset');
+    expect(initializePostHog()).toBe(false);
+    expect(captureAnalyticsEvent('signup_started')).toBe(false);
+    expect(posthog.init).not.toHaveBeenCalled();
+    expect(posthog.capture).not.toHaveBeenCalled();
+  });
+
+  test('initializes only after consent and disables automatic collection', () => {
+    expect(setAnalyticsConsent('granted')).toBe(true);
+    expect(getAnalyticsConsent()).toBe('granted');
+    expect(posthog.init).toHaveBeenCalledTimes(1);
+    const options = posthog.init.mock.calls[0][1];
+    expect(options.autocapture).toBe(false);
+    expect(options.capture_pageview).toBe(false);
+    expect(options.capture_pageleave).toBe(false);
+    expect(options.disable_session_recording).toBe(true);
+    expect(options.opt_out_capturing_by_default).toBe(true);
+    expect(posthog.opt_in_capturing).toHaveBeenCalledWith({ captureEventName: false });
+  });
+
+  test('allows only explicitly approved events and property values', () => {
+    setAnalyticsConsent('granted');
+    expect(captureAnalyticsEvent('like_sent', {
+      like_type: 'standard',
+      targetUserId: 'private-user-id',
+      email: 'person@example.com',
+    })).toBe(true);
+    expect(posthog.capture).toHaveBeenCalledWith('like_sent', { like_type: 'standard' });
+    expect(captureAnalyticsEvent('unknown_event', { email: 'person@example.com' })).toBe(false);
+  });
+
+  test('does not capture private route identifiers or query strings in page views', () => {
+    setAnalyticsConsent('granted');
+    expect(capturePageView('/chat/private-room-id?token=secret')).toBe(true);
+    expect(posthog.capture).toHaveBeenCalledWith('page_view', { route: '/chat/:id' });
+    expect(capturePageView('/admin/users/private-user-id')).toBe(false);
+  });
+
+  test('revokes capture and resets the analytics identity', () => {
+    setAnalyticsConsent('granted');
+    expect(setAnalyticsConsent('denied')).toBe(true);
+    expect(getAnalyticsConsent()).toBe('denied');
+    expect(posthog.opt_out_capturing).toHaveBeenCalled();
+    expect(posthog.reset).toHaveBeenCalled();
+  });
+});
