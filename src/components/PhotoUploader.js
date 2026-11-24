@@ -109,7 +109,7 @@ const PhotoUploader = ({ onUploadComplete, isDisabled }) => {
         type="file"
         accept="image/jpeg,image/png,image/gif,image/webp"
         onChange={handleFileChange}
-        className="hidden"
+        className="sr-only"
         disabled={isUploading || isDisabled}
       />
       {isUploading && <p className="mt-2 text-sm text-gray-500" role="status" aria-live="polite">Uploading and securing your photo…</p>}
