@@ -1,11 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import apiClient from '../../api/apiClient';
+import { getAnalyticsConsent, setAnalyticsConsent } from '../../analytics/posthog';
 
 const PrivacySettingsPage = () => {
     const [showProfile, setShowProfile] = useState(true);
-    const [shareData, setShareData] = useState(true);
+    const [analyticsConsent, setAnalyticsConsentState] = useState(getAnalyticsConsent);
     const [exporting, setExporting] = useState(false);
     const [exportMessage, setExportMessage] = useState('');
+
+    useEffect(() => {
+        setAnalyticsConsentState(getAnalyticsConsent());
+    }, []);
+
+    const handleAnalyticsChange = (event) => {
+        const nextConsent = event.target.checked ? 'granted' : 'denied';
+        if (setAnalyticsConsent(nextConsent)) setAnalyticsConsentState(nextConsent);
+    };
 
     const handleExport = async () => {
         if (exporting) return;
@@ -32,28 +42,42 @@ const PrivacySettingsPage = () => {
     return (
         <main className="legal-page"><div className="legal-page__content container mx-auto p-8">
             <h1 className="legal-page__title text-3xl font-bold mb-6">Privacy Settings</h1>
-            <p className="mb-8">Manage your privacy settings to control how your information is used and shared.</p>
+            <p className="mb-8">Manage your privacy choices and control how your information is used.</p>
 
             <div className="space-y-6">
-                <div className="flex items-center justify-between p-4 border rounded-lg">
+                <div className="flex items-center justify-between gap-4 p-4 border rounded-lg">
                     <div>
                         <h2 className="text-lg font-semibold">Show my profile in Discover</h2>
                         <p className="text-sm text-gray-600">Allow other users to see your profile in the discovery queue.</p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" checked={showProfile} onChange={() => setShowProfile(!showProfile)} className="sr-only peer" />
-                        <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                        <span className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></span>
                     </label>
                 </div>
 
-                <div className="flex items-center justify-between p-4 border rounded-lg">
+                <div className="flex items-center justify-between gap-4 p-4 border rounded-lg">
                     <div>
-                        <h2 className="text-lg font-semibold">Share usage data for analytics</h2>
-                        <p className="text-sm text-gray-600">Help us improve our service by allowing us to collect anonymous usage data.</p>
+                        <h2 className="text-lg font-semibold">Share optional product analytics</h2>
+                        <p className="text-sm text-gray-600">
+                            Allow Hart2Hart to collect a limited set of product events, such as feature usage and
+                            coarse interaction counts. Analytics are off until you explicitly enable them.
+                            Message contents, photos, contact details, profile text and sensitive dating preferences
+                            are excluded.
+                        </p>
+                        <p className="mt-2 text-xs text-gray-500" role="status">
+                            Consent status: {analyticsConsent === 'granted' ? 'Enabled' : analyticsConsent === 'denied' ? 'Disabled' : 'Not decided'}
+                        </p>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" checked={shareData} onChange={() => setShareData(!shareData)} className="sr-only peer" />
-                        <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    <label className="relative inline-flex shrink-0 items-center cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={analyticsConsent === 'granted'}
+                            onChange={handleAnalyticsChange}
+                            aria-label="Share optional product analytics"
+                            className="sr-only peer"
+                        />
+                        <span className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></span>
                     </label>
                 </div>
             </div>
