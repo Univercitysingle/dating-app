@@ -803,6 +803,19 @@ export class MongoDBConnection {
       await db.command({ ping: 1 });
       return { ok: true };
     } catch (error) {
+      // A Durable Object can outlive an idle or interrupted Atlas connection.
+      // Discard a client whose health check failed so the next request creates
+      // a fresh connection instead of reusing a potentially stale pool.
+      const failedClientPromise = this.clientPromise;
+      this.clientPromise = null;
+      if (failedClientPromise) {
+        try {
+          const failedClient = await failedClientPromise;
+          if (typeof failedClient?.close === "function") await failedClient.close();
+        } catch {
+          // Preserve the original readiness failure for diagnostics.
+        }
+      }
       console.error("MongoDB readiness probe failed", {
         phase: "mongodb-readiness",
         name: error && typeof error.name === "string" ? error.name : "Error",
