@@ -1245,6 +1245,51 @@ test("subscription history expires abandoned pending WebXPay checkouts after 30 
   assert.ok(expiryUpdate.$set.updatedAt instanceof Date);
 });
 
+test("onboarding main-photo selection preserves the rest of the existing gallery", async () => {
+  const photos = [
+    { url: "photos-user-1-main.webp", order: 0, size: 100 },
+    { url: "photos-user-1-second.webp", order: 1, size: 200 },
+    { url: "photos-user-1-third.webp", order: 2, size: 300 }
+  ];
+  let capturedUpdate;
+  const users = {
+    async findOne(query) {
+      assert.equal(query.uid, "user-1");
+      return {
+        uid: "user-1",
+        isOnboardingComplete: false,
+        photos,
+        accountStatus: "active"
+      };
+    },
+    async updateOne(query, update) {
+      assert.deepEqual(query, { uid: "user-1" });
+      capturedUpdate = update;
+      return { matchedCount: 1 };
+    }
+  };
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => ({});
+  connection.getDatabase = () => ({ collection(name) {
+    assert.equal(name, "users");
+    return users;
+  } });
+  connection.getCurrentUserProfile = async () => ({ status: 200, body: {} });
+
+  const result = await connection.updateCurrentUserProfile("user-1", {
+    photos: [{ url: "photos-user-1-third.webp", order: 0 }],
+    isOnboardingComplete: true
+  });
+
+  assert.equal(result.status, 200);
+  assert.deepEqual(capturedUpdate.$set.photos, [
+    { url: "photos-user-1-third.webp", order: 0, size: 300 },
+    { url: "photos-user-1-main.webp", order: 1, size: 100 },
+    { url: "photos-user-1-second.webp", order: 2, size: 200 }
+  ]);
+  assert.equal(capturedUpdate.$set.isOnboardingComplete, true);
+});
+
 test("profile updates cannot bypass photo upload controls or self-assign verification badges", async () => {
   let capturedUpdate;
   const storedUser = {
