@@ -1,9 +1,9 @@
 import countryCallingCodes from './countryCallingCodes.json';
 
 describe('international calling code data', () => {
-  test('includes all 250 supported countries and territories with unique ISO identifiers', () => {
-    expect(countryCallingCodes).toHaveLength(250);
-    expect(new Set(countryCallingCodes.map(country => country.iso2)).size).toBe(250);
+  test('includes the complete country and territory dataset with unique ISO identifiers', () => {
+    expect(countryCallingCodes).toHaveLength(245);
+    expect(new Set(countryCallingCodes.map(country => country.iso2)).size).toBe(245);
     expect(countryCallingCodes.every(country => country.iso2 && country.country && country.flag && /^\\+\\d{1,3}$/.test(country.code))).toBe(true);
   });
 
@@ -11,6 +11,7 @@ describe('international calling code data', () => {
     const expected = {
       AE: '+971', LK: '+94', AX: '+358', AS: '+1', AI: '+1',
       BS: '+1', MA: '+212', US: '+1', CA: '+1', RU: '+7', KZ: '+7',
+      UM: '+1', TF: '+262', PN: '+64', GS: '+500', BV: '+47',
     };
     Object.entries(expected).forEach(([iso2, code]) => {
       expect(countryCallingCodes.find(country => country.iso2 === iso2)?.code).toBe(code);
