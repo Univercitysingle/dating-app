@@ -46,8 +46,8 @@ const Onboarding = () => {
   const [photoPreviewFallback, setPhotoPreviewFallback] = useState(false);
   const [location, setLocation] = useState(null);
   const [error, setError] = useState(null);
-  const [selectedCountry, setSelectedCountry] = useState('United Arab Emirates');
-  const countryCode = countryCallingCodes.find(item => item.country === selectedCountry)?.code || '+971';
+  const [selectedCountry, setSelectedCountry] = useState('AE');
+  const countryCode = countryCallingCodes.find(item => item.iso2 === selectedCountry)?.code || '+971';
   const [mobileNumber, setMobileNumber] = useState('');
   const [heightFeet, setHeightFeet] = useState('');
   const [heightInches, setHeightInches] = useState('');
@@ -308,7 +308,7 @@ const Onboarding = () => {
                       <label htmlFor="countryCode" className="sr-only">Country calling code</label>
                       <select id="countryCode" autoComplete="tel-country-code" value={selectedCountry} onChange={e => setSelectedCountry(e.target.value)} className="block min-w-0 w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900 shadow-sm outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100">
                         {countryCallingCodes.map((item, index) => (
-                          <option key={`${item.country}-${index}`} value={item.country}>{item.flag} {item.country} ({item.code})</option>
+                          <option key={`${item.country}-${index}`} value={item.iso2}>{item.flag} {item.country} ({item.code})</option>
                         ))}
                       </select>
                     </div>
