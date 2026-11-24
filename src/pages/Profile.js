@@ -691,7 +691,7 @@ function Profile() {
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500 dark:text-neutral-400">{isOwnProfile ? 'Your account' : 'Member profile'}</p>
-            <h1 className="mt-1 font-serif text-3xl font-medium tracking-tight text-neutral-900 dark:text-white sm:text-4xl">{isOwnProfile ? 'Your profile' : 'Profile'}</h1>
+            <h1 className="mt-1 font-serif text-3xl font-medium tracking-tight text-neutral-900 dark:text-white sm:text-4xl">{isOwnProfile ? 'My profile' : 'Profile'}</h1>
           </div>
           {isOwnProfile && <span className="hidden text-sm text-neutral-500 dark:text-neutral-400 sm:block">Make it feel like you.</span>}
         </div>
@@ -722,7 +722,7 @@ function Profile() {
         )}
         {isOwnProfile && (
           <div className="mb-6 flex gap-7 border-b border-neutral-200 dark:border-neutral-800" role="tablist" aria-label="Profile sections">
-            <button type="button" role="tab" aria-selected={activeTab === 'profile'} onClick={() => setActiveTab('profile')} className={`relative -mb-px border-b-2 px-1 pb-3 pt-1 text-sm font-semibold transition-colors ${activeTab === 'profile' ? 'border-rose-800 text-neutral-950 dark:border-rose-300 dark:text-white' : 'border-transparent text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'}`}>Profile</button>
+            <button type="button" role="tab" aria-selected={activeTab === 'profile'} onClick={() => setActiveTab('profile')} className={`relative -mb-px border-b-2 px-1 pb-3 pt-1 text-sm font-semibold transition-colors ${activeTab === 'profile' ? 'border-rose-800 text-neutral-950 dark:border-rose-300 dark:text-white' : 'border-transparent text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'}`}>My profile</button>
             <button type="button" role="tab" aria-selected={activeTab === 'settings'} onClick={() => setActiveTab('settings')} className={`relative -mb-px border-b-2 px-1 pb-3 pt-1 text-sm font-semibold transition-colors ${activeTab === 'settings' ? 'border-rose-800 text-neutral-950 dark:border-rose-300 dark:text-white' : 'border-transparent text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'}`}>Settings</button>
           </div>
         )}
