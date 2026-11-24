@@ -38,6 +38,23 @@ describe('StorePage membership catalogue safety', () => {
     expect(screen.getByText(/See Who Likes You is enabled/i)).toBeInTheDocument();
   });
 
+  test('renders active passes when entitlements are returned in a wrapped payload', async () => {
+    apiClient.get.mockImplementation((path) => {
+      if (path === '/users/me/subscriptions') return Promise.resolve([]);
+      if (path === '/users/me/entitlements') return Promise.resolve({ entitlements: {
+        tier: 'gold',
+        optionalPasses: [{ id: 'travel-pass-7d', name: 'Travel Pass', accessUntil: '2026-12-01T00:00:00.000Z' }],
+        features: {}, limits: {}
+      } });
+      return Promise.reject(new Error('Unexpected request'));
+    });
+
+    render(<MemoryRouter initialEntries={['/store']}><StorePage /></MemoryRouter>);
+
+    expect(await screen.findByText(/Your active passes/i)).toBeInTheDocument();
+    expect(screen.getByText(/Travel Pass: access until/i)).toBeInTheDocument();
+  });
+
   test('accepts the wrapped subscription response without losing active membership status', async () => {
     apiClient.get.mockImplementation((path) => {
       if (path === '/users/me/subscriptions') return Promise.resolve({ subscriptions: [
