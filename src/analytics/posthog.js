@@ -1,12 +1,19 @@
-let posthogClient = null;
+let posthogClientPromise = null;
+let initialized = false;
+let currentIdentity = null;
 
-function getPostHogClient() {
-  if (!posthogClient) {
-    // Load only after consent. Webpack bundles this import, while Jest can test
-    // unrelated application modules without parsing the SDK's ESM distribution.
-    posthogClient = require('posthog-js/dist/module.no-external').default;
+function loadPostHogClient() {
+  if (!posthogClientPromise) {
+    // Split the SDK into its own same-origin chunk. It is downloaded only after
+    // consent, and the no-external build never injects vendor-hosted scripts.
+    posthogClientPromise = import(/* webpackChunkName: "posthog" */ 'posthog-js/dist/module.no-external')
+      .then((module) => module.default)
+      .catch((error) => {
+        posthogClientPromise = null;
+        throw error;
+      });
   }
-  return posthogClient;
+  return posthogClientPromise;
 }
 
 export const ANALYTICS_CONSENT_EVENT = 'hart2hart:analytics-consent-changed';
@@ -46,9 +53,6 @@ const GEO_PROPERTIES = [
   '$geoip_longitude',
   '$geoip_time_zone',
 ];
-let initialized = false;
-let currentIdentity = null;
-
 function getConfiguration() {
   const token = String(process.env.REACT_APP_POSTHOG_KEY || '').trim();
   const hostValue = String(process.env.REACT_APP_POSTHOG_HOST || 'https://us.i.posthog.com').trim();
@@ -142,13 +146,14 @@ function sanitizeBeforeSend(event) {
 }
 
 export function initializePostHog() {
-  if (getAnalyticsConsent() !== 'granted') return false;
+  if (getAnalyticsConsent() !== 'granted') return Promise.resolve(false);
   const config = getConfiguration();
-  if (!config) return false;
+  if (!config) return Promise.resolve(false);
 
-  try {
+  return loadPostHogClient().then((client) => {
+    if (getAnalyticsConsent() !== 'granted') return false;
     if (!initialized) {
-      getPostHogClient().init(config.token, {
+      client.init(config.token, {
         api_host: config.host,
         defaults: '2026-08-30',
         autocapture: false,
@@ -174,15 +179,12 @@ export function initializePostHog() {
       });
       initialized = true;
     }
-    const client = getPostHogClient();
     if (typeof client.has_opted_out_capturing !== 'function' ||
         client.has_opted_out_capturing()) {
       client.opt_in_capturing({ captureEventName: false });
     }
     return true;
-  } catch {
-    return false;
-  }
+  }).catch(() => false);
 }
 
 export function setAnalyticsConsent(status) {
@@ -199,15 +201,12 @@ export function setAnalyticsConsent(status) {
 
   if (status === 'granted') {
     initializePostHog();
-  } else if (initialized) {
-    try {
-      const client = getPostHogClient();
+  } else if (initialized && posthogClientPromise) {
+    posthogClientPromise.then((client) => {
       client.opt_out_capturing();
       client.reset();
       client.opt_out_capturing();
-    } catch {
-      // Consent is persisted locally even if the SDK cannot be reached.
-    }
+    }).catch(() => {});
     currentIdentity = null;
   }
 
@@ -218,22 +217,30 @@ export function setAnalyticsConsent(status) {
 }
 
 export function captureAnalyticsEvent(eventName, properties = {}) {
-  if (getAnalyticsConsent() !== 'granted' || !initializePostHog()) return false;
+  if (getAnalyticsConsent() !== 'granted') return false;
   const safeProperties = sanitizeEventProperties(eventName, properties);
   if (safeProperties === null) return false;
-  try {
-    getPostHogClient().capture(eventName, safeProperties);
-    return true;
-  } catch {
-    return false;
-  }
+  return initializePostHog().then((ready) => {
+    if (!ready || getAnalyticsConsent() !== 'granted') return false;
+    try {
+      loadPostHogClient().then((client) => client.capture(eventName, safeProperties)).catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }
 
 export function capturePageView(pathname) {
   const route = safeRoute(pathname);
   if (!route) return false;
   const tracked = captureAnalyticsEvent('page_view', { route });
-  if (route === '/profile/:id') captureAnalyticsEvent('profile_viewed');
+  if (route === '/profile/:id') {
+    return Promise.resolve(tracked).then((result) => {
+      captureAnalyticsEvent('profile_viewed');
+      return result;
+    });
+  }
   return tracked;
 }
 
@@ -251,11 +258,13 @@ export async function hashAnalyticsUserId(userId) {
 }
 
 export async function identifyAnalyticsUser(userId) {
-  if (getAnalyticsConsent() !== 'granted' || !initializePostHog()) return false;
+  if (getAnalyticsConsent() !== 'granted' || !(await initializePostHog())) return false;
   const hashedId = await hashAnalyticsUserId(userId);
-  if (!hashedId || hashedId === currentIdentity) return Boolean(hashedId);
+  if (!hashedId || hashedId === currentIdentity || getAnalyticsConsent() !== 'granted') return Boolean(hashedId);
   try {
-    getPostHogClient().identify('h2h_' + hashedId);
+    const client = await loadPostHogClient();
+    if (getAnalyticsConsent() !== 'granted') return false;
+    client.identify('h2h_' + hashedId);
     currentIdentity = hashedId;
     return true;
   } catch {
@@ -264,11 +273,7 @@ export async function identifyAnalyticsUser(userId) {
 }
 
 export function resetAnalyticsIdentity() {
-  if (!initialized) return;
-  try {
-    getPostHogClient().reset();
-  } catch {
-    // Logout must never depend on analytics being available.
-  }
   currentIdentity = null;
+  if (!initialized || !posthogClientPromise) return;
+  posthogClientPromise.then((client) => client.reset()).catch(() => {});
 }
