@@ -2432,8 +2432,7 @@ test("call signaling rejects non-participants before writing candidates", async 
     callId, candidate: { candidate: "candidate:1", sdpMid: "0", sdpMLineIndex: 0 }
   });
   assert.equal(result.status, 403);
-  assert.ok(attemptedUpdate, "completed profiles should still use the regular append guard");
-  assert.equal(Object.hasOwn(attemptedUpdate, "isOnboardingComplete"), false);
+  assert.equal(writeAttempted, false);
 });
 
 
