@@ -80,7 +80,7 @@ const updateCurrentUserProfile = async (req, res) => {
     ];
   } else {
     allowedFields = [
-      "name", "birthday", "gender", "sexualOrientation", "bio",
+      "name", "birthday", "gender", "preference", "sexualOrientation", "bio",
       "interests", "profilePrompts", "personalityType",
       "socialMediaLinks",
       "education", "relationshipGoals", "location", "lifestyle", "badges", "mobileNumber",
