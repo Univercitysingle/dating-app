@@ -108,21 +108,21 @@ const Onboarding = () => {
     } catch { /* Continue if session storage is unavailable or full. */ }
   }, [draftReady, draftKey, step, name, birthday, gender, preference, personalityType, photo, location, selectedCountry, mobileNumber, heightFeet, heightInches, education, relationshipGoals, lookingFor, sexualOrientation]);
 
-  const focusInvalidField = (message) => {
-    const mappings = [
-      ['name, birthday and gender', 'name'],
-      ['at least 18', 'birthday'],
-      ['profile photo', 'photo-upload'],
-      ['personality type and add your education', 'personalityType'],
-      ['relationship goals and what you are looking for', 'relationshipGoals'],
-      ['sexual orientation', 'sexualOrientation'],
-      ['mobile number', 'mobileNumber'],
-      ['height', 'heightFeet'],
-    ];
-    const target = mappings.find(([phrase]) => message.toLowerCase().includes(phrase))?.[1];
-    if (target === 'name' && !name.trim() && gender && birthday) return window.requestAnimationFrame(() => document.getElementById('name')?.focus());
-    if (target === 'name' && !name.trim() && !gender) return window.requestAnimationFrame(() => document.getElementById('name')?.focus());
-    if (target === 'name' && name.trim() && birthday && !gender) return window.requestAnimationFrame(() => document.getElementById('gender-Male')?.focus());
+  const focusInvalidField = () => {
+    let target = null;
+    if (step === 0) {
+      target = !name.trim() ? 'name' : !birthday ? 'birthday' : 'gender-Male';
+    } else if (step === 1) {
+      target = 'photo-upload';
+    } else if (step === 2) {
+      target = !personalityType ? 'personalityType' : 'education';
+    } else if (step === 3) {
+      target = !relationshipGoals ? 'relationshipGoals' : !lookingFor ? 'lookingFor-Relationship' : 'sexualOrientation';
+    } else if (step === 4) {
+      const digits = mobileNumber.replace(/\\D/g, '');
+      const invalidPhone = digits.length < 6 || digits.length > 14 || countryCode.replace(/\\D/g, '').length + digits.length > 15 || /^(\\d)\\1{5,}$/.test(digits);
+      target = invalidPhone ? 'mobileNumber' : 'heightFeet';
+    }
     if (target) window.requestAnimationFrame(() => document.getElementById(target)?.focus());
   };
 
@@ -152,7 +152,7 @@ const Onboarding = () => {
     const validationError = validateStep();
     if (validationError) {
       setError(validationError);
-      focusInvalidField(validationError);
+      focusInvalidField();
       return;
     }
     setError(null);
@@ -347,13 +347,13 @@ const Onboarding = () => {
                 <fieldset>
                   <legend className={labelClass}>What kind of relationship are you hoping for?</legend>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                    {['Long-term relationship', 'Long-term, open to short', 'Short-term, open to long', 'Short-term fun', 'New friends', 'Figuring it out'].map(value => <ChoiceCard key={value} selected={relationshipGoals === value} onClick={() => setRelationshipGoals(value)}>{value}</ChoiceCard>)}
+                    {['Long-term relationship', 'Long-term, open to short', 'Short-term, open to long', 'Short-term fun', 'New friends', 'Figuring it out'].map(value => <ChoiceCard key={value} id={value === 'Long-term relationship' ? 'relationshipGoals' : undefined} selected={relationshipGoals === value} onClick={() => setRelationshipGoals(value)}>{value}</ChoiceCard>)}
                   </div>
                 </fieldset>
                 <fieldset>
                   <legend className={labelClass}>What are you looking for?</legend>
                   <div className="mt-2 grid grid-cols-2 gap-2">
-                    {['Relationship', 'Casual (FWB)', 'Friendship', "Don't know yet"].map(value => <ChoiceCard key={value} selected={lookingFor === value} onClick={() => setLookingFor(value)}>{value}</ChoiceCard>)}
+                    {['Relationship', 'Casual (FWB)', 'Friendship', "Don't know yet"].map(value => <ChoiceCard key={value} id={value === 'Relationship' ? 'lookingFor-Relationship' : undefined} selected={lookingFor === value} onClick={() => setLookingFor(value)}>{value}</ChoiceCard>)}
                   </div>
                 </fieldset>
                 {lookingFor === 'Casual (FWB)' && (
