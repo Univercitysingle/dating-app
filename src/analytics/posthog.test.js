@@ -71,7 +71,7 @@ describe('PostHog consent and privacy controls', () => {
       like_type: 'standard',
       targetUserId: 'private-user-id',
       email: 'person@example.com',
-    }))).toBe(true);
+    })).toBe(true);
     expect(posthog.capture).toHaveBeenCalledWith('like_sent', { like_type: 'standard' });
     expect(captureAnalyticsEvent('unknown_event', { email: 'person@example.com' })).toBe(false);
   });
