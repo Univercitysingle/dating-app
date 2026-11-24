@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../api/apiClient';
+import { captureAnalyticsEvent } from '../analytics/posthog';
 import { getUserFriendlyError } from '../utils/apiErrors';
 
 const normalizeEntitlements = (payload) => payload?.entitlements || payload?.data?.entitlements || payload?.data || payload || null;
@@ -105,6 +106,7 @@ const StorePage = () => {
       try {
         const result = await apiClient.get(`/purchase/status/${encodeURIComponent(purchaseId)}`);
         if (result?.status === 'completed') {
+          captureAnalyticsEvent('payment_succeeded');
           try {
             const entitlements = await apiClient.get('/users/me/entitlements');
             setCurrentEntitlements(normalizeEntitlements(entitlements));
@@ -116,6 +118,7 @@ const StorePage = () => {
           return true;
         }
         if (['rejected', 'failed', 'cancelled', 'expired'].includes(result?.status)) {
+          captureAnalyticsEvent('payment_failed');
           setNotification({ show: true, message: 'Your payment was declined or cancelled. No purchase was completed. You can try again.', type: 'error' });
           clearReturnParameter();
           return true;
@@ -130,6 +133,7 @@ const StorePage = () => {
         try {
           const result = await apiClient.get(`/subscription/status/${encodeURIComponent(purchaseId)}`);
           if (result?.status === 'active') {
+            captureAnalyticsEvent('subscription_activated');
             setCurrentSubscription(result);
             try {
               const entitlements = await apiClient.get('/users/me/entitlements');
@@ -215,6 +219,7 @@ const StorePage = () => {
       if (gatewayUrl.protocol !== 'https:' || !['stagingxpay.info', 'govpay.webxpay.com'].includes(gatewayUrl.hostname)) {
         throw new Error('Unapproved payment gateway URL.');
       }
+      captureAnalyticsEvent('checkout_started', { checkout_type: kind });
       const form = document.createElement('form');
       form.method = (gatewayForm.method || 'POST').toUpperCase();
       form.action = gatewayUrl.href;
