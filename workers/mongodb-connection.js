@@ -338,6 +338,7 @@ export function classifyMongoConnectionError(error) {
   const name = String(error?.name || "").toLowerCase();
   const message = String(error?.message || "").toLowerCase();
   const code = String(error?.code || "").toLowerCase();
+  if (/exceeded allowed duration in durable objects free tier/.test(message)) return "free_tier_duration_limit_exceeded";
   if (/authentication|auth failed|bad auth|scram/.test(message) || ["18", "8000"].includes(code)) return "authentication_failed";
   if (/enotfound|eai_again|dns/.test(message) || ["enotfound", "eai_again"].includes(code)) return "dns_resolution_failed";
   if (/certificate|tls|ssl|handshake/.test(message) || /tls|certificate/.test(name)) return "tls_handshake_failed";
