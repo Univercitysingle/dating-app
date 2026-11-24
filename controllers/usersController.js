@@ -295,11 +295,18 @@ const uploadPhoto = async (req, res) => {
       return res.status(404).json({ error: "User not found" });
     }
 
-    if (user.photos.length >= MAX_PHOTOS) {
+    const isIncompleteOnboarding = user.isOnboardingComplete === false;
+    const replacesMainPhoto = isIncompleteOnboarding && user.photos.length > 0;
+    const previousMainPhoto = replacesMainPhoto ? user.photos[0] : null;
+    const previousMainPhotoSize = Number(previousMainPhoto?.size) || 0;
+    const currentPhotoSize = Number(user.totalPhotoSize) || 0;
+
+    if (!replacesMainPhoto && user.photos.length >= MAX_PHOTOS) {
       return res.status(400).json({ message: `You have reached the maximum of ${MAX_PHOTOS} photos.` });
     }
 
-    if (user.totalPhotoSize + req.file.size > MAX_TOTAL_PHOTO_SIZE) {
+    const resultingPhotoSize = currentPhotoSize - previousMainPhotoSize + req.file.size;
+    if (resultingPhotoSize > MAX_TOTAL_PHOTO_SIZE) {
       return res.status(400).json({ message: "Uploading this photo would exceed your total storage limit." });
     }
 
@@ -314,28 +321,69 @@ const uploadPhoto = async (req, res) => {
       .webp({ quality: 80 }) // Convert to WebP with 80% quality
       .toBuffer();
 
-    // Use .webp extension for the file key
     const key = `photos-${userUidForLog}-${Date.now()}.webp`;
     log.info(`UsersController: Uploading photo to B2 with key: ${key}`);
 
-    // Upload the WebP image
     await uploadFile(key, webpImageBuffer, 'image/webp');
     log.info({ key }, "UsersController: Photo uploaded to B2 successfully.");
 
     const newPhoto = {
       url: key,
-      order: user.photos.length,
-      size: webpImageBuffer.length, // Use the size of the converted image
+      order: replacesMainPhoto ? 0 : user.photos.length,
+      size: webpImageBuffer.length,
     };
 
-    await User.findOneAndUpdate(
-      { uid: req.user.uid },
-      {
-        $push: { photos: newPhoto },
-        $inc: { totalPhotoSize: webpImageBuffer.length },
-      },
-      { new: true }
-    );
+    let updatedUser;
+    if (replacesMainPhoto) {
+      // Incomplete onboarding replaces the main photo in place, preserving the
+      // remaining gallery and the six-photo limit.
+      updatedUser = await User.findOneAndUpdate(
+        {
+          uid: req.user.uid,
+          isOnboardingComplete: false,
+          'photos.0.url': previousMainPhoto.url,
+        },
+        {
+          $set: { 'photos.0': newPhoto },
+          $inc: { totalPhotoSize: webpImageBuffer.length - previousMainPhotoSize },
+        },
+        { new: true }
+      );
+
+      if (!updatedUser) {
+        await deleteFile(key).catch(cleanupError => {
+          log.error({ err: cleanupError, key }, "Failed to clean up an unlinked onboarding photo.");
+        });
+        return res.status(409).json({ message: "Your photos changed during upload. Please try again." });
+      }
+
+      const previousKey = String(previousMainPhoto.url || '').split('/').pop();
+      if (previousKey && previousKey !== key) {
+        await deleteFile(previousKey).catch(cleanupError => {
+          log.error({ err: cleanupError, key: previousKey }, "Failed to remove the replaced onboarding photo.");
+        });
+      }
+    } else {
+      updatedUser = await User.findOneAndUpdate(
+        { uid: req.user.uid },
+        {
+          $push: { photos: newPhoto },
+          $inc: { totalPhotoSize: webpImageBuffer.length },
+        },
+        { new: true }
+      );
+    }
+
+    if (!updatedUser) {
+      await deleteFile(key).catch(cleanupError => {
+        log.error({ err: cleanupError, key }, "Failed to clean up an unlinked photo upload.");
+      });
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    await deleteFromCache(`user-profile-${req.user.uid}`).catch(cacheError => {
+      log.warn({ err: cacheError, uid: req.user.uid }, "Failed to invalidate cached profile after photo upload.");
+    });
 
     const cdnUrl = `https://${CDN_HOSTNAME}/${key}`;
     res.json({ success: true, fileUrl: key, cdnUrl });
