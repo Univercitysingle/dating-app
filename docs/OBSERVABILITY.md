@@ -26,15 +26,11 @@ Required deployment build variables:
 - `REACT_APP_POSTHOG_KEY`: PostHog project API key (public project key, never a personal API key).
 - `REACT_APP_POSTHOG_HOST`: the ingestion host shown in the PostHog project settings, for example `https://us.i.posthog.com` or the matching regional host.
 
-Install the browser SDK in the repository root with:
+The browser SDK is pinned to `posthog-js` 1.454.2 in the root `package.json` and root `package-lock.json`. It is imported from `posthog-js/dist/module.no-external`, which prevents runtime loading of remote extension scripts. Do not install browser analytics dependencies in `workers/package.json`.
 
-```bash
-npm install posthog-js
-```
+The Cloudflare Pages workflow supplies the public project key and US ingestion host as `REACT_APP_POSTHOG_KEY` and `REACT_APP_POSTHOG_HOST`. The public key is intentionally browser-visible. It is not a personal API key or secret.
 
-Commit the resulting root `package.json` and `package-lock.json` together. Do not install browser analytics dependencies in `workers/package.json`.
-
-Initialize PostHog once at the React application entry point only when both variables are present. Disable automatic capture initially; explicitly capture approved product events after consent and privacy review. Use route-change pageviews rather than relying on automatic click/input capture.
+The React app initializes PostHog only after explicit acceptance through the consent banner or Privacy Settings. A versioned local consent choice is stored in localStorage. Rejecting or revoking consent disables capture and resets the PostHog identity. The application uses explicit route-change pageviews and an event allowlist. Autocapture, automatic pageviews/pageleaves, session recording, surveys, performance capture, exception capture, and external extension loading are disabled.
 
 Recommended initial event taxonomy:
 
@@ -47,19 +43,19 @@ Recommended initial event taxonomy:
 - `checkout_started`, `payment_succeeded`, `payment_failed`
 - `subscription_activated`, `subscription_cancelled`
 
-Use a stable internal pseudonymous user identifier for authenticated analytics. Do not send email addresses, phone numbers, names, profile text, photos, message contents, authentication/session tokens, precise location, payment details, or sensitive dating preferences. Do not enable session replay, autocapture, heatmaps, or person-property enrichment until consent, masking, retention, and privacy settings have been reviewed.
+Authenticated identifiers are SHA-256 hashed in the browser before calling `identify`, with no person properties attached. Dynamic profile, chat and support-ticket identifiers are normalized out of route pageviews; admin routes are excluded. A strict event/property allowlist rejects arbitrary event names and properties. A `before_send` hook removes URL, referrer and GeoIP properties when present. Do not send email addresses, phone numbers, names, profile text, photos, message contents, authentication/session tokens, precise location, payment details, or sensitive dating preferences. Keep GeoIP disabled in the PostHog project settings as a second layer. Do not enable session replay, autocapture, heatmaps, surveys or person-property enrichment.
 
 ## Content Security Policy
 
-Before enabling the PostHog browser SDK, update the deployed Content Security Policy for the exact PostHog region/host. PostHog's SDK may load assets from PostHog subdomains and send ingestion requests to its configured host. Keep the allowlist as narrow as the selected PostHog deployment permits. Verify the policy in staging before production.
+The Pages `_headers` policy allows only `https://us.i.posthog.com` and `https://us-assets.i.posthog.com` in `connect-src`. No PostHog host is added to `script-src`: the app bundles the `module.no-external` SDK and does not enable external extensions. The asset host is required by recent SDK versions for JSON project configuration. If the project region changes, update the API and matching regional assets host together. Verify the policy in staging before production.
 
 ## Validation checklist
 
 1. Confirm Worker logs and traces appear in Cloudflare staging.
 2. Confirm the production Worker has logs and traces enabled after deployment.
 3. Add PostHog project key and regional host as Cloudflare Pages build environment variables.
-4. Install `posthog-js` in the root package and commit the regenerated lockfile.
-5. Implement explicit consent-aware initialization and a small allowlisted event helper.
-6. Verify no prohibited personal or sensitive data is present in captured events.
-7. Verify the Content Security Policy permits only the required PostHog endpoints.
-8. Run frontend tests and a staging build, then verify events in PostHog before enabling production capture.
+4. Verify the Pages build includes the public project key and US host.
+5. Test accept, reject and revoke flows, including returning to Privacy Settings.
+6. Verify no prohibited personal or sensitive data is present in captured events and no raw identifiers appear in route properties.
+7. Verify the Content Security Policy permits only the required PostHog API and asset endpoints.
+8. Run frontend tests and a staging build, then verify events in PostHog. Analytics remain disabled for users who have not consented.
