@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 
 const Icon = ({ path }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -16,17 +16,20 @@ const items = [
   { to: '/store', label: 'Store', icon: 'M3 9h18l-1.5 11h-15L3 9Zm3 0V6a6 6 0 0 1 12 0v3' },
 ];
 
-const BottomNavBar = () => (
+const BottomNavBar = () => {
+  const { pathname } = useLocation();
+  return (
   <nav className="app-bottom-nav member-mobile-nav fixed bottom-0 left-0 right-0 z-50" aria-label="Primary navigation">
     <div className="member-mobile-nav-inner">
       {items.map((item) => (
-        <NavLink key={item.to} to={item.to} className={({ isActive }) => `nav-item member-mobile-nav-item${isActive ? ' is-active' : ''}`}>
+        <NavLink key={item.to} to={item.to} className={({ isActive }) => `nav-item member-mobile-nav-item${isActive || (item.to === '/conversations' && pathname.startsWith('/chat/')) ? ' is-active' : ''}`}>
           <Icon path={item.icon} />
           <span>{item.label}</span>
         </NavLink>
       ))}
     </div>
   </nav>
-);
+  );
+};
 
 export default BottomNavBar;
