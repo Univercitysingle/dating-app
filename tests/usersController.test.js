@@ -77,6 +77,40 @@ describe('Users Controller', () => {
     });
   });
 
+    it('persists height from the onboarding badges payload', async () => {
+      const req = httpMocks.createRequest({
+        method: 'PUT',
+        url: '/api/users/me',
+        body: { badges: { height: 173 } },
+        user,
+        log: mockLog,
+      });
+      const res = httpMocks.createResponse();
+
+      await updateCurrentUserProfile(req, res);
+
+      expect(res.statusCode).toBe(200);
+      const storedUser = await User.findOne({ uid: user.uid });
+      expect(storedUser.badges.height).toBe(173);
+    });
+
+    it('persists a sexual orientation value supported by the user schema', async () => {
+      const req = httpMocks.createRequest({
+        method: 'PUT',
+        url: '/api/users/me',
+        body: { sexualOrientation: 'Straight / Heterosexual' },
+        user,
+        log: mockLog,
+      });
+      const res = httpMocks.createResponse();
+
+      await updateCurrentUserProfile(req, res);
+
+      expect(res.statusCode).toBe(200);
+      const storedUser = await User.findOne({ uid: user.uid });
+      expect(storedUser.sexualOrientation).toBe('Straight / Heterosexual');
+    });
+
   describe('updatePhotoOrder', () => {
     it('should return the full photo URL after updating photo order', async () => {
         const req = httpMocks.createRequest({
