@@ -91,6 +91,7 @@ describe('Users Controller', () => {
 
       await uploadPhoto(req, res);
 
+      expect(mockLog.error).not.toHaveBeenCalled();
       expect(res.statusCode).toBe(200);
       const storedUser = await User.findOne({ uid: user.uid });
       expect(storedUser.photos).toHaveLength(6);
