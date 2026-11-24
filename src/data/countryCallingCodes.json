@@ -174,12 +174,6 @@
     "iso2": "BV"
   },
   {
-    "country": "Bouvet Island",
-    "flag": "🇧🇻",
-    "code": "+47",
-    "iso2": "BV"
-  },
-  {
     "country": "Brazil",
     "flag": "🇧🇷",
     "code": "+55",
@@ -463,12 +457,6 @@
   },
   {
     "country": "French Southern and Antarctic Lands",
-    "flag": "🇹🇫",
-    "code": "+262",
-    "iso2": "TF"
-  },
-  {
-    "country": "French Southern Territories",
     "flag": "🇹🇫",
     "code": "+262",
     "iso2": "TF"
@@ -1044,12 +1032,6 @@
     "iso2": "PN"
   },
   {
-    "country": "Pitcairn Islands",
-    "flag": "🇵🇳",
-    "code": "+64",
-    "iso2": "PN"
-  },
-  {
     "country": "Poland",
     "flag": "🇵🇱",
     "code": "+48",
@@ -1236,12 +1218,6 @@
     "iso2": "GS"
   },
   {
-    "country": "South Georgia and the South Sandwich Islands",
-    "flag": "🇬🇸",
-    "code": "+500",
-    "iso2": "GS"
-  },
-  {
     "country": "South Korea",
     "flag": "🇰🇷",
     "code": "+82",
@@ -1414,12 +1390,6 @@
     "flag": "🇺🇸",
     "code": "+1",
     "iso2": "US"
-  },
-  {
-    "country": "United States Minor Outlying Islands",
-    "flag": "🇺🇲",
-    "code": "+268",
-    "iso2": "UM"
   },
   {
     "country": "United States Minor Outlying Islands",
