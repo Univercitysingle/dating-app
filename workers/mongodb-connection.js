@@ -4391,17 +4391,24 @@ export class MongoDBConnection {
           }
           requestedUrls.push(photo.url);
         }
-        const ownedPhotos = requestedUrls.map((url, order) => {
-          const existing = currentPhotos.find((photo) => photo && typeof photo.url === "string" && photo.url === url);
-          if (!existing) return null;
-          const item = { url, order };
-          if (Number.isInteger(existing.size) && existing.size > 0) item.size = existing.size;
-          return item;
-        });
-        if (ownedPhotos.some((photo) => photo === null)) {
+        const selectedPhotos = requestedUrls.map((url) =>
+          currentPhotos.find((photo) => photo && typeof photo.url === "string" && photo.url === url) || null
+        );
+        if (selectedPhotos.some((photo) => photo === null)) {
           return { status: 400, body: { error: "Onboarding photos must belong to the current user's uploaded photos." } };
         }
-        sanitizedUpdate.photos = ownedPhotos;
+        // The onboarding payload selects the main photo. Keep every other
+        // already-uploaded gallery photo instead of silently dropping it.
+        const selectedUrlSet = new Set(requestedUrls);
+        const orderedPhotos = [
+          ...selectedPhotos,
+          ...currentPhotos.filter(photo => photo && typeof photo.url === "string" && !selectedUrlSet.has(photo.url))
+        ];
+        sanitizedUpdate.photos = orderedPhotos.map((photo, order) => {
+          const item = { url: photo.url, order };
+          if (Number.isInteger(photo.size) && photo.size > 0) item.size = photo.size;
+          return item;
+        });
       }
       for (const key of allowedFields) {
         if (update[key] === undefined || key === "photos") continue;
