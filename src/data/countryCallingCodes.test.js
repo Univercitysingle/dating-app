@@ -4,7 +4,7 @@ describe('international calling code data', () => {
   test('includes the complete country and territory dataset with unique ISO identifiers', () => {
     expect(countryCallingCodes).toHaveLength(245);
     expect(new Set(countryCallingCodes.map(country => country.iso2)).size).toBe(245);
-    expect(countryCallingCodes.every(country => country.iso2 && country.country && country.flag && /^\\+\\d{1,3}$/.test(country.code))).toBe(true);
+    expect(countryCallingCodes.every(country => country.iso2 && country.country && country.flag && /^\+\d{1,3}$/.test(country.code))).toBe(true);
   });
 
   test('uses international calling codes rather than regional area-code prefixes', () => {
