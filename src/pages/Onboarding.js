@@ -108,7 +108,7 @@ const Onboarding = () => {
         education, relationshipGoals, lookingFor, sexualOrientation,
       }));
     } catch { /* Continue if session storage is unavailable or full. */ }
-  }, [draftReady, draftKey, step, name, birthday, gender, preference, personalityType, photo, location, selectedCountry, mobileNumber, heightFeet, heightInches, education, relationshipGoals, lookingFor, sexualOrientation]);
+  }, [draftReady, draftKey, step, name, birthday, gender, preference, personalityType, photo, photoCleanupPending, location, selectedCountry, mobileNumber, heightFeet, heightInches, education, relationshipGoals, lookingFor, sexualOrientation]);
 
   const focusInvalidField = () => {
     let target = null;
@@ -344,9 +344,9 @@ const Onboarding = () => {
                       const pending = [];
                       for (const photoUrl of candidates) {
                         try {
-                          await apiClient.delete('/users/photos', { data: { photoUrl } });
+                          await apiClient.delete('/users/photos', { photoUrl });
                         } catch (cleanupError) {
-                          if (cleanupError?.response?.status !== 404) pending.push(photoUrl);
+                          if (cleanupError?.status !== 404) pending.push(photoUrl);
                         }
                       }
                       setPhotoCleanupPending(pending);
