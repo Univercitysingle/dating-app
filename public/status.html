@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Backend Status</title>
+  <title>Service Status</title>
   <style>
     body {
       font-family: sans-serif;
@@ -44,7 +44,7 @@
   </style>
 </head>
 <body>
-  <h1>Backend Status</h1>
+  <h1>Service Status</h1>
   <button id="refresh-button">Refresh</button>
   <table>
     <thead>
@@ -82,19 +82,14 @@
           <td>Version: ${data.application.version}</td>
         </tr>
         <tr>
-          <td>Node.js</td>
-          <td>${data.node.version}</td>
-          <td>Uptime: ${data.node.uptime}</td>
-        </tr>
-        <tr>
-          <td>Database</td>
+          <td>Data services</td>
           <td class="status-${data.database.status}">${data.database.status}</td>
-          <td>${data.database.error || ''}</td>
+          <td>${data.database.status === 'connected' ? 'Operational' : 'Temporarily unavailable'}</td>
         </tr>
         <tr>
-          <td>Firebase</td>
+          <td>Sign-in</td>
           <td class="status-${data.firebase.status}">${data.firebase.status}</td>
-          <td>${data.firebase.error || ''}</td>
+          <td>${data.firebase.status === 'connected' ? 'Operational' : 'Temporarily unavailable'}</td>
         </tr>
       `;
     };
