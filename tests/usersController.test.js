@@ -3,12 +3,14 @@ const mongoose = require('mongoose');
 const httpMocks = require('node-mocks-http');
 const {
   updateCurrentUserProfile,
+  uploadPhoto,
   updatePhotoOrder,
   deletePhoto,
   getUserProfile,
 } = require('../controllers/usersController');
 const User = require('../models/User');
-const { deleteFile } = require('../services/s3Service');
+const { deleteFile, uploadFile } = require('../services/s3Service');
+const sharp = require('sharp');
 
 jest.mock('../services/s3Service', () => ({
     deleteFile: jest.fn(),
@@ -57,6 +59,132 @@ describe('Users Controller', () => {
     error: jest.fn(),
     warn: jest.fn(),
   };
+
+  describe('uploadPhoto', () => {
+    it('replaces the main photo during incomplete onboarding without exceeding six photos', async () => {
+      const photos = Array.from({ length: 6 }, (_, index) => ({
+        url: `photos-${user.uid}-existing-${index}.webp`,
+        order: index,
+        size: 100,
+      }));
+      user = await User.findOneAndUpdate(
+        { uid: user.uid },
+        { $set: { photos, totalPhotoSize: 600, isOnboardingComplete: false } },
+        { new: true }
+      );
+      const imageBuffer = await sharp({
+        create: { width: 8, height: 8, channels: 3, background: '#cc6699' },
+      }).png().toBuffer();
+      const req = httpMocks.createRequest({
+        method: 'POST',
+        url: '/api/users/photos',
+        file: {
+          originalname: 'main.png',
+          mimetype: 'image/png',
+          size: imageBuffer.length,
+          buffer: imageBuffer,
+        },
+        user,
+        log: mockLog,
+      });
+      const res = httpMocks.createResponse();
+
+      await uploadPhoto(req, res);
+
+      expect(res.statusCode).toBe(200);
+      const storedUser = await User.findOne({ uid: user.uid });
+      expect(storedUser.photos).toHaveLength(6);
+      expect(storedUser.photos[0].url).toMatch(new RegExp(`^photos-${user.uid}-\\d+\\.webpconst { MongoMemoryServer } = require('mongodb-memory-server');
+const mongoose = require('mongoose');
+const httpMocks = require('node-mocks-http');
+const {
+  updateCurrentUserProfile,
+  uploadPhoto,
+  updatePhotoOrder,
+  deletePhoto,
+  getUserProfile,
+} = require('../controllers/usersController');
+const User = require('../models/User');
+const { deleteFile, uploadFile } = require('../services/s3Service');
+const sharp = require('sharp');
+
+jest.mock('../services/s3Service', () => ({
+    deleteFile: jest.fn(),
+    uploadFile: jest.fn(),
+}));
+
+jest.mock('../services/socket', () => ({
+    getIO: jest.fn(() => ({
+        to: jest.fn().mockReturnThis(),
+        emit: jest.fn(),
+    })),
+}));
+
+let mongoServer;
+
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  const mongoUri = mongoServer.getUri();
+  await mongoose.connect(mongoUri, {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+  });
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongoServer.stop();
+});
+
+describe('Users Controller', () => {
+  let user;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    await User.deleteMany({});
+    user = await User.create({
+      uid: 'test-user',
+      name: 'Test User',
+      email: 'user@test.com',
+      photos: [{ url: 'photo1.jpg' }, { url: 'photo2.jpg' }],
+    });
+  });
+
+  const mockLog = {
+    info: jest.fn(),
+    error: jest.fn(),
+    warn: jest.fn(),
+  };
+
+));
+      expect(storedUser.photos.slice(1).map(photo => photo.url)).toEqual(photos.slice(1).map(photo => photo.url));
+      expect(storedUser.totalPhotoSize).toBe(500 + storedUser.photos[0].size);
+      expect(uploadFile).toHaveBeenCalledTimes(1);
+      expect(deleteFile).toHaveBeenCalledWith(photos[0].url);
+    });
+
+    it('keeps the six-photo upload limit for completed profiles', async () => {
+      user = await User.findOneAndUpdate(
+        { uid: user.uid },
+        { $set: { photos: Array.from({ length: 6 }, (_, index) => ({ url: `photo-${index}.webp` })), isOnboardingComplete: true } },
+        { new: true }
+      );
+      const req = httpMocks.createRequest({
+        method: 'POST',
+        url: '/api/users/photos',
+        file: { originalname: 'main.png', mimetype: 'image/png', size: 10, buffer: Buffer.from('unused') },
+        user,
+        log: mockLog,
+      });
+      const res = httpMocks.createResponse();
+
+      await uploadPhoto(req, res);
+
+      expect(res.statusCode).toBe(400);
+      expect(res._getJSONData().message).toBe('You have reached the maximum of 6 photos.');
+      expect(uploadFile).not.toHaveBeenCalled();
+    });
+  });
 
   describe('updateCurrentUserProfile', () => {
     it('should return the full photo URL after updating the profile', async () => {
