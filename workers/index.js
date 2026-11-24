@@ -821,12 +821,23 @@ export default {
           }
         });
       } catch (error) {
+        const category = classifyMongoConnectionError(error);
+        const errorType = typeof error?.name === "string" && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(error.name)
+          ? error.name
+          : "UnknownError";
+        console.error("MongoDB readiness Durable Object request failed", {
+          phase: "mongodb-durable-object-probe",
+          category,
+          errorType,
+          code: typeof error?.code === "string" || typeof error?.code === "number" ? error.code : undefined
+        });
         return json({
           status: "not_ready",
           dependencies: { mongodb: "unavailable" },
-          diagnostics: { mongodb: classifyMongoConnectionError(error) === "database_ping_failed"
-            ? "durable_object_probe_failed"
-            : classifyMongoConnectionError(error) }
+          diagnostics: {
+            mongodb: category === "database_ping_failed" ? "durable_object_probe_failed" : category,
+            errorType
+          }
         }, 503);
       }
     }
