@@ -32,16 +32,18 @@ The Cloudflare Pages workflow supplies the public project key and US ingestion h
 
 The React app initializes PostHog only after explicit acceptance through the consent banner or Privacy Settings. A versioned local consent choice is stored in localStorage. Rejecting or revoking consent disables capture and resets the PostHog identity. The application uses explicit route-change pageviews and an event allowlist. Autocapture, automatic pageviews/pageleaves, session recording, surveys, performance capture, exception capture, and external extension loading are disabled.
 
-Recommended initial event taxonomy:
+Implemented event taxonomy:
 
+- `page_view`, `profile_viewed`
 - `signup_started`, `signup_completed`
-- `onboarding_started`, `onboarding_completed`
-- `discover_loaded`, `profile_viewed`
+- `onboarding_started`, `onboarding_step_completed`, `onboarding_completed`
+- `discover_loaded`, `profile_passed`
 - `like_sent`, `match_created`
 - `conversation_started`, `message_sent`
 - `voice_call_started`, `video_call_started`, `call_completed`
-- `checkout_started`, `payment_succeeded`, `payment_failed`
-- `subscription_activated`, `subscription_cancelled`
+- `checkout_started`, `payment_succeeded`, `payment_failed`, `subscription_activated`
+
+Events are emitted only after successful application actions where applicable. They contain no message bodies, profile identifiers, call IDs, room IDs, order IDs or payment amounts.
 
 Authenticated identifiers are SHA-256 hashed in the browser before calling `identify`, with no person properties attached. Dynamic profile, chat and support-ticket identifiers are normalized out of route pageviews; admin routes are excluded. A strict event/property allowlist rejects arbitrary event names and properties. A `before_send` hook removes URL, referrer and GeoIP properties when present. Do not send email addresses, phone numbers, names, profile text, photos, message contents, authentication/session tokens, precise location, payment details, or sensitive dating preferences. Keep GeoIP disabled in the PostHog project settings as a second layer. Do not enable session replay, autocapture, heatmaps, surveys or person-property enrichment.
 
