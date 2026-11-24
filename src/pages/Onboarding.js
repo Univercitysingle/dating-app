@@ -77,7 +77,7 @@ const Onboarding = () => {
       if (/^(\d)\1{5,}$/.test(nationalNumber)) return 'Please enter a valid mobile number.';
       const feet = Number(heightFeet);
       const inches = Number(heightInches);
-      if (!heightFeet || !heightInches || feet < 3 || feet > 8 || inches < 0 || inches > 11) return 'Enter a valid height in feet and inches.';
+      if (!heightFeet || !heightInches || !Number.isInteger(feet) || !Number.isInteger(inches) || feet < 3 || feet > 8 || inches < 0 || inches > 11) return 'Enter a valid height in whole feet and inches.';
     }
     return null;
   };
@@ -322,8 +322,8 @@ const Onboarding = () => {
                 <div>
                   <span className={labelClass}>Your height</span>
                   <div className="mt-2 grid grid-cols-2 gap-3">
-                    <div><label htmlFor="heightFeet" className="text-xs text-gray-500">Feet</label><input id="heightFeet" type="number" min="3" max="8" value={heightFeet} onChange={e => setHeightFeet(e.target.value)} placeholder="5" className={inputClass} /></div>
-                    <div><label htmlFor="heightInches" className="text-xs text-gray-500">Inches</label><input id="heightInches" type="number" min="0" max="11" value={heightInches} onChange={e => setHeightInches(e.target.value)} placeholder="8" className={inputClass} /></div>
+                    <div><label htmlFor="heightFeet" className="text-xs text-gray-500">Feet</label><input id="heightFeet" type="number" inputMode="numeric" step="1" min="3" max="8" value={heightFeet} onChange={e => setHeightFeet(e.target.value)} placeholder="5" className={inputClass} /></div>
+                    <div><label htmlFor="heightInches" className="text-xs text-gray-500">Inches</label><input id="heightInches" type="number" inputMode="numeric" step="1" min="0" max="11" value={heightInches} onChange={e => setHeightInches(e.target.value)} placeholder="8" className={inputClass} /></div>
                   </div>
                 </div>
                 <div className="rounded-xl border border-gray-200 p-4">
