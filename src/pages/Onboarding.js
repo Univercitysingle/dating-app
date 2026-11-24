@@ -292,7 +292,16 @@ const Onboarding = () => {
                     <label className={labelClass} htmlFor="sexualOrientation">Sexual orientation</label>
                     <select id="sexualOrientation" required value={sexualOrientation} onChange={e => setSexualOrientation(e.target.value)} className={inputClass}>
                       <option value="">Select an option</option>
-                      {['Straight', 'Gay', 'Lesbian', 'Bisexual', 'Pansexual', 'Asexual', 'Queer', 'Other'].map(value => <option key={value} value={value}>{value}</option>)}
+                      {[
+                        ['Straight / Heterosexual', 'Straight'],
+                        ['Gay (Homosexual - Male)', 'Gay'],
+                        ['Lesbian (Homosexual - Female)', 'Lesbian'],
+                        ['Bisexual (Bi)', 'Bisexual'],
+                        ['Pansexual', 'Pansexual'],
+                        ['Asexual', 'Asexual'],
+                        ['Queer', 'Queer'],
+                        ['Prefer Not to Say', 'Prefer not to say'],
+                      ].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>
                   </div>
                 )}
