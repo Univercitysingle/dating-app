@@ -21,9 +21,10 @@ const steps = [
 const inputClass = 'mt-2 block w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 shadow-sm outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100';
 const labelClass = 'block text-sm font-semibold text-gray-800';
 
-const ChoiceCard = ({ selected, onClick, children }) => (
+const ChoiceCard = ({ id, selected, onClick, children }) => (
   <button
     type="button"
+    id={id}
     onClick={onClick}
     aria-pressed={selected}
     className={`rounded-xl border px-4 py-3 text-left text-sm font-medium transition ${selected
@@ -69,7 +70,8 @@ const Onboarding = () => {
         if (draft && draft.version === 1 && Date.now() - draft.savedAt < 12 * 60 * 60 * 1000) {
           setStep(Math.min(Math.max(Number(draft.step) || 0, 0), steps.length - 1));
           setName(draft.name || '');
-          setBirthday(draft.birthday ? new Date(draft.birthday) : null);
+          const restoredBirthday = draft.birthday ? new Date(draft.birthday) : null;
+          setBirthday(restoredBirthday && !Number.isNaN(restoredBirthday.getTime()) ? restoredBirthday : null);
           setGender(draft.gender || '');
           setPreference(draft.preference || 'everyone');
           setPersonalityType(draft.personalityType || '');
@@ -118,6 +120,9 @@ const Onboarding = () => {
       ['height', 'heightFeet'],
     ];
     const target = mappings.find(([phrase]) => message.toLowerCase().includes(phrase))?.[1];
+    if (target === 'name' && !name.trim() && gender && birthday) return window.requestAnimationFrame(() => document.getElementById('name')?.focus());
+    if (target === 'name' && !name.trim() && !gender) return window.requestAnimationFrame(() => document.getElementById('name')?.focus());
+    if (target === 'name' && name.trim() && birthday && !gender) return window.requestAnimationFrame(() => document.getElementById('gender-Male')?.focus());
     if (target) window.requestAnimationFrame(() => document.getElementById(target)?.focus());
   };
 
@@ -272,7 +277,7 @@ const Onboarding = () => {
                 <fieldset>
                   <legend className={labelClass}>How do you identify?</legend>
                   <div className="mt-2 grid grid-cols-3 gap-2">
-                    {['Male', 'Female', 'Other'].map(value => <ChoiceCard key={value} selected={gender === value} onClick={() => setGender(value)}>{value}</ChoiceCard>)}
+                    {['Male', 'Female', 'Other'].map(value => <ChoiceCard key={value} id={value === 'Male' ? 'gender-Male' : undefined} selected={gender === value} onClick={() => setGender(value)}>{value}</ChoiceCard>)}
                   </div>
                 </fieldset>
                 <fieldset>
