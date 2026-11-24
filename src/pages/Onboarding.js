@@ -9,6 +9,7 @@ import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { subYears } from 'date-fns';
 import countryCallingCodes from '../data/countryCallingCodes.json';
+import { captureAnalyticsEvent } from '../analytics/posthog';
 
 const steps = [
   { title: 'The basics', subtitle: 'Start with a few details about you.' },
@@ -185,6 +186,7 @@ const Onboarding = () => {
       return;
     }
     setError(null);
+    captureAnalyticsEvent('onboarding_step_completed', { step: step + 1 });
     setStep(current => Math.min(current + 1, steps.length - 1));
   };
 
@@ -236,6 +238,7 @@ const Onboarding = () => {
         isOnboardingComplete: true,
       });
 
+      captureAnalyticsEvent('onboarding_completed');
       try { window.sessionStorage.removeItem(draftKey); } catch { /* Ignore unavailable storage. */ }
       if (typeof setUser === 'function') {
         setUser(prevUser => ({
