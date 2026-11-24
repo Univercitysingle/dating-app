@@ -6627,6 +6627,7 @@ test("completed profiles keep the six-photo upload limit", async () => {
 
   assert.equal(result.status, 400);
   assert.equal(result.body.message, "You have reached the maximum of 6 photos.");
-  assert.equal(writeAttempted, false);
+  assert.ok(attemptedUpdate, "completed profiles should still use the regular append guard");
+  assert.equal(Object.hasOwn(attemptedUpdate, "isOnboardingComplete"), false);
 });
 
