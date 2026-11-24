@@ -67,3 +67,19 @@ The Pages `_headers` policy allows only `https://us.i.posthog.com` and `https://
 6. Verify no prohibited personal or sensitive data is present in captured events and no raw identifiers appear in route properties.
 7. Verify the Content Security Policy permits only the required PostHog API and asset endpoints.
 8. Run frontend tests and a staging build, then verify events in PostHog. Analytics remain disabled for users who have not consented.
+
+## Firebase Realtime Database credentials
+
+Firebase Authentication and Realtime Database are separate dependencies in this Worker. Firebase ID-token verification uses the Firebase project ID and Google's public signing keys. Chat mirroring to Realtime Database additionally requires a valid Firebase service-account credential and a valid database URL.
+
+The staging deployment workflow validates the configured service-account sources before writing the Worker secret. The latest staging run reported that neither `FIREBASE_CREDENTIALS_BASE64` nor the `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` pair contained a valid JSON/RSA private key. This is a GitHub Actions secret configuration issue, not a reason to disable Firebase chat mirroring.
+
+To correct it:
+
+1. In Firebase Console, open Project settings, Service accounts, and generate a new private key for the existing Firebase project.
+2. Store the complete downloaded service-account JSON as the repository Actions secret `FIREBASE_CREDENTIALS_BASE64`, encoded as a single-line Base64 string. Alternatively, configure the supported `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` secrets from the same service-account JSON. Do not paste the key into source files, workflow logs, issues, or chat.
+3. Ensure the JSON `project_id` exactly matches `FIREBASE_PROJECT_ID`. The `private_key` must be the complete PEM RSA private key, including its BEGIN/END lines. When setting the split private-key secret, preserve newline characters or use the escaped newline representation expected by the workflow's parser.
+4. Set `FIREBASE_DATABASE_URL` to the exact HTTPS Realtime Database instance URL from Firebase Console. Do not guess the database region or hostname.
+5. Rerun the staging Worker deployment and confirm the credential-validation step succeeds. Then send a staging chat message and verify it is mirrored to Realtime Database. A `not_configured` readiness value is permitted for deployments that intentionally do not use RTDB, but it does not prove chat mirroring works.
+
+Never print service-account JSON, private keys, access tokens, or the database URL with embedded credentials in CI logs. Rotate the key in Firebase Console if it has ever been exposed.
