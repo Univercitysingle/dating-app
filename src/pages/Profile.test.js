@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import Profile from './Profile';
+import PhotoGallery from '../components/PhotoGallery';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { ThemeProvider } from '../context/ThemeContext';
@@ -136,5 +137,24 @@ describe('Profile page', () => {
     renderWithProviders(<Profile />);
     await waitFor(() => expect(screen.queryByText(/Loading profile.../i)).not.toBeInTheDocument());
     expect(screen.queryByText('Social Media')).not.toBeInTheDocument();
+  });
+});
+
+describe('PhotoGallery permissions', () => {
+  it('hides edit controls when viewing another member profile', () => {
+    render(<PhotoGallery photos={[{ url: 'https://example.com/photo.jpg' }]} onEdit={null} />);
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Photos' })).not.toBeInTheDocument();
+  });
+
+  it('keeps photo editing available to the profile owner', () => {
+    render(<PhotoGallery photos={[{ url: 'https://example.com/photo.jpg' }]} onEdit={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+  });
+
+  it('hides Add Photos on an empty member gallery', () => {
+    render(<PhotoGallery photos={[]} onEdit={null} />);
+    expect(screen.getByText('No photos to display.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Photos' })).not.toBeInTheDocument();
   });
 });
