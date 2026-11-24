@@ -71,6 +71,8 @@ describe('StorePage membership catalogue safety', () => {
     apiClient.post.mockRejectedValue(new Error('USD checkout is not available yet.'));
     render(<MemoryRouter initialEntries={['/store']}><StorePage /></MemoryRouter>);
 
+    expect(screen.getByText(/You’ll be redirected to a secure payment page/i)).toBeInTheDocument();
+    expect(screen.queryByText(/WebXPay|USD settlement approval/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/LKR/i)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Free' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Plus' })).toBeInTheDocument();
