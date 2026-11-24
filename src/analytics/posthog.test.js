@@ -47,6 +47,18 @@ describe('PostHog consent and privacy controls', () => {
     expect(options.disable_session_recording).toBe(true);
     expect(options.opt_out_capturing_by_default).toBe(true);
     expect(posthog.opt_in_capturing).toHaveBeenCalledWith({ captureEventName: false });
+    const beforeSend = options.before_send;
+    const event = {
+      event: 'page_view',
+      properties: {
+        route: '/chat/:id',
+        '$current_url': 'https://dating-app-staging.pages.dev/chat/private-room?token=secret',
+        '$referrer': 'https://private.example/',
+        '$ip': '203.0.113.10',
+        '$geoip_latitude': 25.2,
+      },
+    };
+    expect(beforeSend(event).properties).toEqual({ route: '/chat/:id' });
   });
 
   test('allows only explicitly approved events and property values', () => {
@@ -65,22 +77,6 @@ describe('PostHog consent and privacy controls', () => {
     expect(capturePageView('/chat/private-room-id?token=secret')).toBe(true);
     expect(posthog.capture).toHaveBeenCalledWith('page_view', { route: '/chat/:id' });
     expect(capturePageView('/admin/users/private-user-id')).toBe(false);
-  });
-
-  test('removes URL, referrer and location fields before transmission', () => {
-    setAnalyticsConsent('granted');
-    const beforeSend = posthog.init.mock.calls[0][1].before_send;
-    const event = {
-      event: 'page_view',
-      properties: {
-        route: '/chat/:id',
-        '$current_url': 'https://dating-app-staging.pages.dev/chat/private-room?token=secret',
-        '$referrer': 'https://private.example/',
-        '$ip': '203.0.113.10',
-        '$geoip_latitude': 25.2,
-      },
-    };
-    expect(beforeSend(event).properties).toEqual({ route: '/chat/:id' });
   });
 
   test('revokes capture and resets the analytics identity', () => {
