@@ -68,6 +68,30 @@ export function getAnalyticsConsent() {
   }
 }
 
+const STATIC_ANALYTICS_ROUTES = new Set([
+  '/',
+  '/login',
+  '/register',
+  '/onboarding',
+  '/set-initial-password',
+  '/unauthorized',
+  '/discover',
+  '/likes',
+  '/matches',
+  '/conversations',
+  '/profile',
+  '/premium',
+  '/manage-subscription',
+  '/support',
+  '/store',
+  '/dark-fantasy',
+  '/faq',
+  '/safety',
+  '/terms',
+  '/cookies',
+  '/privacy-settings',
+]);
+
 function safeRoute(pathname) {
   if (typeof pathname !== 'string') return null;
   const pathOnly = pathname.split(/[?#]/, 1)[0];
@@ -75,9 +99,8 @@ function safeRoute(pathname) {
   if (/^\/profile\/[^/]+\/?$/.test(pathOnly)) return '/profile/:id';
   if (/^\/chat\/[^/]+\/?$/.test(pathOnly)) return '/chat/:id';
   if (/^\/support\/tickets\/[^/]+\/?$/.test(pathOnly)) return '/support/tickets/:id';
-  if (/^\/users\/[^/]+\/?$/.test(pathOnly)) return '/users/:id';
   const normalized = pathOnly.replace(/\/+$/, '') || '/';
-  return /^\/[a-z0-9/_-]*$/i.test(normalized) ? normalized : null;
+  return STATIC_ANALYTICS_ROUTES.has(normalized) ? normalized : null;
 }
 
 function sanitizeEventProperties(eventName, properties = {}) {
