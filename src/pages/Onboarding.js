@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../api/apiClient';
@@ -96,6 +96,13 @@ const Onboarding = () => {
   const [lookingFor, setLookingFor] = useState('');
   const [sexualOrientation, setSexualOrientation] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const onboardingStartedRef = useRef(false);
+
+  useEffect(() => {
+    if (onboardingStartedRef.current) return;
+    onboardingStartedRef.current = true;
+    captureAnalyticsEvent('onboarding_started');
+  }, []);
 
   useEffect(() => {
     try {
