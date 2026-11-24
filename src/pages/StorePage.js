@@ -133,7 +133,7 @@ const StorePage = () => {
             setCurrentSubscription(result);
             try {
               const entitlements = await apiClient.get('/users/me/entitlements');
-              setCurrentEntitlements(entitlements);
+              setCurrentEntitlements(normalizeEntitlements(entitlements));
             } catch {
               // The subscription status remains visible if entitlement refresh is delayed.
             }
@@ -257,7 +257,7 @@ const StorePage = () => {
     try {
       const result = await apiClient.post('/profile/boost', {});
       const entitlements = await apiClient.get('/users/me/entitlements');
-      setCurrentEntitlements(entitlements);
+      setCurrentEntitlements(normalizeEntitlements(entitlements));
       setNotification({
         show: true,
         message: `Your profile boost is active until ${new Date(result.boostExpiresAt).toLocaleTimeString()}.`,
