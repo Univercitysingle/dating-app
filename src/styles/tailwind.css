@@ -6449,3 +6449,64 @@ h6,
 .font-serif {
   font-family: Georgia, "Times New Roman", serif;
 }
+
+
+/* Onboarding form controls: stable typography and overflow-safe responsive fields. */
+.onboarding-card {
+  min-width: 0;
+  padding: 0;
+}
+.onboarding-card h1,
+.onboarding-card h2,
+.onboarding-card h3,
+.onboarding-card p,
+.onboarding-card label,
+.onboarding-card button,
+.onboarding-card input,
+.onboarding-card select {
+  font-family: Inter, "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.onboarding-card h1 {
+  font-size: clamp(1.5rem, 5vw, 1.875rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 750;
+}
+.onboarding-card input,
+.onboarding-card select {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.onboarding-card select {
+  text-overflow: ellipsis;
+}
+.onboarding-card button {
+  min-height: 44px;
+}
+@media (max-width: 639px) {
+  .auth-page:has(.onboarding-card) {
+    align-items: flex-start;
+    padding: 12px max(12px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .onboarding-card {
+    border-radius: 20px;
+  }
+  .onboarding-card > div:last-child {
+    padding: 22px 18px;
+  }
+  .onboarding-card .grid {
+    min-width: 0;
+  }
+  .onboarding-card .grid > * {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-card .onboarding-progress-fill {
+    transition: none;
+  }
+}
