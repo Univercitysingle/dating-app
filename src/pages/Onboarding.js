@@ -76,6 +76,7 @@ const Onboarding = () => {
   const [heightFeet, setHeightFeet] = useState('');
   const [heightInches, setHeightInches] = useState('');
   const [countrySearch, setCountrySearch] = useState('');
+  const [countryPickerOpen, setCountryPickerOpen] = useState(false);
   const countryCode = countryCallingCodes.find(item => item.iso2 === selectedCountry)?.code || '+971';
   const mobileDigits = mobileNumber.replace(/\D/g, '');
   const countryDigits = countryCode.replace(/\D/g, '');
@@ -466,46 +467,92 @@ const Onboarding = () => {
             {step === 4 && (
               <div className="space-y-5">
                 <div>
-                  <span className={labelClass}>Mobile number</span>
-                  <div className="mt-2 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)]">
-                    <div className="min-w-0 space-y-2">
-                      <label htmlFor="countrySearch" className="sr-only">Search countries or calling codes</label>
-                      <input
-                        id="countrySearch"
-                        type="search"
-                        value={countrySearch}
-                        onChange={e => setCountrySearch(e.target.value)}
-                        placeholder="Search country or +code"
-                        autoComplete="off"
-                        className={`${inputClass.replace('mt-2 ', '')} min-w-0`}
-                      />
-                      <label htmlFor="countryCode" className="sr-only">Country calling code</label>
-                      <select
+                  <label className={labelClass} htmlFor="mobileNumber">Mobile number</label>
+                  <div className="relative mt-2">
+                    <div className="flex min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition focus-within:border-pink-400 focus-within:ring-4 focus-within:ring-pink-100">
+                      <button
+                        type="button"
                         id="countryCode"
-                        autoComplete="tel-country-code"
-                        value={selectedCountry}
-                        onChange={e => {
-                          setSelectedCountry(e.target.value);
+                        aria-label={`Choose country calling code. Selected: ${countryCallingCodes.find(item => item.iso2 === selectedCountry)?.country || 'United Arab Emirates'} ${countryCode}`}
+                        aria-haspopup="listbox"
+                        aria-expanded={countryPickerOpen}
+                        onClick={() => {
+                          setCountryPickerOpen(open => !open);
                           setCountrySearch('');
                         }}
-                        className="block min-w-0 w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900 shadow-sm outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100"
+                        className="flex shrink-0 items-center gap-2 border-r border-gray-200 px-3 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 focus:outline-none"
                       >
-                        {filteredCountries.map(item => (
-                          <option key={item.iso2} value={item.iso2}>{item.flag} {item.country} ({item.code})</option>
-                        ))}
-                      </select>
-                      <p className="text-xs text-gray-400" aria-live="polite">
-                        {normalizedCountrySearch
-                          ? `Showing ${matchingCountries.length} matching countries and territories`
-                          : `${countryCallingCodes.length} countries and territories available`}
-                      </p>
+                        <span className="text-lg leading-none" aria-hidden="true">{countryCallingCodes.find(item => item.iso2 === selectedCountry)?.flag || '🇦🇪'}</span>
+                        <span>{countryCode}</span>
+                        <svg viewBox="0 0 20 20" className={`h-4 w-4 text-gray-400 transition-transform ${countryPickerOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      </button>
+                      <input
+                        id="mobileNumber"
+                        name="mobileNumber"
+                        type="tel"
+                        aria-invalid={!!error && step === 4 && isMobileNumberInvalid}
+                        inputMode="numeric"
+                        autoComplete="tel-national"
+                        required
+                        value={mobileNumber}
+                        onChange={e => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 14))}
+                        maxLength={14}
+                        placeholder="50 123 4567"
+                        className="min-w-0 flex-1 border-0 bg-transparent px-4 py-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:ring-0"
+                      />
                     </div>
-                    <div>
-                      <label htmlFor="mobileNumber" className="sr-only">Mobile number without country code</label>
-                      <input id="mobileNumber" name="mobileNumber" type="tel" aria-invalid={!!error && step === 4 && isMobileNumberInvalid} inputMode="numeric" autoComplete="tel-national" required value={mobileNumber} onChange={e => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 14))} maxLength={14} placeholder="50 123 4567" className={`${inputClass.replace('mt-2 ', '')} min-w-0`} />
-                    </div>
+                    {countryPickerOpen && (
+                      <div className="absolute left-0 top-full z-30 mt-2 w-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
+                        <div className="border-b border-gray-100 p-3">
+                          <label htmlFor="countrySearch" className="sr-only">Search countries or calling codes</label>
+                          <div className="relative">
+                            <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8" /><path d="m13.2 13.2 4 4" strokeLinecap="round" /></svg>
+                            <input
+                              id="countrySearch"
+                              type="search"
+                              role="searchbox"
+                              autoFocus
+                              value={countrySearch}
+                              onChange={e => setCountrySearch(e.target.value)}
+                              onKeyDown={e => { if (e.key === 'Escape') setCountryPickerOpen(false); }}
+                              placeholder="Search country or calling code"
+                              autoComplete="off"
+                              className="block w-full rounded-lg border border-gray-200 bg-gray-50 py-2.5 pl-9 pr-3 text-sm text-gray-900 outline-none transition focus:border-pink-400 focus:bg-white focus:ring-2 focus:ring-pink-100"
+                            />
+                          </div>
+                          <p className="mt-2 text-xs text-gray-400" aria-live="polite">
+                            {normalizedCountrySearch
+                              ? `${matchingCountries.length} matching countries and territories`
+                              : `All ${countryCallingCodes.length} countries and territories`}
+                          </p>
+                        </div>
+                        <div role="listbox" aria-label="Country calling codes" className="max-h-60 overflow-y-auto overscroll-contain p-1.5">
+                          {filteredCountries.length ? filteredCountries.map(item => (
+                            <button
+                              key={item.iso2}
+                              type="button"
+                              role="option"
+                              aria-selected={selectedCountry === item.iso2}
+                              onClick={() => {
+                                setSelectedCountry(item.iso2);
+                                setCountrySearch('');
+                                setCountryPickerOpen(false);
+                              }}
+                              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-pink-50 focus:bg-pink-50 focus:outline-none ${selectedCountry === item.iso2 ? 'bg-pink-50 text-pink-700' : 'text-gray-700'}`}
+                            >
+                              <span className="text-lg leading-none" aria-hidden="true">{item.flag}</span>
+                              <span className="min-w-0 flex-1 truncate">{item.country}</span>
+                              <span className="text-xs font-semibold tabular-nums text-gray-500">{item.code}</span>
+                              {selectedCountry === item.iso2 && <svg viewBox="0 0 20 20" className="h-4 w-4 text-pink-600" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m4 10 4 4 8-8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                            </button>
+                          )) : (
+                            <p className="px-3 py-8 text-center text-sm text-gray-500">No countries match that search.</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <p className="mt-2 text-xs text-gray-400">Select your country code, then enter your mobile number. Do not include the country code again.</p>
+                  <p className="mt-2 text-xs text-gray-400">Choose your country code and enter your number without the prefix.</p>
                 </div>
                 <div>
                   <span className={labelClass}>Your height</span>
