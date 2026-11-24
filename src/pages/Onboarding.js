@@ -123,7 +123,10 @@ const Onboarding = () => {
     } else if (step === 4) {
       const digits = mobileNumber.replace(/\D/g, '');
       const invalidPhone = digits.length < 6 || digits.length > 14 || countryCode.replace(/\D/g, '').length + digits.length > 15 || /^(\d)\1{5,}$/.test(digits);
-      target = invalidPhone ? 'mobileNumber' : 'heightFeet';
+      const feet = Number(heightFeet);
+      const inches = Number(heightInches);
+      const invalidFeet = !heightFeet || !Number.isInteger(feet) || feet < 3 || feet > 8;
+      target = invalidPhone ? 'mobileNumber' : invalidFeet ? 'heightFeet' : 'heightInches';
     }
     if (target) window.requestAnimationFrame(() => document.getElementById(target)?.focus());
   };
@@ -434,8 +437,8 @@ const Onboarding = () => {
                 <div>
                   <span className={labelClass}>Your height</span>
                   <div className="mt-2 grid grid-cols-2 gap-3">
-                    <div><label htmlFor="heightFeet" className="text-xs text-gray-500">Feet</label><input id="heightFeet" type="number" inputMode="numeric" step="1" min="3" max="8" value={heightFeet} onChange={e => setHeightFeet(e.target.value)} placeholder="5" className={inputClass} /></div>
-                    <div><label htmlFor="heightInches" className="text-xs text-gray-500">Inches</label><input id="heightInches" type="number" inputMode="numeric" step="1" min="0" max="11" value={heightInches} onChange={e => setHeightInches(e.target.value)} placeholder="8" className={inputClass} /></div>
+                    <div><label htmlFor="heightFeet" className="text-xs text-gray-500">Feet</label><input id="heightFeet" type="number" aria-invalid={!!error && step === 4 && (!heightFeet || !Number.isInteger(Number(heightFeet)) || Number(heightFeet) < 3 || Number(heightFeet) > 8)} inputMode="numeric" step="1" min="3" max="8" value={heightFeet} onChange={e => setHeightFeet(e.target.value)} placeholder="5" className={inputClass} /></div>
+                    <div><label htmlFor="heightInches" className="text-xs text-gray-500">Inches</label><input id="heightInches" type="number" aria-invalid={!!error && step === 4 && (!heightInches || !Number.isInteger(Number(heightInches)) || Number(heightInches) < 0 || Number(heightInches) > 11)} inputMode="numeric" step="1" min="0" max="11" value={heightInches} onChange={e => setHeightInches(e.target.value)} placeholder="8" className={inputClass} /></div>
                   </div>
                 </div>
                 <div className="rounded-xl border border-gray-200 p-4">
