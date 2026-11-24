@@ -49,6 +49,7 @@ const Onboarding = () => {
   const [photo, setPhoto] = useState(null);
   const [photoPreviewFailed, setPhotoPreviewFailed] = useState(false);
   const [photoPreviewFallback, setPhotoPreviewFallback] = useState(false);
+  const [photoCleanupPending, setPhotoCleanupPending] = useState(null);
   const [location, setLocation] = useState(null);
   const [error, setError] = useState(null);
   const [selectedCountry, setSelectedCountry] = useState('AE');
@@ -119,8 +120,8 @@ const Onboarding = () => {
     } else if (step === 3) {
       target = !relationshipGoals ? 'relationshipGoals' : !lookingFor ? 'lookingFor-Relationship' : 'sexualOrientation';
     } else if (step === 4) {
-      const digits = mobileNumber.replace(/\\D/g, '');
-      const invalidPhone = digits.length < 6 || digits.length > 14 || countryCode.replace(/\\D/g, '').length + digits.length > 15 || /^(\\d)\\1{5,}$/.test(digits);
+      const digits = mobileNumber.replace(/\D/g, '');
+      const invalidPhone = digits.length < 6 || digits.length > 14 || countryCode.replace(/\D/g, '').length + digits.length > 15 || /^(\d)\1{5,}$/.test(digits);
       target = invalidPhone ? 'mobileNumber' : 'heightFeet';
     }
     if (target) window.requestAnimationFrame(() => document.getElementById(target)?.focus());
@@ -170,11 +171,20 @@ const Onboarding = () => {
     const validationError = validateStep();
     if (validationError) {
       setError(validationError);
-      focusInvalidField(validationError);
+      focusInvalidField();
       return;
     }
     setError(null);
     setIsSaving(true);
+
+    if (photoCleanupPending && photoCleanupPending !== photo) {
+      try {
+        await apiClient.delete('/users/photos', { data: { photoUrl: photoCleanupPending } });
+        setPhotoCleanupPending(null);
+      } catch (cleanupError) {
+        // Cleanup is best-effort. The previous image remains attached to the user's account.
+      }
+    }
 
     const heightInCm = Math.round((Number(heightFeet) * 30.48) + (Number(heightInches) * 2.54));
     try {
@@ -315,13 +325,30 @@ const Onboarding = () => {
                   </div>
                 )}
                 <div className="mt-5 flex justify-center">
-                  <PhotoUploader onUploadComplete={response => {
-                    setPhoto(response.fileUrl);
+                  <PhotoUploader onUploadComplete={async response => {
+                    const nextPhoto = response.fileUrl;
+                    const previousPhoto = photo;
+                    setPhoto(nextPhoto);
                     setPhotoPreviewFailed(false);
                     setPhotoPreviewFallback(false);
+
+                    if (previousPhoto && previousPhoto !== nextPhoto) {
+                      try {
+                        await apiClient.delete('/users/photos', { data: { photoUrl: previousPhoto } });
+                        setPhotoCleanupPending(null);
+                      } catch (cleanupError) {
+                        // Keep the previous photo attached if cleanup fails. Retry before profile submission.
+                        setPhotoCleanupPending(previousPhoto);
+                      }
+                    }
                   }} />
                 </div>
                 {photo && <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700"><span className="h-2 w-2 rounded-full bg-green-500" /> Photo uploaded successfully</div>}
+                {photoCleanupPending && (
+                  <p className="mt-3 text-xs text-amber-700" role="status">
+                    Your new photo is ready. We will retry removing the previous upload when you finish setup.
+                  </p>
+                )}
                 <p className="mt-3 text-xs text-gray-400">Your photo is securely uploaded and previewed before you complete your profile.</p>
               </div>
             )}
