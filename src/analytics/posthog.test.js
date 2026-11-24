@@ -28,7 +28,7 @@ describe('PostHog consent and privacy controls', () => {
     jest.clearAllMocks();
   });
 
-  test('does not initialize or capture before explicit consent', () => {
+  test('does not initialize or capture before explicit consent', async () => {
     expect(getAnalyticsConsent()).toBe('unset');
     await expect(initializePostHog()).resolves.toBe(false);
     expect(captureAnalyticsEvent('signup_started')).toBe(false);
