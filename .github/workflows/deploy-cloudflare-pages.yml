@@ -295,21 +295,27 @@ jobs:
           manifest="$(curl --fail --silent --show-error "$frontend_url/manifest.json")"
           jq -e 'any(.icons[]; .src == "/logo.jpg" and .type == "image/jpeg")' <<< "$manifest" >/dev/null
           verify_endpoint() {
-            local path="$1" attempt status
+            local path="$1" attempt status response_file
+            response_file="$(mktemp)"
             for attempt in 1 2 3 4 5; do
-              status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$API_ORIGIN$path" || true)"
+              status="$(curl --silent --show-error --max-time 15 --output "$response_file" --write-out '%{http_code}' "$API_ORIGIN$path" || true)"
               if [[ "$status" == "200" ]]; then
                 echo "PASS $path returned HTTP 200"
+                rm -f "$response_file"
                 return 0
               fi
               if [[ "$status" =~ ^4[0-9]{2}$ ]]; then
                 echo "::error::Staging endpoint $path returned non-retryable HTTP $status."
+                cat "$response_file"
+                rm -f "$response_file"
                 return 1
               fi
               echo "Attempt $attempt/5: $path returned HTTP ${status:-no response}; retrying."
               sleep 3
             done
-            echo "::error::Staging endpoint $path did not become healthy after 5 attempts."
+            echo "::error::Staging endpoint $path did not become healthy after 5 attempts. Last response:"
+            cat "$response_file"
+            rm -f "$response_file"
             return 1
           }
           verify_endpoint "/health"
