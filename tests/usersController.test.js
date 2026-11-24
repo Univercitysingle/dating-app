@@ -94,69 +94,7 @@ describe('Users Controller', () => {
       expect(res.statusCode).toBe(200);
       const storedUser = await User.findOne({ uid: user.uid });
       expect(storedUser.photos).toHaveLength(6);
-      expect(storedUser.photos[0].url).toMatch(new RegExp(`^photos-${user.uid}-\\d+\\.webpconst { MongoMemoryServer } = require('mongodb-memory-server');
-const mongoose = require('mongoose');
-const httpMocks = require('node-mocks-http');
-const {
-  updateCurrentUserProfile,
-  uploadPhoto,
-  updatePhotoOrder,
-  deletePhoto,
-  getUserProfile,
-} = require('../controllers/usersController');
-const User = require('../models/User');
-const { deleteFile, uploadFile } = require('../services/s3Service');
-const sharp = require('sharp');
-
-jest.mock('../services/s3Service', () => ({
-    deleteFile: jest.fn(),
-    uploadFile: jest.fn(),
-}));
-
-jest.mock('../services/socket', () => ({
-    getIO: jest.fn(() => ({
-        to: jest.fn().mockReturnThis(),
-        emit: jest.fn(),
-    })),
-}));
-
-let mongoServer;
-
-beforeAll(async () => {
-  mongoServer = await MongoMemoryServer.create();
-  const mongoUri = mongoServer.getUri();
-  await mongoose.connect(mongoUri, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  });
-});
-
-afterAll(async () => {
-  await mongoose.disconnect();
-  await mongoServer.stop();
-});
-
-describe('Users Controller', () => {
-  let user;
-
-  beforeEach(async () => {
-    jest.clearAllMocks();
-    await User.deleteMany({});
-    user = await User.create({
-      uid: 'test-user',
-      name: 'Test User',
-      email: 'user@test.com',
-      photos: [{ url: 'photo1.jpg' }, { url: 'photo2.jpg' }],
-    });
-  });
-
-  const mockLog = {
-    info: jest.fn(),
-    error: jest.fn(),
-    warn: jest.fn(),
-  };
-
-));
+      expect(storedUser.photos[0].url).toMatch(new RegExp('^photos-' + user.uid + '-\\d+\\.webp$'));
       expect(storedUser.photos.slice(1).map(photo => photo.url)).toEqual(photos.slice(1).map(photo => photo.url));
       expect(storedUser.totalPhotoSize).toBe(500 + storedUser.photos[0].size);
       expect(uploadFile).toHaveBeenCalledTimes(1);
