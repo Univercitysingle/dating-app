@@ -185,9 +185,9 @@ const Onboarding = () => {
       const pending = [];
       for (const photoUrl of photoCleanupPending.filter(url => url !== photo)) {
         try {
-          await apiClient.delete('/users/photos', { data: { photoUrl } });
+          await apiClient.delete('/users/photos', { photoUrl });
         } catch (cleanupError) {
-          if (cleanupError?.response?.status !== 404) pending.push(photoUrl);
+          if (cleanupError?.status !== 404) pending.push(photoUrl);
         }
       }
       setPhotoCleanupPending(pending);
