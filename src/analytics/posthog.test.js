@@ -67,6 +67,22 @@ describe('PostHog consent and privacy controls', () => {
     expect(capturePageView('/admin/users/private-user-id')).toBe(false);
   });
 
+  test('removes URL, referrer and location fields before transmission', () => {
+    setAnalyticsConsent('granted');
+    const beforeSend = posthog.init.mock.calls[0][1].before_send;
+    const event = {
+      event: 'page_view',
+      properties: {
+        route: '/chat/:id',
+        '$current_url': 'https://dating-app-staging.pages.dev/chat/private-room?token=secret',
+        '$referrer': 'https://private.example/',
+        '$ip': '203.0.113.10',
+        '$geoip_latitude': 25.2,
+      },
+    };
+    expect(beforeSend(event).properties).toEqual({ route: '/chat/:id' });
+  });
+
   test('revokes capture and resets the analytics identity', () => {
     setAnalyticsConsent('granted');
     expect(setAnalyticsConsent('denied')).toBe(true);
