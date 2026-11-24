@@ -50,6 +50,8 @@ import IncomingCallMonitor from './components/IncomingCallMonitor';
 import LoadingState from './components/LoadingState';
 import PUBLIC_ROUTE_SEO from './config/seoRoutes';
 import PWAExperience from './components/PWAExperience';
+import AnalyticsConsentBanner from './components/AnalyticsConsentBanner';
+import AnalyticsRouteTracker from './components/AnalyticsRouteTracker';
 
 function PrivateRoute({ children }) {
   const { user, isLoading } = useAuth();
@@ -170,6 +172,8 @@ function App() {
       <AuthProvider>
         <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <RouteSeoMetadata />
+          <AnalyticsRouteTracker />
+          <AnalyticsConsentBanner />
           <PWAExperience />
           <SocketProvider>
             <IncomingCallMonitor />
