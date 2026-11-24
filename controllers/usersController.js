@@ -428,15 +428,28 @@ const deletePhoto = async (req, res) => {
           return res.status(404).json({ error: "User not found" });
       }
 
-      if (user.photos.length <= 1) {
-          return res.status(400).json({ message: "You must have at least one photo." });
-      }
-
       const photoToDelete = user.photos.find(p => p.url && p.url.endsWith(keyToDelete));
 
       if (!photoToDelete) {
-          log.warn({ keyToDelete, photos: user.photos }, `Photo not found in user's profile.`);
+          // A previous delete can unlink the DB record successfully but fail while
+          // removing the object. Permit an idempotent retry for this user's own
+          // upload keys so abandoned objects can still be removed safely.
+          const ownedUploadPrefix = `photos-${req.user.uid}-`;
+          if (
+              keyToDelete.startsWith(ownedUploadPrefix) &&
+              /^[A-Za-z0-9._-]+$/.test(keyToDelete)
+          ) {
+              await deleteFile(keyToDelete);
+              log.info({ key: keyToDelete }, "UsersController: Retried cleanup for an unlinked photo.");
+              return res.json({ success: true, alreadyUnlinked: true });
+          }
+
+          log.warn({ keyToDelete }, "Photo not found in user's profile.");
           return res.status(404).json({ error: "Photo not found in user's profile." });
+      }
+
+      if (user.photos.length <= 1) {
+          return res.status(400).json({ message: "You must have at least one photo." });
       }
 
       // FIX: Resolve race condition by separating the pull and the size decrement.
