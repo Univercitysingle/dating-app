@@ -1,6 +1,6 @@
 # Country calling code data
 
-The onboarding selector contains 250 country and territory entries, each with an ISO 3166-1 alpha-2 identifier, display name, flag and international calling code.
+The onboarding selector contains 245 country and territory entries, each with an ISO 3166-1 alpha-2 identifier, display name, flag and international calling code.
 
 Calling-code assignments are normalized against Google's maintained libphonenumber numbering-plan metadata:
 https://github.com/google/libphonenumber/blob/master/resources/PhoneNumberMetadata.xml
