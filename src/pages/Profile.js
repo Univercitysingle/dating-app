@@ -555,7 +555,7 @@ function Profile() {
                         {isOwnProfile && (
                           <div className="lg:col-span-2">
                             <SectionCard title="Desires & Discovery">
-                              <DesiresDiscoveryPanel />
+                              <DesiresDiscoveryPanel birthday={profile.birthday} />
                             </SectionCard>
                           </div>
                         )}
