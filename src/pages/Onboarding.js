@@ -87,7 +87,7 @@ const Onboarding = () => {
           setPhoto(draft.photo || null);
           setPhotoCleanupPending(Array.isArray(draft.photoCleanupPending) ? draft.photoCleanupPending : []);
           setLocation(draft.location || null);
-          setSelectedCountry(draft.selectedCountry || 'AE');
+          setSelectedCountry(countryCallingCodes.some(item => item.iso2 === draft.selectedCountry) ? draft.selectedCountry : 'AE');
           setMobileNumber(draft.mobileNumber || '');
           setHeightFeet(draft.heightFeet || '');
           setHeightInches(draft.heightInches || '');
