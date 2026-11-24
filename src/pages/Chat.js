@@ -495,6 +495,7 @@ function Chat() {
       if (!savedMessage || !savedMessage._id) {
         throw new Error('The chat service did not confirm message persistence.');
       }
+      if (messages.length === 0) captureAnalyticsEvent('conversation_started');
       captureAnalyticsEvent('message_sent');
       pendingMessageRef.current = null;
       addMessage({
