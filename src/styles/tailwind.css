@@ -1433,7 +1433,7 @@ nav.fixed.bottom-0.left-0.right-0 {
 }
 
 .profile-page > .page-container {
-  max-width: 880px;
+  max-width: 1120px;
   padding-top: clamp(16px, 3vw, 30px);
   padding-right: clamp(14px, 3vw, 26px);
   padding-left: clamp(14px, 3vw, 26px);
