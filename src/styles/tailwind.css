@@ -6428,3 +6428,24 @@ html.dark .chat-edit-textarea {
     outline-color: Highlight;
   }
 }
+
+/* Shared typography: keep the profile's readable body font and editorial headings
+   consistent across every route, including admin and account screens. */
+html,
+body,
+button,
+input,
+textarea,
+select {
+  font-family: Inter, "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.font-serif {
+  font-family: Georgia, "Times New Roman", serif;
+}
