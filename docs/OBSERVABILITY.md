@@ -17,6 +17,12 @@ Do not add `@opentelemetry/sdk-node` to the Worker bundle. Cloudflare Workers pr
 
 To export telemetry to a third-party OTLP destination later, first create and verify the destination in the Cloudflare dashboard, then add its exact configured name to `observability.logs.destinations` and/or `observability.traces.destinations`. Do not guess destination names or put OTLP credentials in source control.
 
+## Durable Objects free-tier capacity
+
+The MongoDB connection layer uses SQLite-backed Durable Objects. Cloudflare's Workers Free plan includes 13,000 GB-s of Durable Objects duration per day; when that daily allowance is exhausted, further Durable Object operations fail until the daily reset at 00:00 UTC. The observed error `Exceeded allowed duration in Durable Objects free tier.` is an account-plan quota failure, not a MongoDB authentication or Atlas availability failure.
+
+The current staging design uses multiple MongoDB connection Durable Objects to distribute concurrent application traffic. Do not treat a successful Worker deployment as proof that MongoDB is reachable when this quota is exhausted. The staging readiness endpoint now reports `free_tier_duration_limit_exceeded` explicitly. For sustained staging validation and the planned concurrent-user target, use the Cloudflare Workers Paid plan and monitor Durable Objects duration usage and spending limits in the Cloudflare dashboard. Do not bypass the readiness probe or report the API as ready while Durable Object operations are being rejected.
+
 ## PostHog browser analytics
 
 The frontend uses Create React App, so browser-exposed build variables must use the `REACT_APP_` prefix.
