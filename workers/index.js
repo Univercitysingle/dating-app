@@ -33,6 +33,16 @@ async function deliverPushToUser(env, actorClaims, targetUid, eventKey, notifica
   }
 }
 
+function sanitizeReadinessErrorMessage(error) {
+  const message = String(error?.message || "").replace(/[\r\n\t]/g, " ").trim();
+  if (!message) return undefined;
+  return message
+    .replace(/mongodb(?:\+srv)?:\/\/[^\s"'\x60]+/gi, "mongodb://[redacted]")
+    .replace(/https?:\/\/[^\s"'\x60]+/gi, "[url redacted]")
+    .replace(/\b(password|passwd|token|secret|authorization|api[_-]?key)\b\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
+    .slice(0, 160);
+}
+
 function isCdnConfigured(env) {
   return Boolean(String(env.CDN_HOSTNAME || "").trim());
 }
@@ -800,16 +810,19 @@ export default {
         return json({ status: "not_ready", reason: "MongoDB connectivity probe is unavailable" }, 503);
       }
 
+      let probePhase = "resolve_durable_object_id";
       try {
         const id = env.MONGODB_CONNECTION.idFromName(getMongoShardName(request, env));
+        probePhase = "get_durable_object_stub";
         const connection = env.MONGODB_CONNECTION.get(id);
+        probePhase = "fetch_durable_object";
         const probe = await connection.fetch("https://internal.invalid/internal/ping", { method: "POST" });
         if (!probe.ok) {
           const diagnostic = await probe.json().catch(() => null);
           return json({
             status: "not_ready",
             dependencies: { mongodb: "unavailable" },
-            diagnostics: { mongodb: diagnostic?.reason || "probe_failed" }
+            diagnostics: { mongodb: diagnostic?.reason || "probe_failed", phase: "mongodb_ping" }
           }, 503);
         }
         return json({
@@ -825,18 +838,27 @@ export default {
         const errorType = typeof error?.name === "string" && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(error.name)
           ? error.name
           : "UnknownError";
+        const errorCode = typeof error?.code === "string" || typeof error?.code === "number"
+          ? String(error.code).slice(0, 40)
+          : undefined;
+        const errorMessage = sanitizeReadinessErrorMessage(error);
         console.error("MongoDB readiness Durable Object request failed", {
           phase: "mongodb-durable-object-probe",
+          probePhase,
           category,
           errorType,
-          code: typeof error?.code === "string" || typeof error?.code === "number" ? error.code : undefined
+          ...(errorCode ? { code: errorCode } : {}),
+          ...(errorMessage ? { message: errorMessage } : {})
         });
         return json({
           status: "not_ready",
           dependencies: { mongodb: "unavailable" },
           diagnostics: {
             mongodb: category === "database_ping_failed" ? "durable_object_probe_failed" : category,
-            errorType
+            phase: probePhase,
+            errorType,
+            ...(errorCode ? { errorCode } : {}),
+            ...(errorMessage ? { errorMessage } : {})
           }
         }, 503);
       }
