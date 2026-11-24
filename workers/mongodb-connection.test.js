@@ -26,6 +26,30 @@ test("MongoDB Durable Object readiness ping returns 503 when MongoDB is unavaila
   assert.deepEqual(await response.json(), { ok: false });
 });
 
+test("MongoDB readiness ping discards a failed client so the next probe reconnects", async () => {
+  const connection = new MongoDBConnection({}, {});
+  let attempts = 0;
+  let closed = 0;
+  connection.getClient = async () => {
+    const client = { close: async () => { closed += 1; } };
+    connection.clientPromise = Promise.resolve(client);
+    return client;
+  };
+  connection.getDatabase = () => ({
+    command: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("stale connection");
+      return { ok: 1 };
+    }
+  });
+
+  assert.deepEqual(await connection.ping(), { ok: false });
+  assert.equal(connection.clientPromise, null);
+  assert.equal(closed, 1);
+  assert.deepEqual(await connection.ping(), { ok: true });
+  assert.equal(attempts, 2);
+});
+
 test("chat message edits and deletes enforce sender ownership and preserve audited soft-delete history", async () => {
   const { ObjectId } = await import("mongodb");
   const actorId = new ObjectId();
