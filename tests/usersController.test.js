@@ -45,6 +45,10 @@ describe('Users Controller', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    // Storage helpers are asynchronous in production. Keep their mocks promise-based
+    // so controller cleanup paths can safely await and catch failures.
+    deleteFile.mockResolvedValue(undefined);
+    uploadFile.mockResolvedValue(undefined);
     await User.deleteMany({});
     user = await User.create({
       uid: 'test-user',
