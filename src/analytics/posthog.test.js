@@ -53,6 +53,8 @@ describe('PostHog consent and privacy controls', () => {
       properties: {
         route: '/chat/:id',
         '$current_url': 'https://dating-app-staging.pages.dev/chat/private-room?token=secret',
+        '$initial_pathname': '/chat/private-room',
+        '$url': 'https://dating-app-staging.pages.dev/chat/private-room',
         '$referrer': 'https://private.example/',
         '$ip': '203.0.113.10',
         '$geoip_latitude': 25.2,
