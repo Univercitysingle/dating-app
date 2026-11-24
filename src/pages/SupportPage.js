@@ -7,6 +7,7 @@ import { getUserFriendlyError } from '../utils/apiErrors';
 const SupportPage = () => {
   const [tickets, setTickets] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [subject, setSubject] = useState('');
@@ -55,8 +56,8 @@ const SupportPage = () => {
 
   const handleCreateTicket = async (e) => {
     e.preventDefault();
-    if (isLoading || !subject.trim() || !message.trim() || attachmentError) return;
-    setIsLoading(true);
+    if (isSubmitting || !subject.trim() || !message.trim() || attachmentError) return;
+    setIsSubmitting(true);
     setError(null);
     setNotice('');
     try {
@@ -96,7 +97,7 @@ const SupportPage = () => {
     } catch (err) {
       setError(getUserFriendlyError(err, 'We could not create your support request. Please try again.'));
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -151,9 +152,9 @@ const SupportPage = () => {
             <button
               type="submit"
               className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary-dark"
-              disabled={isLoading || !subject.trim() || !message.trim() || Boolean(attachmentError)}
+              disabled={isSubmitting || !subject.trim() || !message.trim() || Boolean(attachmentError)}
             >
-              {isLoading ? 'Submitting...' : 'Submit Ticket'}
+              {isSubmitting ? 'Submitting...' : 'Submit Ticket'}
             </button>
           </form>
         </div>
