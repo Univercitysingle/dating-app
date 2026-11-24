@@ -5,6 +5,7 @@ import apiClient from '../api/apiClient';
 import SwipeCard from '../components/SwipeCard';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { captureAnalyticsEvent } from '../analytics/posthog';
 import Filter from '../components/Filter';
 import { getUserFriendlyError } from '../utils/apiErrors';
 import { resolvePhotoUrl } from '../utils/media';
@@ -147,7 +148,10 @@ const SwipeDeck = () => {
     try {
       const data = await apiClient.get('/users/discover', { params: requestFilters });
       if (requestSequence !== discoverRequestSequence.current) return;
-      setUsers(Array.isArray(data) ? data : []);
+      const discoveredUsers = Array.isArray(data) ? data : [];
+      setUsers(discoveredUsers);
+      const resultBucket = discoveredUsers.length === 0 ? '0' : discoveredUsers.length < 5 ? '1-4' : discoveredUsers.length < 20 ? '5-19' : '20-plus';
+      captureAnalyticsEvent('discover_loaded', { result_bucket: resultBucket });
     } catch (err) {
       if (requestSequence !== discoverRequestSequence.current) return;
       console.error("Error fetching users for swipe deck:", err);
@@ -238,16 +242,21 @@ const SwipeDeck = () => {
     try {
       if (direction === 'right') {
         const response = await apiClient.post('/swipe/like', { userId });
+        captureAnalyticsEvent('like_sent', { like_type: 'standard' });
         if (response && response.status === 'matched') {
+          captureAnalyticsEvent('match_created', { like_type: 'standard' });
           setNewMatchInfo(selectedUser);
         }
       } else if (direction === 'superlike') {
         const response = await apiClient.post('/swipe/superlike', { userId });
+        captureAnalyticsEvent('like_sent', { like_type: 'superlike' });
         if (response && response.status === 'matched') {
+          captureAnalyticsEvent('match_created', { like_type: 'superlike' });
           setNewMatchInfo(selectedUser);
         }
       } else {
         await apiClient.post('/swipe/pass', { userId });
+        captureAnalyticsEvent('profile_passed');
       }
     } catch (err) {
       console.error("Error recording swipe:", err);
