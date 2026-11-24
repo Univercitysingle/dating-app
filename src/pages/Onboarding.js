@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../api/apiClient';
@@ -35,6 +35,10 @@ const ChoiceCard = ({ selected, onClick, children }) => (
 );
 
 const Onboarding = () => {
+  const { user, setUser } = useAuth();
+  const navigate = useNavigate();
+  const draftKey = `onboarding-draft:${user?.uid || user?._id || user?.id || 'session'}`;
+  const [draftReady, setDraftReady] = useState(false);
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [birthday, setBirthday] = useState(null);
@@ -56,9 +60,66 @@ const Onboarding = () => {
   const [lookingFor, setLookingFor] = useState('');
   const [sexualOrientation, setSexualOrientation] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const { user, setUser } = useAuth();
-  const navigate = useNavigate();
 
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(draftKey);
+      if (raw) {
+        const draft = JSON.parse(raw);
+        if (draft && draft.version === 1 && Date.now() - draft.savedAt < 12 * 60 * 60 * 1000) {
+          setStep(Math.min(Math.max(Number(draft.step) || 0, 0), steps.length - 1));
+          setName(draft.name || '');
+          setBirthday(draft.birthday ? new Date(draft.birthday) : null);
+          setGender(draft.gender || '');
+          setPreference(draft.preference || 'everyone');
+          setPersonalityType(draft.personalityType || '');
+          setPhoto(draft.photo || null);
+          setLocation(draft.location || null);
+          setSelectedCountry(draft.selectedCountry || 'AE');
+          setMobileNumber(draft.mobileNumber || '');
+          setHeightFeet(draft.heightFeet || '');
+          setHeightInches(draft.heightInches || '');
+          setEducation(draft.education || '');
+          setRelationshipGoals(draft.relationshipGoals || '');
+          setLookingFor(draft.lookingFor || '');
+          setSexualOrientation(draft.sexualOrientation || '');
+        } else {
+          window.sessionStorage.removeItem(draftKey);
+        }
+      }
+    } catch {
+      try { window.sessionStorage.removeItem(draftKey); } catch { /* Storage may be unavailable. */ }
+    }
+    setDraftReady(true);
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    try {
+      window.sessionStorage.setItem(draftKey, JSON.stringify({
+        version: 1, savedAt: Date.now(), step, name,
+        birthday: birthday ? birthday.toISOString() : null,
+        gender, preference, personalityType, photo, location,
+        selectedCountry, mobileNumber, heightFeet, heightInches,
+        education, relationshipGoals, lookingFor, sexualOrientation,
+      }));
+    } catch { /* Continue if session storage is unavailable or full. */ }
+  }, [draftReady, draftKey, step, name, birthday, gender, preference, personalityType, photo, location, selectedCountry, mobileNumber, heightFeet, heightInches, education, relationshipGoals, lookingFor, sexualOrientation]);
+
+  const focusInvalidField = (message) => {
+    const mappings = [
+      ['name, birthday and gender', 'name'],
+      ['at least 18', 'birthday'],
+      ['profile photo', 'photo-upload'],
+      ['personality type and add your education', 'personalityType'],
+      ['relationship goals and what you are looking for', 'relationshipGoals'],
+      ['sexual orientation', 'sexualOrientation'],
+      ['mobile number', 'mobileNumber'],
+      ['height', 'heightFeet'],
+    ];
+    const target = mappings.find(([phrase]) => message.toLowerCase().includes(phrase))?.[1];
+    if (target) window.requestAnimationFrame(() => document.getElementById(target)?.focus());
+  };
 
   const validateStep = () => {
     if (step === 0) {
@@ -86,6 +147,7 @@ const Onboarding = () => {
     const validationError = validateStep();
     if (validationError) {
       setError(validationError);
+      focusInvalidField(validationError);
       return;
     }
     setError(null);
@@ -103,6 +165,7 @@ const Onboarding = () => {
     const validationError = validateStep();
     if (validationError) {
       setError(validationError);
+      focusInvalidField(validationError);
       return;
     }
     setError(null);
@@ -127,6 +190,7 @@ const Onboarding = () => {
         isOnboardingComplete: true,
       });
 
+      try { window.sessionStorage.removeItem(draftKey); } catch { /* Ignore unavailable storage. */ }
       if (typeof setUser === 'function') {
         setUser(prevUser => ({
           ...prevUser,
@@ -198,26 +262,26 @@ const Onboarding = () => {
               <div className="space-y-5">
                 <div>
                   <label className={labelClass} htmlFor="name">What should we call you?</label>
-                  <input id="name" name="name" type="text" required maxLength={25} autoComplete="given-name" value={name} onChange={e => setName(e.target.value)} placeholder="Your first name" className={inputClass} />
+                  <input id="name" name="name" type="text" aria-invalid={!!error && step === 0 && !name.trim()} required maxLength={25} autoComplete="given-name" value={name} onChange={e => setName(e.target.value)} placeholder="Your first name" className={inputClass} />
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="birthday">When's your birthday?</label>
                   <DatePicker id="birthday" selected={birthday} onChange={setBirthday} maxDate={subYears(new Date(), 18)} minDate={subYears(new Date(), 100)} showYearDropdown yearDropdownItemNumber={100} scrollableYearDropdown dateFormat="dd MMMM yyyy" placeholderText="Select your date of birth" className={inputClass} wrapperClassName="block" />
                   <p className="mt-2 text-xs text-gray-400">You must be 18 or older to use Hart2Hart.</p>
                 </div>
-                <div>
-                  <span className={labelClass}>How do you identify?</span>
+                <fieldset>
+                  <legend className={labelClass}>How do you identify?</legend>
                   <div className="mt-2 grid grid-cols-3 gap-2">
                     {['Male', 'Female', 'Other'].map(value => <ChoiceCard key={value} selected={gender === value} onClick={() => setGender(value)}>{value}</ChoiceCard>)}
                   </div>
-                </div>
-                <div>
-                  <span className={labelClass}>Who would you like to see?</span>
+                </fieldset>
+                <fieldset>
+                  <legend className={labelClass}>Who would you like to see?</legend>
                   <div className="mt-2 grid grid-cols-3 gap-2">
                     {[["everyone", "Everyone"], ["Female", "Women"], ["Male", "Men"]].map(([value, label]) => <ChoiceCard key={value} selected={preference === value} onClick={() => setPreference(value)}>{label}</ChoiceCard>)}
                   </div>
                   <p className="mt-2 text-xs text-gray-500">You can change this later in your Discover preferences.</p>
-                </div>
+                </fieldset>
               </div>
             )}
 
@@ -261,36 +325,36 @@ const Onboarding = () => {
               <div className="space-y-5">
                 <div>
                   <label className={labelClass} htmlFor="personalityType">What's your personality type?</label>
-                  <select id="personalityType" required value={personalityType} onChange={e => setPersonalityType(e.target.value)} className={inputClass}>
+                  <select id="personalityType" aria-invalid={!!error && step === 2 && !personalityType} required value={personalityType} onChange={e => setPersonalityType(e.target.value)} className={inputClass}>
                     <option value="">Choose your Myers-Briggs type</option>
                     {['ISTJ', 'ISFJ', 'INFJ', 'INTJ', 'ISTP', 'ISFP', 'INFP', 'INTP', 'ESTP', 'ESFP', 'ENFP', 'ENTP', 'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ'].map(type => <option key={type} value={type}>{type}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="education">What's your education?</label>
-                  <input id="education" type="text" required value={education} onChange={e => setEducation(e.target.value)} placeholder="e.g. Bachelor's degree" className={inputClass} />
+                  <input id="education" type="text" aria-invalid={!!error && step === 2 && !education.trim()} required value={education} onChange={e => setEducation(e.target.value)} placeholder="e.g. Bachelor's degree" className={inputClass} />
                 </div>
               </div>
             )}
 
             {step === 3 && (
               <div className="space-y-6">
-                <div>
-                  <span className={labelClass}>What kind of relationship are you hoping for?</span>
+                <fieldset>
+                  <legend className={labelClass}>What kind of relationship are you hoping for?</legend>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     {['Long-term relationship', 'Long-term, open to short', 'Short-term, open to long', 'Short-term fun', 'New friends', 'Figuring it out'].map(value => <ChoiceCard key={value} selected={relationshipGoals === value} onClick={() => setRelationshipGoals(value)}>{value}</ChoiceCard>)}
                   </div>
-                </div>
-                <div>
-                  <span className={labelClass}>What are you looking for?</span>
+                </fieldset>
+                <fieldset>
+                  <legend className={labelClass}>What are you looking for?</legend>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {['Relationship', 'Casual (FWB)', 'Friendship', "Don't know yet"].map(value => <ChoiceCard key={value} selected={lookingFor === value} onClick={() => setLookingFor(value)}>{value}</ChoiceCard>)}
                   </div>
-                </div>
+                </fieldset>
                 {lookingFor === 'Casual (FWB)' && (
                   <div>
                     <label className={labelClass} htmlFor="sexualOrientation">Sexual orientation</label>
-                    <select id="sexualOrientation" required value={sexualOrientation} onChange={e => setSexualOrientation(e.target.value)} className={inputClass}>
+                    <select id="sexualOrientation" aria-invalid={!!error && step === 3 && !sexualOrientation} required value={sexualOrientation} onChange={e => setSexualOrientation(e.target.value)} className={inputClass}>
                       <option value="">Select an option</option>
                       {[
                         ['Straight / Heterosexual', 'Straight'],
@@ -323,7 +387,7 @@ const Onboarding = () => {
                     </div>
                     <div>
                       <label htmlFor="mobileNumber" className="sr-only">Mobile number without country code</label>
-                      <input id="mobileNumber" name="mobileNumber" type="tel" inputMode="numeric" autoComplete="tel-national" required value={mobileNumber} onChange={e => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 14))} maxLength={14} placeholder="50 123 4567" className={`${inputClass.replace('mt-2 ', '')} min-w-0`} />
+                      <input id="mobileNumber" name="mobileNumber" type="tel" aria-invalid={!!error && step === 4} inputMode="numeric" autoComplete="tel-national" required value={mobileNumber} onChange={e => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 14))} maxLength={14} placeholder="50 123 4567" className={`${inputClass.replace('mt-2 ', '')} min-w-0`} />
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-gray-400">Select your country code, then enter your mobile number. Do not include the country code again.</p>
