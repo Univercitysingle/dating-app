@@ -277,7 +277,7 @@ const StorePage = () => {
       <section aria-labelledby="subscription-plans-heading" className="mb-12">
         <div className="mb-5">
           <h2 id="subscription-plans-heading" className="text-2xl font-bold text-gray-900">Choose your membership</h2>
-          <p className="mt-1 text-sm text-gray-500">Choose a membership and complete payment securely through WebXPay. All prices are in USD. Checkout is available only when the payment service confirms USD settlement approval.</p>
+          <p className="mt-1 text-sm text-gray-500">Choose the membership that suits you. All prices are shown in USD. You’ll be redirected to a secure payment page to complete your purchase.</p>
         </div>
         {currentEntitlements && (
           <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700" aria-live="polite">
@@ -351,7 +351,7 @@ const StorePage = () => {
       <section aria-labelledby="passes-heading" className="mb-12">
         <div className="mb-5">
           <h2 id="passes-heading" className="text-2xl font-bold text-gray-900">Optional passes</h2>
-          <p className="mt-1 text-sm text-gray-500">Purchase a pass separately from your membership. Access starts only after WebXPay confirms successful USD settlement.</p>
+          <p className="mt-1 text-sm text-gray-500">Add a pass to your account whenever you need it. Your access begins once your payment is confirmed.</p>
         </div>
         {currentEntitlements?.optionalPasses?.length > 0 && (
           <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700" aria-live="polite">
@@ -383,7 +383,7 @@ const StorePage = () => {
       <section aria-labelledby="store-items-heading">
         <div className="mb-5">
           <h2 id="store-items-heading" className="text-2xl font-bold text-gray-900">One-time extras</h2>
-          <p className="mt-1 text-sm text-gray-500">Buy Super Likes, Undo Swipes and 30-minute Profile Boosts separately. Credits or boost time are added only after WebXPay confirms successful USD payment.</p>
+          <p className="mt-1 text-sm text-gray-500">Pick up extra Super Likes, Undo Swipes or a 30-minute Profile Boost whenever you need them. Your extras are added after your payment is confirmed.</p>
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {storeItems.map((item) => (
