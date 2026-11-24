@@ -59,9 +59,23 @@ const StorePage = () => {
         ]);
         if (cancelled) return;
         if (subscriptionsResult.status === 'fulfilled') {
-          setCurrentSubscription(subscriptionsResult.value.find((s) => s.status === 'active') || null);
+          const payload = subscriptionsResult.value;
+          const subscriptions = Array.isArray(payload)
+            ? payload
+            : Array.isArray(payload?.subscriptions)
+              ? payload.subscriptions
+              : Array.isArray(payload?.data)
+                ? payload.data
+                : [];
+          setCurrentSubscription(
+            subscriptions.find((subscription) => subscription?.status === 'active') ||
+            (payload?.status === 'active' ? payload : null)
+          );
         }
-        if (entitlementsResult.status === 'fulfilled') setCurrentEntitlements(entitlementsResult.value);
+        if (entitlementsResult.status === 'fulfilled') {
+          const payload = entitlementsResult.value;
+          setCurrentEntitlements(payload?.entitlements || payload);
+        }
       } catch (error) {
         if (!cancelled) {
           setNotification({ show: true, message: 'Could not fetch subscription status. You can still browse the store.', type: 'error' });
