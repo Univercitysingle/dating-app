@@ -55,8 +55,8 @@ The Pages `_headers` policy allows only `https://us.i.posthog.com` and `https://
 
 1. Confirm Worker logs and traces appear in Cloudflare staging.
 2. Confirm the production Worker has logs and traces enabled after deployment.
-3. Add PostHog project key and regional host as Cloudflare Pages build environment variables.
-4. Verify the Pages build includes the public project key and US host.
+3. Verify the Cloudflare Pages workflow passes the public project key and US host to the build.
+4. Confirm the deployed Pages build contains the configured public project key and US host.
 5. Test accept, reject and revoke flows, including returning to Privacy Settings.
 6. Verify no prohibited personal or sensitive data is present in captured events and no raw identifiers appear in route properties.
 7. Verify the Content Security Policy permits only the required PostHog API and asset endpoints.
