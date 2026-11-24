@@ -7546,7 +7546,12 @@ export class MongoDBConnection {
     // Cloning preserves the request body for the route handler below.
     const guardBody = await request.clone().json().catch(() => null);
     const authenticatedUid = guardBody?.claims?.sub;
-    if (typeof authenticatedUid === "string" && authenticatedUid && guardBody?.claims?.role !== "superadmin") {
+    // The profile route performs its own identity provisioning and account-state
+    // checks in findOrCreateUserFromClaims/getCurrentUserProfile. Running the
+    // generic gate first duplicates a MongoDB read and can turn a valid sign-in
+    // into a 503 before the profile handler can recover or provision the user.
+    if (typeof authenticatedUid === "string" && authenticatedUid &&
+        guardBody?.claims?.role !== "superadmin" && url.pathname !== "/internal/profile") {
       // Enforce verified email and account restrictions centrally so a
       // suspended or unverified identity cannot use a less restrictive route.
       // Firebase phone sign-in proves control of a phone number rather than an
