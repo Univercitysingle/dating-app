@@ -19,7 +19,7 @@ const premiumAuthMiddleware = require('../middleware/premiumAuthMiddleware');
 const multer = require("multer");
 
 // Validation Parameters
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif'];
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 const MAX_AUDIO_SIZE = 5 * 1024 * 1024; // 5MB
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
 
