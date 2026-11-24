@@ -124,10 +124,10 @@ const DarkFantasyPage = () => {
     setVideoRoomBusy(true); setError(''); setNotice('');
     try {
       const response = await apiClient.post('/video-rooms/' + encodeURIComponent(roomId) + '/ticket', {});
-      if (typeof response !== 'string' || !response.trim()) throw new Error('WebXPay checkout form was not returned.');
+      if (typeof response !== 'string' || !response.trim()) throw new Error('Secure checkout could not be started.');
       const parsed = new DOMParser().parseFromString(response, 'text/html');
       const gatewayForm = parsed.querySelector('form');
-      if (!gatewayForm?.action) throw new Error('Invalid WebXPay checkout form.');
+      if (!gatewayForm?.action) throw new Error('The payment page returned an invalid checkout form.');
       const gatewayUrl = new URL(gatewayForm.action);
       if (gatewayUrl.protocol !== 'https:' || !['stagingxpay.info', 'govpay.webxpay.com'].includes(gatewayUrl.hostname)) {
         throw new Error('Unapproved payment gateway URL.');
@@ -146,7 +146,7 @@ const DarkFantasyPage = () => {
       document.body.appendChild(form);
       form.requestSubmit();
     } catch (e) {
-      setError(e.data?.error || e.message || 'Could not start WebXPay checkout.');
+      setError(e.data?.error || e.message || 'Could not start secure checkout.');
       setVideoRoomBusy(false);
     }
   };
