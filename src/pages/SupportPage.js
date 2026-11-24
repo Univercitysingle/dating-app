@@ -13,6 +13,7 @@ const SupportPage = () => {
   const [message, setMessage] = useState('');
   const [attachments, setAttachments] = useState([]);
   const [attachmentError, setAttachmentError] = useState('');
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     fetchTickets();
@@ -54,32 +55,46 @@ const SupportPage = () => {
 
   const handleCreateTicket = async (e) => {
     e.preventDefault();
+    if (isLoading || !subject.trim() || !message.trim() || attachmentError) return;
     setIsLoading(true);
     setError(null);
+    setNotice('');
     try {
-      const ticket = await apiClient.post('/support-tickets', { subject, message });
+      const ticket = await apiClient.post('/support-tickets', { subject: subject.trim(), message: message.trim() });
+      let attachmentFailed = false;
       if (attachments.length) {
-        const uploaded = [];
-        for (const file of attachments) {
-          const form = new FormData();
-          form.append('ticketId', ticket._id);
-          form.append('file', file);
-          const result = await apiClient.post('/support-attachments', form);
-          uploaded.push(result.attachment);
+        try {
+          const uploaded = [];
+          for (const file of attachments) {
+            const form = new FormData();
+            form.append('ticketId', ticket._id);
+            form.append('file', file);
+            const result = await apiClient.post('/support-attachments', form);
+            if (result?.attachment) uploaded.push(result.attachment);
+          }
+          if (uploaded.length) {
+            await apiClient.post('/support-tickets/' + ticket._id + '/messages', {
+              message: 'Attachments added to this ticket.',
+              attachments: uploaded
+            });
+          }
+        } catch (attachmentUploadError) {
+          attachmentFailed = true;
         }
-        await apiClient.post('/support-tickets/' + ticket._id + '/messages', {
-          message: 'Attachments added to this ticket.',
-          attachments: uploaded
-        });
       }
       setShowCreateForm(false);
       setSubject('');
       setMessage('');
       setAttachments([]);
       setAttachmentError('');
+      const input = document.getElementById('support-attachments');
+      if (input) input.value = '';
       await fetchTickets();
+      setNotice(attachmentFailed
+        ? 'Your ticket was created, but its attachments could not all be uploaded. Open the ticket to add them again.'
+        : 'Your support ticket has been created.');
     } catch (err) {
-      setError(getUserFriendlyError(err, 'We could not submit your support request. Please try again.'));
+      setError(getUserFriendlyError(err, 'We could not create your support request. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -87,7 +102,7 @@ const SupportPage = () => {
 
   return (
     <div className="container mx-auto px-4 sm:px-8 py-8">
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h1 className="text-2xl font-semibold">Support Tickets</h1>
         <button
           onClick={() => setShowCreateForm(!showCreateForm)}
@@ -96,6 +111,8 @@ const SupportPage = () => {
           {showCreateForm ? 'Cancel' : 'Create New Ticket'}
         </button>
       </div>
+
+      {notice && <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{notice}</p>}
 
       {showCreateForm && (
         <div className="bg-white p-6 rounded-lg shadow-md mb-8">
@@ -150,8 +167,8 @@ const SupportPage = () => {
       <div className="space-y-4">
         {tickets.map((ticket) => (
           <Link to={`/support/tickets/${ticket._id}`} key={ticket._id} className="block bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-            <div className="flex justify-between">
-              <h2 className="text-lg font-semibold text-primary-dark">{ticket.subject}</h2>
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+              <h2 className="min-w-0 break-words text-lg font-semibold text-primary-dark">{ticket.subject}</h2>
               <span className={`px-3 py-1 text-sm rounded-full ${
                 ticket.status === 'Open' ? 'bg-green-200 text-green-800' :
                 ticket.status === 'In Progress' ? 'bg-yellow-200 text-yellow-800' :
