@@ -73,7 +73,7 @@ const Onboarding = () => {
     }
     if (step === 4) {
       const nationalNumber = mobileNumber.replace(/\D/g, '');
-      if (nationalNumber.length < 6 || nationalNumber.length > 14 || countryCode.replace(/\\D/g, '').length + nationalNumber.length > 15) return 'Enter a valid mobile number without the country code.';
+      if (nationalNumber.length < 6 || nationalNumber.length > 14 || countryCode.replace(/\D/g, '').length + nationalNumber.length > 15) return 'Enter a valid mobile number without the country code.';
       if (/^(\d)\1{5,}$/.test(nationalNumber)) return 'Please enter a valid mobile number.';
       const feet = Number(heightFeet);
       const inches = Number(heightInches);
