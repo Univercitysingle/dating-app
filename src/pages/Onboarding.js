@@ -55,6 +55,11 @@ const Onboarding = () => {
   const [selectedCountry, setSelectedCountry] = useState('AE');
   const [countrySearch, setCountrySearch] = useState('');
   const countryCode = countryCallingCodes.find(item => item.iso2 === selectedCountry)?.code || '+971';
+  const mobileDigits = mobileNumber.replace(/\D/g, '');
+  const countryDigits = countryCode.replace(/\D/g, '');
+  const isMobileNumberInvalid = mobileDigits.length < 6 || mobileDigits.length > 14 || countryDigits.length + mobileDigits.length > 15 || /^(\d)\1{5,}$/.test(mobileDigits);
+  const isHeightFeetInvalid = !heightFeet || !Number.isInteger(Number(heightFeet)) || Number(heightFeet) < 3 || Number(heightFeet) > 8;
+  const isHeightInchesInvalid = !heightInches || !Number.isInteger(Number(heightInches)) || Number(heightInches) < 0 || Number(heightInches) > 11;
   const normalizedCountrySearch = countrySearch.trim().toLowerCase();
   const matchingCountries = countryCallingCodes.filter(item => (
     `${item.country} ${item.iso2} ${item.code}`.toLowerCase().includes(normalizedCountrySearch)
@@ -129,12 +134,7 @@ const Onboarding = () => {
     } else if (step === 3) {
       target = !relationshipGoals ? 'relationshipGoals' : !lookingFor ? 'lookingFor-Relationship' : 'sexualOrientation';
     } else if (step === 4) {
-      const digits = mobileNumber.replace(/\D/g, '');
-      const invalidPhone = digits.length < 6 || digits.length > 14 || countryCode.replace(/\D/g, '').length + digits.length > 15 || /^(\d)\1{5,}$/.test(digits);
-      const feet = Number(heightFeet);
-      const inches = Number(heightInches);
-      const invalidFeet = !heightFeet || !Number.isInteger(feet) || feet < 3 || feet > 8;
-      target = invalidPhone ? 'mobileNumber' : invalidFeet ? 'heightFeet' : 'heightInches';
+      target = isMobileNumberInvalid ? 'mobileNumber' : isHeightFeetInvalid ? 'heightFeet' : 'heightInches';
     }
     if (target) window.requestAnimationFrame(() => document.getElementById(target)?.focus());
   };
@@ -151,12 +151,8 @@ const Onboarding = () => {
       if (lookingFor === 'Casual (FWB)' && !sexualOrientation) return 'Please select your sexual orientation.';
     }
     if (step === 4) {
-      const nationalNumber = mobileNumber.replace(/\D/g, '');
-      if (nationalNumber.length < 6 || nationalNumber.length > 14 || countryCode.replace(/\D/g, '').length + nationalNumber.length > 15) return 'Enter a valid mobile number without the country code.';
-      if (/^(\d)\1{5,}$/.test(nationalNumber)) return 'Please enter a valid mobile number.';
-      const feet = Number(heightFeet);
-      const inches = Number(heightInches);
-      if (!heightFeet || !heightInches || !Number.isInteger(feet) || !Number.isInteger(inches) || feet < 3 || feet > 8 || inches < 0 || inches > 11) return 'Enter a valid height in whole feet and inches.';
+      if (isMobileNumberInvalid) return 'Enter a valid mobile number without the country code.';
+      if (isHeightFeetInvalid || isHeightInchesInvalid) return 'Enter a valid height in whole feet and inches.';
     }
     return null;
   };
@@ -461,7 +457,7 @@ const Onboarding = () => {
                     </div>
                     <div>
                       <label htmlFor="mobileNumber" className="sr-only">Mobile number without country code</label>
-                      <input id="mobileNumber" name="mobileNumber" type="tel" aria-invalid={!!error && step === 4} inputMode="numeric" autoComplete="tel-national" required value={mobileNumber} onChange={e => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 14))} maxLength={14} placeholder="50 123 4567" className={`${inputClass.replace('mt-2 ', '')} min-w-0`} />
+                      <input id="mobileNumber" name="mobileNumber" type="tel" aria-invalid={!!error && step === 4 && isMobileNumberInvalid} inputMode="numeric" autoComplete="tel-national" required value={mobileNumber} onChange={e => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 14))} maxLength={14} placeholder="50 123 4567" className={`${inputClass.replace('mt-2 ', '')} min-w-0`} />
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-gray-400">Select your country code, then enter your mobile number. Do not include the country code again.</p>
@@ -469,8 +465,8 @@ const Onboarding = () => {
                 <div>
                   <span className={labelClass}>Your height</span>
                   <div className="mt-2 grid grid-cols-2 gap-3">
-                    <div><label htmlFor="heightFeet" className="text-xs text-gray-500">Feet</label><input id="heightFeet" type="number" aria-invalid={!!error && step === 4 && (!heightFeet || !Number.isInteger(Number(heightFeet)) || Number(heightFeet) < 3 || Number(heightFeet) > 8)} inputMode="numeric" step="1" min="3" max="8" value={heightFeet} onChange={e => setHeightFeet(e.target.value)} placeholder="5" className={inputClass} /></div>
-                    <div><label htmlFor="heightInches" className="text-xs text-gray-500">Inches</label><input id="heightInches" type="number" aria-invalid={!!error && step === 4 && (!heightInches || !Number.isInteger(Number(heightInches)) || Number(heightInches) < 0 || Number(heightInches) > 11)} inputMode="numeric" step="1" min="0" max="11" value={heightInches} onChange={e => setHeightInches(e.target.value)} placeholder="8" className={inputClass} /></div>
+                    <div><label htmlFor="heightFeet" className="text-xs text-gray-500">Feet</label><input id="heightFeet" type="number" aria-invalid={!!error && step === 4 && isHeightFeetInvalid} inputMode="numeric" step="1" min="3" max="8" value={heightFeet} onChange={e => setHeightFeet(e.target.value)} placeholder="5" className={inputClass} /></div>
+                    <div><label htmlFor="heightInches" className="text-xs text-gray-500">Inches</label><input id="heightInches" type="number" aria-invalid={!!error && step === 4 && isHeightInchesInvalid} inputMode="numeric" step="1" min="0" max="11" value={heightInches} onChange={e => setHeightInches(e.target.value)} placeholder="8" className={inputClass} /></div>
                   </div>
                 </div>
                 <div className="rounded-xl border border-gray-200 p-4">
