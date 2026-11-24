@@ -805,7 +805,12 @@ export default {
         const connection = env.MONGODB_CONNECTION.get(id);
         const probe = await connection.fetch("https://internal.invalid/internal/ping", { method: "POST" });
         if (!probe.ok) {
-          return json({ status: "not_ready", dependencies: { mongodb: "unavailable" } }, 503);
+          const diagnostic = await probe.json().catch(() => null);
+          return json({
+            status: "not_ready",
+            dependencies: { mongodb: "unavailable" },
+            diagnostics: { mongodb: diagnostic?.reason || "probe_failed" }
+          }, 503);
         }
         return json({
           status: "ready",
@@ -816,7 +821,11 @@ export default {
           }
         });
       } catch {
-        return json({ status: "not_ready", dependencies: { mongodb: "unavailable" } }, 503);
+        return json({
+          status: "not_ready",
+          dependencies: { mongodb: "unavailable" },
+          diagnostics: { mongodb: "durable_object_probe_failed" }
+        }, 503);
       }
     }
 
