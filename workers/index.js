@@ -1609,8 +1609,25 @@ export default {
           await requestCdnObject(env, key, "DELETE", { "Origin": env.FRONTEND_URL ? new URL(env.FRONTEND_URL).origin : url.origin }, undefined, claims).catch(() => {});
           return json(result, metadataResponse.status);
         }
+        if (typeof result.replacedPhotoKey === "string" && result.replacedPhotoKey.startsWith("photos-" + claims.sub + "-")) {
+          const cleanup = await requestCdnObject(
+            env,
+            result.replacedPhotoKey,
+            "DELETE",
+            { "Origin": env.FRONTEND_URL ? new URL(env.FRONTEND_URL).origin : url.origin },
+            undefined,
+            claims
+          ).catch(() => null);
+          if (!cleanup || !cleanup.ok) {
+            console.warn("Replaced onboarding photo cleanup did not complete", {
+              uid: claims.sub,
+              status: cleanup?.status || "unavailable"
+            });
+          }
+        }
+        const { replacedPhotoKey, ...publicResult } = result;
         return json({
-          ...result,
+          ...publicResult,
           fileUrl: key,
           cdnUrl,
           size: file.size
