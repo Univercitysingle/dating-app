@@ -90,10 +90,13 @@ const SupportPage = () => {
       setAttachmentError('');
       const input = document.getElementById('support-attachments');
       if (input) input.value = '';
-      await fetchTickets({ showLoading: false });
       setNotice(attachmentFailed
         ? 'Your ticket was created, but its attachments could not all be uploaded. Open the ticket to add them again.'
         : 'Your support ticket has been created.');
+      // Refresh in the background after confirming ticket creation. The initial
+      // ticket request may still be pending, so success feedback must not wait
+      // for either list request to settle.
+      void fetchTickets({ showLoading: false });
     } catch (err) {
       setError(getUserFriendlyError(err, 'We could not create your support request. Please try again.'));
     } finally {
