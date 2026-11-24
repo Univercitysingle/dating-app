@@ -53,6 +53,9 @@ const Onboarding = () => {
   const [location, setLocation] = useState(null);
   const [error, setError] = useState(null);
   const [selectedCountry, setSelectedCountry] = useState('AE');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [heightFeet, setHeightFeet] = useState('');
+  const [heightInches, setHeightInches] = useState('');
   const [countrySearch, setCountrySearch] = useState('');
   const countryCode = countryCallingCodes.find(item => item.iso2 === selectedCountry)?.code || '+971';
   const mobileDigits = mobileNumber.replace(/\D/g, '');
@@ -67,9 +70,6 @@ const Onboarding = () => {
   const filteredCountries = normalizedCountrySearch
     ? [...matchingCountries, ...countryCallingCodes.filter(item => item.iso2 === selectedCountry && !matchingCountries.some(match => match.iso2 === item.iso2))]
     : countryCallingCodes;
-  const [mobileNumber, setMobileNumber] = useState('');
-  const [heightFeet, setHeightFeet] = useState('');
-  const [heightInches, setHeightInches] = useState('');
   const [education, setEducation] = useState('');
   const [relationshipGoals, setRelationshipGoals] = useState('');
   const [lookingFor, setLookingFor] = useState('');
