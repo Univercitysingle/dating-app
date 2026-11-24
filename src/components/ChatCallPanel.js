@@ -714,6 +714,7 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
         const next = result?.call || null;
         if (!next || !['ringing', 'accepted'].includes(next.status)) {
           if (callRef.current) {
+            if (callRef.current.status === 'accepted') captureAnalyticsEvent('call_completed');
             cleanupMedia();
             callRef.current = null;
             setCall(null);
@@ -723,7 +724,10 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
         }
         const current = callRef.current;
         if (!current || String(current._id) !== String(next._id)) {
-          if (current) cleanupMedia();
+          if (current) {
+            if (current.status === 'accepted') captureAnalyticsEvent('call_completed');
+            cleanupMedia();
+          }
           seenSignalsRef.current = new Set();
           callRef.current = next;
           setCall(next);
