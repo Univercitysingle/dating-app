@@ -59,6 +59,13 @@ describe('Profile page', () => {
     apiClient.get.mockResolvedValue(mockUser);
   });
 
+  it('does not request Desires & Discovery until an adult date of birth is present', async () => {
+    renderWithProviders(<Profile />);
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/users/me'));
+    expect(apiClient.get).not.toHaveBeenCalledWith('/users/me/desires');
+    expect(screen.getByText('Add your date of birth to continue')).toBeInTheDocument();
+  });
+
   it('renders the Tinder-inspired profile header, completion meter and section tabs', async () => {
     renderWithProviders(<Profile />);
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/users/me'));
