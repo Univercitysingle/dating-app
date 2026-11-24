@@ -20,8 +20,8 @@ const SupportPage = () => {
     fetchTickets();
   }, []);
 
-  const fetchTickets = async () => {
-    setIsLoading(true);
+  const fetchTickets = async ({ showLoading = true } = {}) => {
+    if (showLoading) setIsLoading(true);
     setError(null);
     try {
       const response = await apiClient.get('/support-tickets');
@@ -30,7 +30,7 @@ const SupportPage = () => {
     } catch (err) {
       setError(getUserFriendlyError(err, 'We could not load your support tickets. Please try again.'));
     } finally {
-      setIsLoading(false);
+      if (showLoading) setIsLoading(false);
     }
   };
 
@@ -90,7 +90,7 @@ const SupportPage = () => {
       setAttachmentError('');
       const input = document.getElementById('support-attachments');
       if (input) input.value = '';
-      await fetchTickets();
+      await fetchTickets({ showLoading: false });
       setNotice(attachmentFailed
         ? 'Your ticket was created, but its attachments could not all be uploaded. Open the ticket to add them again.'
         : 'Your support ticket has been created.');
