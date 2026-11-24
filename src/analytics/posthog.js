@@ -1,4 +1,13 @@
-import posthog from 'posthog-js/dist/module.no-external';
+let posthogClient = null;
+
+function getPostHogClient() {
+  if (!posthogClient) {
+    // Load only after consent. Webpack bundles this import, while Jest can test
+    // unrelated application modules without parsing the SDK's ESM distribution.
+    posthogClient = require('posthog-js/dist/module.no-external').default;
+  }
+  return posthogClient;
+}
 
 export const ANALYTICS_CONSENT_EVENT = 'hart2hart:analytics-consent-changed';
 const CONSENT_STORAGE_KEY = 'hart2hart:analytics-consent:v1';
@@ -139,7 +148,7 @@ export function initializePostHog() {
 
   try {
     if (!initialized) {
-      posthog.init(config.token, {
+      getPostHogClient().init(config.token, {
         api_host: config.host,
         defaults: '2026-08-30',
         autocapture: false,
@@ -165,9 +174,10 @@ export function initializePostHog() {
       });
       initialized = true;
     }
-    if (typeof posthog.has_opted_out_capturing !== 'function' ||
-        posthog.has_opted_out_capturing()) {
-      posthog.opt_in_capturing({ captureEventName: false });
+    const client = getPostHogClient();
+    if (typeof client.has_opted_out_capturing !== 'function' ||
+        client.has_opted_out_capturing()) {
+      client.opt_in_capturing({ captureEventName: false });
     }
     return true;
   } catch {
@@ -191,9 +201,10 @@ export function setAnalyticsConsent(status) {
     initializePostHog();
   } else if (initialized) {
     try {
-      posthog.opt_out_capturing();
-      posthog.reset();
-      posthog.opt_out_capturing();
+      const client = getPostHogClient();
+      client.opt_out_capturing();
+      client.reset();
+      client.opt_out_capturing();
     } catch {
       // Consent is persisted locally even if the SDK cannot be reached.
     }
@@ -211,7 +222,7 @@ export function captureAnalyticsEvent(eventName, properties = {}) {
   const safeProperties = sanitizeEventProperties(eventName, properties);
   if (safeProperties === null) return false;
   try {
-    posthog.capture(eventName, safeProperties);
+    getPostHogClient().capture(eventName, safeProperties);
     return true;
   } catch {
     return false;
@@ -244,7 +255,7 @@ export async function identifyAnalyticsUser(userId) {
   const hashedId = await hashAnalyticsUserId(userId);
   if (!hashedId || hashedId === currentIdentity) return Boolean(hashedId);
   try {
-    posthog.identify('h2h_' + hashedId);
+    getPostHogClient().identify('h2h_' + hashedId);
     currentIdentity = hashedId;
     return true;
   } catch {
@@ -255,7 +266,7 @@ export async function identifyAnalyticsUser(userId) {
 export function resetAnalyticsIdentity() {
   if (!initialized) return;
   try {
-    posthog.reset();
+    getPostHogClient().reset();
   } catch {
     // Logout must never depend on analytics being available.
   }
