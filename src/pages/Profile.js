@@ -61,7 +61,8 @@ function Profile() {
   const [fetchError, setFetchError] = useState(null);
   const [profileRetry, setProfileRetry] = useState(0);
   const [activeTab, setActiveTab] = useState('profile');
-  const [mobileCountryCode, setMobileCountryCode] = useState('+971');
+  const [mobileCountry, setMobileCountry] = useState('AE');
+  const mobileCountryCode = countryCallingCodes.find(item => item.iso2 === mobileCountry)?.code || '+971';
   const [mobileNationalNumber, setMobileNationalNumber] = useState('');
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [reportCategory, setReportCategory] = useState('harassment_or_bullying');
@@ -113,9 +114,9 @@ function Profile() {
         if (cancelled) return;
         setProfile(data);
         const savedMobile = typeof data.mobileNumber === 'string' ? data.mobileNumber : '';
-        const matchingCallingCode = countryCallingCodes.map(item => item.code).sort((a, b) => b.length - a.length).find(code => savedMobile.startsWith(code));
-        setMobileCountryCode(matchingCallingCode || '+971');
-        setMobileNationalNumber(matchingCallingCode ? savedMobile.slice(matchingCallingCode.length).replace(/\D/g, '') : savedMobile.replace(/\D/g, ''));
+        const matchingCountry = countryCallingCodes.slice().sort((a, b) => b.code.length - a.code.length).find(item => savedMobile.startsWith(item.code));
+        setMobileCountry(matchingCountry?.iso2 || 'AE');
+        setMobileNationalNumber(matchingCountry ? savedMobile.slice(matchingCountry.code.length).replace(/\D/g, '') : savedMobile.replace(/\D/g, ''));
         setEditableFields({
           education: data.education || '',
           birthday: toDateInputValue(data.birthday),
@@ -416,8 +417,8 @@ function Profile() {
                                     <div>
                                         <label htmlFor="mobileNumber" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">Mobile Number</label>
                                         <div className="mt-1 grid grid-cols-[minmax(145px,0.9fr)_minmax(0,1.5fr)] gap-2">
-                                            <select id="mobileCountryCode" aria-label="Country calling code" autoComplete="tel-country-code" value={mobileCountryCode} onChange={event => setMobileCountryCode(event.target.value)} className="block w-full rounded-md border-gray-300 bg-white text-sm shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 dark:bg-neutral-700 dark:border-neutral-600 dark:text-neutral-50">
-                                                {countryCallingCodes.map((item, index) => <option key={`${item.country}-${index}`} value={item.code}>{item.flag} {item.country} ({item.code})</option>)}
+                                            <select id="mobileCountryCode" aria-label="Country calling code" autoComplete="tel-country-code" value={mobileCountry} onChange={event => setMobileCountry(event.target.value)} className="block w-full rounded-md border-gray-300 bg-white text-sm shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 dark:bg-neutral-700 dark:border-neutral-600 dark:text-neutral-50">
+                                                {countryCallingCodes.map((item, index) => <option key={item.iso2} value={item.iso2}>{item.flag} {item.country} ({item.code})</option>)}
                                             </select>
                                             <input type="tel" id="mobileNumber" inputMode="numeric" autoComplete="tel-national" aria-label="Mobile number without country code" value={mobileNationalNumber} onChange={event => setMobileNationalNumber(event.target.value.replace(/\D/g, '').slice(0, 14))} placeholder="50 123 4567" className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 dark:bg-neutral-700 dark:border-neutral-600 dark:text-neutral-50" maxLength="14"/>
                                         </div>
