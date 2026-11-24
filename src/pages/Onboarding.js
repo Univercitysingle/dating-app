@@ -388,17 +388,39 @@ const Onboarding = () => {
 
             {step === 2 && (
               <div className="space-y-5">
-                <div>
-                  <label className={labelClass} htmlFor="personalityType">What's your personality type?</label>
-                  <select id="personalityType" aria-invalid={!!error && step === 2 && !personalityType} required value={personalityType} onChange={e => setPersonalityType(e.target.value)} className={inputClass}>
-                    <option value="">Choose your Myers-Briggs type</option>
-                    {personalityTypes.map(([type, meaning]) => <option key={type} value={type}>{type} · {meaning}</option>)}
-                  </select>
-                  <p className="mt-2 text-xs leading-5 text-gray-500">
-                    {personalityTypes.find(([type]) => type === personalityType)?.[2] || 'Each type has a short description to help you choose. These are general preferences, not fixed labels.'}
+                <fieldset aria-invalid={!!error && step === 2 && !personalityType}>
+                  <legend className={labelClass}>What's your personality type?</legend>
+                  <p className="mt-1 text-sm leading-5 text-gray-500">
+                    Choose the type that feels most like you. Each option includes a quick description.
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-gray-400">Not sure which type fits you? You can learn about the 16 types before choosing. Personality types are a self-reflection tool, not a complete description of who you are.</p>
-                </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Choose your Myers-Briggs personality type">
+                    {personalityTypes.map(([type, title, description], index) => {
+                      const selected = personalityType === type;
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          id={index === 0 ? 'personalityType' : `personality-type-${type}`}
+                          aria-pressed={selected}
+                          aria-invalid={!!error && step === 2 && !personalityType}
+                          onClick={() => setPersonalityType(type)}
+                          className={`min-h-[112px] rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500 focus-visible:ring-offset-2 ${
+                            selected
+                              ? 'border-pink-500 bg-pink-50 shadow-sm'
+                              : 'border-gray-200 bg-white hover:border-pink-300 hover:bg-pink-50/40'
+                          }`}
+                        >
+                          <span className={`block text-base font-bold tracking-wide ${selected ? 'text-pink-700' : 'text-gray-900'}`}>{type}</span>
+                          <span className="mt-1 block text-xs font-semibold leading-4 text-gray-800">{title}</span>
+                          <span className="mt-1 block text-xs leading-4 text-gray-500">{description}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-3 text-xs leading-5 text-gray-400">
+                    These descriptions are just a guide, not a label. You can change your personality type later.
+                  </p>
+                </fieldset>
                 <div>
                   <label className={labelClass} htmlFor="education">What's your education?</label>
                   <input id="education" type="text" aria-invalid={!!error && step === 2 && !education.trim()} required value={education} onChange={e => setEducation(e.target.value)} placeholder="e.g. Bachelor's degree" className={inputClass} />
