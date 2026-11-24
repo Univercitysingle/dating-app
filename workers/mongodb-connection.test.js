@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MongoDBConnection, getMongoPoolSize, buildMembershipEntitlements } from "./mongodb-connection.js";
+import { MongoDBConnection, getMongoPoolSize, buildMembershipEntitlements, classifyMongoConnectionError } from "./mongodb-connection.js";
 import Worker, { getMongoShardName } from "./index.js";
+
+test("MongoDB connection errors are reduced to safe diagnostic categories", () => {
+  assert.equal(classifyMongoConnectionError({ name: "MongoServerSelectionError", message: "Server selection timed out" }), "connection_timeout");
+  assert.equal(classifyMongoConnectionError({ name: "MongoServerError", code: 18, message: "Authentication failed" }), "authentication_failed");
+  assert.equal(classifyMongoConnectionError({ name: "Error", code: "ENOTFOUND", message: "getaddrinfo ENOTFOUND cluster.example" }), "dns_resolution_failed");
+  assert.equal(classifyMongoConnectionError({ name: "MongoNetworkError", message: "socket closed" }), "network_error");
+  assert.equal(classifyMongoConnectionError({ name: "Error", message: "MongoDB configuration is missing" }), "missing_configuration");
+  assert.equal(classifyMongoConnectionError({ name: "Error", message: "Unexpected failure" }), "database_ping_failed");
+});
 
 test("MongoDB Durable Object exposes an unauthenticated readiness ping", async () => {
   const connection = new MongoDBConnection({}, {});
@@ -43,7 +52,7 @@ test("MongoDB readiness ping discards a failed client so the next probe reconnec
     }
   });
 
-  assert.deepEqual(await connection.ping(), { ok: false });
+  assert.deepEqual(await connection.ping(), { ok: false, reason: "database_ping_failed" });
   assert.equal(connection.clientPromise, null);
   assert.equal(closed, 1);
   assert.deepEqual(await connection.ping(), { ok: true });
