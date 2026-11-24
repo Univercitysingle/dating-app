@@ -220,10 +220,12 @@ export function captureAnalyticsEvent(eventName, properties = {}) {
   if (getAnalyticsConsent() !== 'granted') return false;
   const safeProperties = sanitizeEventProperties(eventName, properties);
   if (safeProperties === null) return false;
-  return initializePostHog().then((ready) => {
+  return initializePostHog().then(async (ready) => {
     if (!ready || getAnalyticsConsent() !== 'granted') return false;
     try {
-      loadPostHogClient().then((client) => client.capture(eventName, safeProperties)).catch(() => {});
+      const client = await loadPostHogClient();
+      if (getAnalyticsConsent() !== 'granted') return false;
+      client.capture(eventName, safeProperties);
       return true;
     } catch {
       return false;
