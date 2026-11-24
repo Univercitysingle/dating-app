@@ -371,7 +371,7 @@ function Profile() {
       switch(activeTab) {
           case 'profile':
               return (
-                  <div className="space-y-6">
+                  <div className="profile-content-grid grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-2">
                       <SectionCard title="About Me">
                           {isEditing ? (
                               <div>
@@ -553,10 +553,12 @@ function Profile() {
                             )}
                         </SectionCard>
                         {isOwnProfile && (
-                        <SectionCard title="Desires & Discovery">
-                          <DesiresDiscoveryPanel />
-                        </SectionCard>
-                      )}
+                          <div className="lg:col-span-2">
+                            <SectionCard title="Desires & Discovery">
+                              <DesiresDiscoveryPanel />
+                            </SectionCard>
+                          </div>
+                        )}
 
                         {isEditing && isOwnProfile && (
                             <div className="flex justify-end mt-6">
@@ -685,20 +687,21 @@ function Profile() {
 
   return (
     <div className="profile-page min-h-screen">
-      <div className="page-container mx-auto w-full max-w-5xl px-3 py-5 sm:px-6 sm:py-8">
-        <div className="mb-5 flex items-center justify-between gap-3">
+      <div className="page-container mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
+        <div className="mb-4 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-rose-500">{isOwnProfile ? 'Your space' : 'Get to know'}</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">{isOwnProfile ? 'My profile' : 'Profile'}</h1>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500 dark:text-neutral-400">{isOwnProfile ? 'Your account' : 'Member profile'}</p>
+            <h1 className="mt-1 font-serif text-3xl font-medium tracking-tight text-neutral-900 dark:text-white sm:text-4xl">{isOwnProfile ? 'Your profile' : 'Profile'}</h1>
           </div>
+          {isOwnProfile && <span className="hidden text-sm text-neutral-500 dark:text-neutral-400 sm:block">Make it feel like you.</span>}
         </div>
-        <div className="profile-hero relative mb-5 h-[min(72vh,620px)] min-h-[390px] w-full overflow-hidden rounded-[28px] sm:min-h-[460px]">
+        <div className="profile-hero relative mb-5 h-[min(62vh,520px)] min-h-[320px] w-full overflow-hidden rounded-2xl sm:min-h-[390px]">
           <PhotoGallery photos={profile.photos || []} onEdit={isOwnProfile ? () => setIsEditingPhotos(true) : null} />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent px-5 pb-5 pt-24 sm:px-7 sm:pb-7">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="mb-2 flex flex-wrap items-center gap-2">{isPremium && <PremiumBadge />}{isVerified && <VerifiedBadge />}</div>
-                <h2 className="text-3xl font-extrabold tracking-tight text-white drop-shadow sm:text-4xl">{profile.name}, {profile.age}</h2>
+                <h2 className="font-serif text-3xl font-medium tracking-tight text-white drop-shadow sm:text-5xl">{profile.name}, {profile.age}</h2>
                 <p className="mt-1 text-sm font-medium text-white/85">{[profile.education, profile.relationshipGoals].filter(Boolean).join(' · ')}</p>
               </div>
               {isOwnProfile && <button type="button" onClick={() => setIsEditingPhotos(true)} className="pointer-events-auto rounded-full bg-white/95 px-4 py-2.5 text-sm font-bold text-neutral-900 shadow-lg">Edit photos</button>}
@@ -706,21 +709,21 @@ function Profile() {
           </div>
         </div>
         {isOwnProfile && (
-          <div className="mb-5 rounded-2xl border border-rose-100 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900 sm:flex sm:items-center sm:justify-between sm:gap-5">
+          <div className="mb-6 border-b border-neutral-200 pb-5 dark:border-neutral-800 sm:flex sm:items-center sm:justify-between sm:gap-8">
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-3"><p className="text-sm font-bold text-neutral-900 dark:text-white">Profile strength</p><span className="text-sm font-extrabold text-rose-500">{profileCompletion}%</span></div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800" role="progressbar" aria-label="Profile strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow={profileCompletion}>
-                <div className="h-full rounded-full bg-gradient-to-r from-rose-400 to-pink-600 transition-all duration-500" style={{ width: `${profileCompletion}%` }} />
+              <div className="mt-2 h-1.5 max-w-2xl overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800" role="progressbar" aria-label="Profile strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow={profileCompletion}>
+                <div className="h-full rounded-full bg-rose-700 transition-[width] duration-300 dark:bg-rose-400" style={{ width: `${profileCompletion}%` }} />
               </div>
               <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">A complete profile helps people get to know the real you.</p>
             </div>
-            <button type="button" onClick={() => { setIsEditing(true); setActiveTab('profile'); }} className="mt-3 w-full shrink-0 rounded-full bg-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm sm:mt-0 sm:w-auto">{isEditing ? 'Continue editing' : 'Edit profile'}</button>
+            <button type="button" onClick={() => { setIsEditing(true); setActiveTab('profile'); }} className="mt-3 min-h-10 shrink-0 rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800 sm:mt-0">{isEditing ? 'Continue editing' : 'Edit profile'}</button>
           </div>
         )}
         {isOwnProfile && (
-          <div className="mb-6 flex gap-2 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900" role="tablist" aria-label="Profile sections">
-            <button type="button" role="tab" aria-selected={activeTab === 'profile'} onClick={() => setActiveTab('profile')} className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${activeTab === 'profile' ? 'bg-rose-500 text-white shadow-sm' : 'text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}>My profile</button>
-            <button type="button" role="tab" aria-selected={activeTab === 'settings'} onClick={() => setActiveTab('settings')} className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${activeTab === 'settings' ? 'bg-rose-500 text-white shadow-sm' : 'text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}>Settings</button>
+          <div className="mb-6 flex gap-7 border-b border-neutral-200 dark:border-neutral-800" role="tablist" aria-label="Profile sections">
+            <button type="button" role="tab" aria-selected={activeTab === 'profile'} onClick={() => setActiveTab('profile')} className={`relative -mb-px border-b-2 px-1 pb-3 pt-1 text-sm font-semibold transition-colors ${activeTab === 'profile' ? 'border-rose-800 text-neutral-950 dark:border-rose-300 dark:text-white' : 'border-transparent text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'}`}>Profile</button>
+            <button type="button" role="tab" aria-selected={activeTab === 'settings'} onClick={() => setActiveTab('settings')} className={`relative -mb-px border-b-2 px-1 pb-3 pt-1 text-sm font-semibold transition-colors ${activeTab === 'settings' ? 'border-rose-800 text-neutral-950 dark:border-rose-300 dark:text-white' : 'border-transparent text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'}`}>Settings</button>
           </div>
         )}
         <div className="flex flex-wrap justify-end items-center gap-3 mb-6">
