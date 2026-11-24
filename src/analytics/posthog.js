@@ -5,6 +5,7 @@ const CONSENT_STORAGE_KEY = 'hart2hart:analytics-consent:v1';
 const CONSENT_VERSION = 1;
 const EVENT_PROPERTIES = {
   page_view: ['route'],
+  profile_viewed: [],
   signup_started: [],
   signup_completed: [],
   onboarding_step_completed: ['step'],
@@ -204,7 +205,9 @@ export function captureAnalyticsEvent(eventName, properties = {}) {
 export function capturePageView(pathname) {
   const route = safeRoute(pathname);
   if (!route) return false;
-  return captureAnalyticsEvent('page_view', { route });
+  const tracked = captureAnalyticsEvent('page_view', { route });
+  if (route === '/profile/:id') captureAnalyticsEvent('profile_viewed');
+  return tracked;
 }
 
 export async function hashAnalyticsUserId(userId) {
