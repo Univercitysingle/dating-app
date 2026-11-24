@@ -276,7 +276,9 @@ test("GET /ready does not expose probe errors", async () => {
     }
   });
   assert.equal(response.status, 503);
-  assert.doesNotMatch(await response.text(), /private database detail/);
+  const body = await response.json();
+  assert.equal(body.diagnostics.mongodb, "durable_object_probe_failed");
+  assert.doesNotMatch(JSON.stringify(body), /private database detail/);
 });
 
 test("unmigrated API routes are not silently accepted", async () => {
