@@ -33,6 +33,7 @@
     "firebase-admin": "^14.5.0",
     "fluent-ffmpeg": "^2.1.2",
     "framer-motion": "^10.12.16",
+    "gsap": "^3.15.1",
     "helmet": "^7.0.0",
     "ioredis": "^5.8.0",
     "mongoose": "^7.4.0",
@@ -42,6 +43,7 @@
     "node-ipinfo": "^4.1.0",
     "node-rsa": "^1.1.1",
     "papaparse": "^5.4.1",
+    "posthog-js": "1.454.2",
     "prop-types": "^15.8.1",
     "react": "^18.3.0",
     "react-chartjs-2": "^5.2.0",
@@ -56,8 +58,7 @@
     "wavesurfer.js": "^7.10.1",
     "web-vitals": "^3.3.1",
     "winston": "^3.13.0",
-    "winston-daily-rotate-file": "^5.0.0",
-    "gsap": "^3.15.1"
+    "winston-daily-rotate-file": "^5.0.0"
   },
   "devDependencies": {
     "@babel/preset-env": "^7.28.3",
