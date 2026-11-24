@@ -80,7 +80,7 @@ const PhotoUploader = ({ onUploadComplete, isDisabled }) => {
       if (typeof onUploadComplete !== 'function') {
         throw Object.assign(new Error('The photo upload could not be attached to your profile.'), { code: 'PHOTO_CALLBACK_UNAVAILABLE' });
       }
-      onUploadComplete({ ...response, fileUrl: photoKey.trim() });
+      await onUploadComplete({ ...response, fileUrl: photoKey.trim() });
     } catch (err) {
       setError(err?.code === 'INVALID_PHOTO_REFERENCE' || err?.code === 'PHOTO_CALLBACK_UNAVAILABLE'
         ? `${err.message} Please try again.`
@@ -96,8 +96,9 @@ const PhotoUploader = ({ onUploadComplete, isDisabled }) => {
       <label
         htmlFor="photo-upload"
         aria-disabled={isDisabled || isUploading}
+        aria-busy={isUploading}
         className={`block px-4 py-2 text-sm font-medium text-white rounded-md ${
-          isDisabled
+          isDisabled || isUploading
             ? 'bg-gray-400 cursor-not-allowed'
             : 'bg-green-600 cursor-pointer hover:bg-green-700'
         }`}
