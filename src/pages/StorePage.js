@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import apiClient from '../api/apiClient';
 import { getUserFriendlyError } from '../utils/apiErrors';
 
+const normalizeEntitlements = (payload) => payload?.entitlements || payload?.data?.entitlements || payload?.data || payload || null;
+
 const subscriptionPlans = [
   {
     name: 'Free', plan: 'free', monthlyPrice: 0, annualPrice: 0, description: 'The essentials to meet people and start conversations.',
@@ -74,7 +76,7 @@ const StorePage = () => {
         }
         if (entitlementsResult.status === 'fulfilled') {
           const payload = entitlementsResult.value;
-          setCurrentEntitlements(payload?.entitlements || payload);
+          setCurrentEntitlements(normalizeEntitlements(payload));
         }
       } catch (error) {
         if (!cancelled) {
@@ -105,7 +107,7 @@ const StorePage = () => {
         if (result?.status === 'completed') {
           try {
             const entitlements = await apiClient.get('/users/me/entitlements');
-            setCurrentEntitlements(entitlements);
+            setCurrentEntitlements(normalizeEntitlements(entitlements));
           } catch {
             // Payment settlement remains successful even if the entitlement refresh is delayed.
           }
