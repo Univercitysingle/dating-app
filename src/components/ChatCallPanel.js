@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import apiClient from '../api/apiClient';
+import { captureAnalyticsEvent } from '../analytics/posthog';
 import { getCallIceConfig } from '../utils/videoRoomIce';
 import { resolvePhotoUrl, resolveWorkerPhotoUrl, PLACEHOLDER_IMAGE } from '../utils/media';
 import { shouldBePolitePeer } from '../utils/webrtcNegotiation';
@@ -72,6 +73,7 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
   const ringtoneTimerRef = useRef(null);
   const ringtoneContextRef = useRef(null);
   const notifiedCallIdRef = useRef(null);
+  const analyticsStartedCallIdRef = useRef(null);
   const cameraFacingRef = useRef('user');
   const videoBitrateRef = useRef(0);
 
@@ -93,6 +95,12 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
   }, []);
 
   useEffect(() => { callRef.current = call; }, [call]);
+
+  useEffect(() => {
+    if (call?.status !== 'accepted' || !call?._id || analyticsStartedCallIdRef.current === String(call._id)) return;
+    captureAnalyticsEvent(call.type === 'video' ? 'video_call_started' : 'voice_call_started');
+    analyticsStartedCallIdRef.current = String(call._id);
+  }, [call?._id, call?.status, call?.type]);
   useEffect(() => { setVideoMinimized(false); setLocalPreviewExpanded(false); setAudioDevicesOpen(false); setFloatingPosition({ right: 16, bottom: 16 }); floatingDragRef.current = null; }, [call?.id, call?.status]);
 
   // Keep the compact call window inside the visible viewport while allowing
@@ -684,6 +692,7 @@ export default function ChatCallPanel({ roomId, currentUser, otherUser, onCallSt
           return;
         }
       }
+      if (active?.status === 'accepted') captureAnalyticsEvent('call_completed');
       cleanupMedia();
       callRef.current = null;
       setCall(null);
