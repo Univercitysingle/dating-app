@@ -6508,3 +6508,79 @@ test("Free membership cannot activate a profile boost", async () => {
   assert.equal(result.body.code, "PROFILE_BOOST_MEMBERSHIP_REQUIRED");
 });
 
+
+test("incomplete onboarding replaces the main photo when the six-photo gallery is full", async () => {
+  const originalPhotos = Array.from({ length: 6 }, (_, index) => ({
+    url: `photos-onboarding-user-${index}.webp`, order: index, size: 100
+  }));
+  let updatedQuery;
+  let updatedOperation;
+  const users = {
+    async findOne() {
+      return {
+        uid: "onboarding-user",
+        isOnboardingComplete: false,
+        photos: originalPhotos,
+        totalPhotoSize: 600,
+        accountStatus: "active"
+      };
+    },
+    async findOneAndUpdate(query, update) {
+      updatedQuery = query;
+      updatedOperation = update;
+      return { uid: "onboarding-user" };
+    }
+  };
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => ({});
+  connection.getDatabase = () => ({ collection(name) {
+    assert.equal(name, "users");
+    return users;
+  } });
+
+  const result = await connection.addUploadedPhoto("onboarding-user", {
+    url: "photos-onboarding-user-1234567890.webp",
+    size: 250
+  });
+
+  assert.equal(result.status, 201);
+  assert.equal(result.body.fileUrl, "photos-onboarding-user-1234567890.webp");
+  assert.equal(result.body.replacedPhotoKey, originalPhotos[0].url);
+  assert.equal(updatedQuery.isOnboardingComplete, false);
+  assert.equal(updatedQuery["photos.0.url"], originalPhotos[0].url);
+  assert.deepEqual(updatedOperation.$set["photos.0"], {
+    url: "photos-onboarding-user-1234567890.webp", order: 0, size: 250
+  });
+  assert.equal(updatedOperation.$inc.totalPhotoSize, 150);
+});
+
+test("completed profiles keep the six-photo upload limit", async () => {
+  const photos = Array.from({ length: 6 }, (_, index) => ({
+    url: `photos-complete-user-${index}.webp`, order: index, size: 100
+  }));
+  let writeAttempted = false;
+  const users = {
+    async findOne() {
+      return { uid: "complete-user", isOnboardingComplete: true, photos, totalPhotoSize: 600, accountStatus: "active" };
+    },
+    async findOneAndUpdate() {
+      writeAttempted = true;
+      return null;
+    }
+  };
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => ({});
+  connection.getDatabase = () => ({ collection(name) {
+    assert.equal(name, "users");
+    return users;
+  } });
+
+  const result = await connection.addUploadedPhoto("complete-user", {
+    url: "photos-complete-user-1234567890.webp", size: 250
+  });
+
+  assert.equal(result.status, 400);
+  assert.equal(result.body.message, "You have reached the maximum of 6 photos.");
+  assert.equal(writeAttempted, false);
+});
+
