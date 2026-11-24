@@ -79,6 +79,7 @@ describe('PostHog consent and privacy controls', () => {
     expect(capturePageView('/chat/private-room-id?token=secret')).toBe(true);
     expect(posthog.capture).toHaveBeenCalledWith('page_view', { route: '/chat/:id' });
     expect(capturePageView('/admin/users/private-user-id')).toBe(false);
+    expect(capturePageView('/profile/private-user-id/edit')).toBe(false);
   });
 
   test('revokes capture and resets the analytics identity', () => {
