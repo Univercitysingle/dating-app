@@ -30,14 +30,15 @@ describe('PostHog consent and privacy controls', () => {
 
   test('does not initialize or capture before explicit consent', () => {
     expect(getAnalyticsConsent()).toBe('unset');
-    expect(initializePostHog()).toBe(false);
+    await expect(initializePostHog()).resolves.toBe(false);
     expect(captureAnalyticsEvent('signup_started')).toBe(false);
     expect(posthog.init).not.toHaveBeenCalled();
     expect(posthog.capture).not.toHaveBeenCalled();
   });
 
-  test('initializes only after consent and disables automatic collection', () => {
+  test('initializes only after consent and disables automatic collection', async () => {
     expect(setAnalyticsConsent('granted')).toBe(true);
+    await initializePostHog();
     expect(getAnalyticsConsent()).toBe('granted');
     expect(posthog.init).toHaveBeenCalledTimes(1);
     const options = posthog.init.mock.calls[0][1];
@@ -63,28 +64,32 @@ describe('PostHog consent and privacy controls', () => {
     expect(beforeSend(event).properties).toEqual({ route: '/chat/:id' });
   });
 
-  test('allows only explicitly approved events and property values', () => {
+  test('allows only explicitly approved events and property values', async () => {
     setAnalyticsConsent('granted');
-    expect(captureAnalyticsEvent('like_sent', {
+    await initializePostHog();
+    expect(await captureAnalyticsEvent('like_sent', {
       like_type: 'standard',
       targetUserId: 'private-user-id',
       email: 'person@example.com',
-    })).toBe(true);
+    }))).toBe(true);
     expect(posthog.capture).toHaveBeenCalledWith('like_sent', { like_type: 'standard' });
     expect(captureAnalyticsEvent('unknown_event', { email: 'person@example.com' })).toBe(false);
   });
 
-  test('does not capture private route identifiers or query strings in page views', () => {
+  test('does not capture private route identifiers or query strings in page views', async () => {
     setAnalyticsConsent('granted');
-    expect(capturePageView('/chat/private-room-id?token=secret')).toBe(true);
+    await initializePostHog();
+    expect(await capturePageView('/chat/private-room-id?token=secret')).toBe(true);
     expect(posthog.capture).toHaveBeenCalledWith('page_view', { route: '/chat/:id' });
     expect(capturePageView('/admin/users/private-user-id')).toBe(false);
     expect(capturePageView('/profile/private-user-id/edit')).toBe(false);
   });
 
-  test('revokes capture and resets the analytics identity', () => {
+  test('revokes capture and resets the analytics identity', async () => {
     setAnalyticsConsent('granted');
+    await initializePostHog();
     expect(setAnalyticsConsent('denied')).toBe(true);
+    await Promise.resolve();
     expect(getAnalyticsConsent()).toBe('denied');
     expect(posthog.opt_out_capturing).toHaveBeenCalled();
     expect(posthog.reset).toHaveBeenCalled();
