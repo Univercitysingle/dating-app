@@ -38,7 +38,7 @@ const StoreItemPurchaseModal = ({ item, onClose, onPaymentInitiated }) => {
       <div className="bg-white rounded-lg p-8 w-full max-w-md">
         <h2 className="text-2xl font-bold mb-4">Confirm Purchase</h2>
         <p className="mb-4">You are about to purchase <strong>{item.name}</strong> for <strong>{item.price}</strong>.</p>
-        <p className="mb-6">You will be redirected to our secure payment partner, WebXPay, to complete your purchase.</p>
+        <p className="mb-6">You will be redirected to a secure payment page to complete your purchase.</p>
 
         {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
 
