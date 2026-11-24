@@ -8,7 +8,7 @@
   {
     "country": "Åland Islands",
     "flag": "🇦🇽",
-    "code": "+35818",
+    "code": "+358",
     "iso2": "AX"
   },
   {
@@ -26,7 +26,7 @@
   {
     "country": "American Samoa",
     "flag": "🇦🇸",
-    "code": "+1684",
+    "code": "+1",
     "iso2": "AS"
   },
   {
@@ -44,13 +44,13 @@
   {
     "country": "Anguilla",
     "flag": "🇦🇮",
-    "code": "+1264",
+    "code": "+1",
     "iso2": "AI"
   },
   {
     "country": "Antigua and Barbuda",
     "flag": "🇦🇬",
-    "code": "+1268",
+    "code": "+1",
     "iso2": "AG"
   },
   {
@@ -92,7 +92,7 @@
   {
     "country": "Bahamas",
     "flag": "🇧🇸",
-    "code": "+1242",
+    "code": "+1",
     "iso2": "BS"
   },
   {
@@ -110,7 +110,7 @@
   {
     "country": "Barbados",
     "flag": "🇧🇧",
-    "code": "+1246",
+    "code": "+1",
     "iso2": "BB"
   },
   {
@@ -140,7 +140,7 @@
   {
     "country": "Bermuda",
     "flag": "🇧🇲",
-    "code": "+1441",
+    "code": "+1",
     "iso2": "BM"
   },
   {
@@ -174,6 +174,12 @@
     "iso2": "BV"
   },
   {
+    "country": "Bouvet Island",
+    "flag": "🇧🇻",
+    "code": "+47",
+    "iso2": "BV"
+  },
+  {
     "country": "Brazil",
     "flag": "🇧🇷",
     "code": "+55",
@@ -188,7 +194,7 @@
   {
     "country": "British Virgin Islands",
     "flag": "🇻🇬",
-    "code": "+1284",
+    "code": "+1",
     "iso2": "VG"
   },
   {
@@ -242,7 +248,7 @@
   {
     "country": "Cayman Islands",
     "flag": "🇰🇾",
-    "code": "+1345",
+    "code": "+1",
     "iso2": "KY"
   },
   {
@@ -356,7 +362,7 @@
   {
     "country": "Dominica",
     "flag": "🇩🇲",
-    "code": "+1767",
+    "code": "+1",
     "iso2": "DM"
   },
   {
@@ -462,6 +468,12 @@
     "iso2": "TF"
   },
   {
+    "country": "French Southern Territories",
+    "flag": "🇹🇫",
+    "code": "+262",
+    "iso2": "TF"
+  },
+  {
     "country": "Gabon",
     "flag": "🇬🇦",
     "code": "+241",
@@ -512,7 +524,7 @@
   {
     "country": "Grenada",
     "flag": "🇬🇩",
-    "code": "+1473",
+    "code": "+1",
     "iso2": "GD"
   },
   {
@@ -524,7 +536,7 @@
   {
     "country": "Guam",
     "flag": "🇬🇺",
-    "code": "+1671",
+    "code": "+1",
     "iso2": "GU"
   },
   {
@@ -662,7 +674,7 @@
   {
     "country": "Kazakhstan",
     "flag": "🇰🇿",
-    "code": "+76",
+    "code": "+7",
     "iso2": "KZ"
   },
   {
@@ -860,7 +872,7 @@
   {
     "country": "Montserrat",
     "flag": "🇲🇸",
-    "code": "+1664",
+    "code": "+1",
     "iso2": "MS"
   },
   {
@@ -962,7 +974,7 @@
   {
     "country": "Northern Mariana Islands",
     "flag": "🇲🇵",
-    "code": "+1670",
+    "code": "+1",
     "iso2": "MP"
   },
   {
@@ -1032,6 +1044,12 @@
     "iso2": "PN"
   },
   {
+    "country": "Pitcairn Islands",
+    "flag": "🇵🇳",
+    "code": "+64",
+    "iso2": "PN"
+  },
+  {
     "country": "Poland",
     "flag": "🇵🇱",
     "code": "+48",
@@ -1046,7 +1064,7 @@
   {
     "country": "Puerto Rico",
     "flag": "🇵🇷",
-    "code": "+1787",
+    "code": "+1",
     "iso2": "PR"
   },
   {
@@ -1094,13 +1112,13 @@
   {
     "country": "Saint Kitts and Nevis",
     "flag": "🇰🇳",
-    "code": "+1869",
+    "code": "+1",
     "iso2": "KN"
   },
   {
     "country": "Saint Lucia",
     "flag": "🇱🇨",
-    "code": "+1758",
+    "code": "+1",
     "iso2": "LC"
   },
   {
@@ -1118,7 +1136,7 @@
   {
     "country": "Saint Vincent and the Grenadines",
     "flag": "🇻🇨",
-    "code": "+1784",
+    "code": "+1",
     "iso2": "VC"
   },
   {
@@ -1178,7 +1196,7 @@
   {
     "country": "Sint Maarten",
     "flag": "🇸🇽",
-    "code": "+1721",
+    "code": "+1",
     "iso2": "SX"
   },
   {
@@ -1213,6 +1231,12 @@
   },
   {
     "country": "South Georgia",
+    "flag": "🇬🇸",
+    "code": "+500",
+    "iso2": "GS"
+  },
+  {
+    "country": "South Georgia and the South Sandwich Islands",
     "flag": "🇬🇸",
     "code": "+500",
     "iso2": "GS"
@@ -1256,7 +1280,7 @@
   {
     "country": "Svalbard and Jan Mayen",
     "flag": "🇸🇯",
-    "code": "+4779",
+    "code": "+47",
     "iso2": "SJ"
   },
   {
@@ -1328,7 +1352,7 @@
   {
     "country": "Trinidad and Tobago",
     "flag": "🇹🇹",
-    "code": "+1868",
+    "code": "+1",
     "iso2": "TT"
   },
   {
@@ -1352,7 +1376,7 @@
   {
     "country": "Turks and Caicos Islands",
     "flag": "🇹🇨",
-    "code": "+1649",
+    "code": "+1",
     "iso2": "TC"
   },
   {
@@ -1398,9 +1422,15 @@
     "iso2": "UM"
   },
   {
+    "country": "United States Minor Outlying Islands",
+    "flag": "🇺🇲",
+    "code": "+1",
+    "iso2": "UM"
+  },
+  {
     "country": "United States Virgin Islands",
     "flag": "🇻🇮",
-    "code": "+1340",
+    "code": "+1",
     "iso2": "VI"
   },
   {
@@ -1424,7 +1454,7 @@
   {
     "country": "Vatican City",
     "flag": "🇻🇦",
-    "code": "+3906698",
+    "code": "+39",
     "iso2": "VA"
   },
   {
@@ -1448,7 +1478,7 @@
   {
     "country": "Western Sahara",
     "flag": "🇪🇭",
-    "code": "+2125288",
+    "code": "+212",
     "iso2": "EH"
   },
   {
