@@ -1,5 +1,5 @@
 import { authenticateFirebaseRequest, FirebaseTokenError, FirebaseKeyServiceError } from "./firebase-auth.js";
-import { isValidWebXPayTransactionDate, normalizeWebXPayReference } from "./mongodb-connection.js";
+import { isValidWebXPayTransactionDate, normalizeWebXPayReference, classifyMongoConnectionError } from "./mongodb-connection.js";
 import { isFirebaseRtdbConfigured, syncChatMessageToRtdb, syncChatRoomMembership } from "./firebase-rtdb.js";
 import { Buffer } from "node:buffer";
 import { sendWebPush } from "./push-notifications.js";
@@ -820,11 +820,13 @@ export default {
             firebaseRtdb: isFirebaseRtdbConfigured(env) ? "configured" : "not_configured"
           }
         });
-      } catch {
+      } catch (error) {
         return json({
           status: "not_ready",
           dependencies: { mongodb: "unavailable" },
-          diagnostics: { mongodb: "durable_object_probe_failed" }
+          diagnostics: { mongodb: classifyMongoConnectionError(error) === "database_ping_failed"
+            ? "durable_object_probe_failed"
+            : classifyMongoConnectionError(error) }
         }, 503);
       }
     }
