@@ -4,6 +4,7 @@ import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import logger from '../utils/logger';
+import { captureAnalyticsEvent } from '../analytics/posthog';
 import { resolvePhotoUrl, resolveWorkerPhotoUrl, PLACEHOLDER_IMAGE } from '../utils/media';
 import ChatMessage from '../components/ChatMessage';
 import { useCallSession } from '../context/CallSessionContext';
@@ -494,6 +495,7 @@ function Chat() {
       if (!savedMessage || !savedMessage._id) {
         throw new Error('The chat service did not confirm message persistence.');
       }
+      captureAnalyticsEvent('message_sent');
       pendingMessageRef.current = null;
       addMessage({
         ...savedMessage,
