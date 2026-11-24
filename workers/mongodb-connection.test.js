@@ -32,7 +32,7 @@ test("MongoDB Durable Object readiness ping returns 503 when MongoDB is unavaila
 
   const response = await connection.fetch(new Request("https://internal.invalid/internal/ping", { method: "POST" }));
   assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { ok: false });
+  assert.deepEqual(await response.json(), { ok: false, reason: "database_ping_failed" });
 });
 
 test("MongoDB readiness ping discards a failed client so the next probe reconnects", async () => {
