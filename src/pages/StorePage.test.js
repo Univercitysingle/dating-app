@@ -38,6 +38,23 @@ describe('StorePage membership catalogue safety', () => {
     expect(screen.getByText(/See Who Likes You is enabled/i)).toBeInTheDocument();
   });
 
+  test('accepts the wrapped subscription response without losing active membership status', async () => {
+    apiClient.get.mockImplementation((path) => {
+      if (path === '/users/me/subscriptions') return Promise.resolve({ subscriptions: [
+        { status: 'active', plan: 'gold', endDate: '2026-12-21T12:00:00.000Z' }
+      ] });
+      if (path === '/users/me/entitlements') return Promise.resolve({
+        tier: 'gold', status: 'active', features: {}, limits: {}
+      });
+      return Promise.reject(new Error('Unexpected request'));
+    });
+
+    render(<MemoryRouter initialEntries={['/store']}><StorePage /></MemoryRouter>);
+
+    expect(await screen.findByText(/Memberships currently provide 30 days of access/i)).toBeInTheDocument();
+    expect(screen.getByText(/Access expires/i)).toBeInTheDocument();
+  });
+
   test('activates a monthly profile boost and refreshes remaining allowance', async () => {
     const activeEntitlements = {
       tier: 'gold',
