@@ -928,9 +928,52 @@ export class MongoDBConnection {
     }
     try {
       const users = this.getDatabase(await this.getClient()).collection("users");
-      const account = await users.findOne({ uid }, { projection: { accountStatus: 1, suspendedUntil: 1 } });
+      const account = await users.findOne({ uid }, {
+        projection: { accountStatus: 1, suspendedUntil: 1, isOnboardingComplete: 1, photos: 1, totalPhotoSize: 1 }
+      });
       if (!account) return { status: 404, body: { message: "User not found" } };
       if (isAccountRestricted(account)) return { status: 403, body: { message: "Account is suspended or banned." } };
+
+      const existingPhotos = Array.isArray(account.photos) ? account.photos : [];
+      const previousMainPhoto = account.isOnboardingComplete === false ? existingPhotos[0] : null;
+      if (previousMainPhoto) {
+        const previousSize = Number.isFinite(previousMainPhoto.size) && previousMainPhoto.size > 0
+          ? previousMainPhoto.size : 0;
+        const currentSize = Number.isFinite(account.totalPhotoSize) && account.totalPhotoSize > 0
+          ? account.totalPhotoSize : 0;
+        if (currentSize - previousSize + photo.size > 25 * 1024 * 1024) {
+          return { status: 400, body: { message: "Uploading this photo would exceed your total storage limit." } };
+        }
+
+        const replaced = await users.findOneAndUpdate({
+          uid,
+          isOnboardingComplete: false,
+          "photos.0.url": previousMainPhoto.url,
+          $expr: {
+            $lte: [
+              {
+                $add: [
+                  { $subtract: [{ $ifNull: ["$totalPhotoSize", 0] }, previousSize] },
+                  photo.size
+                ]
+              },
+              25 * 1024 * 1024
+            ]
+          }
+        }, {
+          $set: {
+            "photos.0": { url: photo.url, order: 0, size: photo.size },
+            updatedAt: new Date()
+          },
+          $inc: { totalPhotoSize: photo.size - previousSize }
+        }, { returnDocument: "after", projection: { password: 0, lastLoginIp: 0 } });
+
+        if (replaced) {
+          return { status: 201, body: { success: true, fileUrl: photo.url, replacedPhotoKey: previousMainPhoto.url } };
+        }
+        return { status: 409, body: { message: "Your photos changed during upload. Please try again." } };
+      }
+
       const result = await users.findOneAndUpdate({
         uid,
         $expr: {
