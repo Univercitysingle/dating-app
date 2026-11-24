@@ -7672,7 +7672,7 @@ export class MongoDBConnection {
       const result = await this.ping();
       return result.ok
         ? json({ status: "ok" })
-        : json({ ok: false }, 503);
+        : json({ ok: false, reason: result.reason || "database_ping_failed" }, 503);
     }
 
     if (url.pathname === "/internal/scheduled-expirations") {
