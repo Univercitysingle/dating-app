@@ -1,0 +1,238 @@
+import posthog from 'posthog-js/dist/module.no-external';
+
+export const ANALYTICS_CONSENT_EVENT = 'hart2hart:analytics-consent-changed';
+const CONSENT_STORAGE_KEY = 'hart2hart:analytics-consent:v1';
+const CONSENT_VERSION = 1;
+const EVENT_PROPERTIES = {
+  page_view: ['route'],
+  signup_started: [],
+  signup_completed: [],
+  onboarding_step_completed: ['step'],
+  onboarding_completed: [],
+  discover_loaded: ['result_bucket'],
+  like_sent: ['like_type'],
+  match_created: ['like_type'],
+  profile_passed: [],
+  message_sent: [],
+  checkout_started: ['checkout_type'],
+  payment_succeeded: ['checkout_type'],
+  payment_failed: ['checkout_type'],
+  subscription_activated: [],
+};
+const SENSITIVE_URL_PROPERTIES = [
+  '$current_url',
+  '$initial_current_url',
+  '$pathname',
+  '$referrer',
+  '$initial_referrer',
+  '$referring_domain',
+  '$session_entry_url',
+  '$host',
+];
+const GEO_PROPERTIES = [
+  '$ip',
+  '$geoip_city_name',
+  '$geoip_country_name',
+  '$geoip_country_code',
+  '$geoip_subdivision_1_name',
+  '$geoip_subdivision_1_code',
+  '$geoip_postal_code',
+  '$geoip_latitude',
+  '$geoip_longitude',
+  '$geoip_time_zone',
+];
+let initialized = false;
+let currentIdentity = null;
+
+function getConfiguration() {
+  const token = String(process.env.REACT_APP_POSTHOG_KEY || '').trim();
+  const hostValue = String(process.env.REACT_APP_POSTHOG_HOST || 'https://us.i.posthog.com').trim();
+  if (!token) return null;
+
+  try {
+    const host = new URL(hostValue);
+    if (host.protocol !== 'https:' || !/^[a-z0-9-]+\.i\.posthog\.com$/i.test(host.hostname) ||
+        host.username || host.password || host.search || host.hash) return null;
+    return { token, host: host.origin };
+  } catch {
+    return null;
+  }
+}
+
+export function getAnalyticsConsent() {
+  try {
+    const stored = window.localStorage.getItem(CONSENT_STORAGE_KEY);
+    if (!stored) return 'unset';
+    const parsed = JSON.parse(stored);
+    if (parsed?.version !== CONSENT_VERSION ||
+        !['granted', 'denied'].includes(parsed?.status)) return 'unset';
+    return parsed.status;
+  } catch {
+    return 'unset';
+  }
+}
+
+function safeRoute(pathname) {
+  if (typeof pathname !== 'string' || pathname.startsWith('/admin')) return null;
+  if (/^\/profile\/[^/]+\/?$/.test(pathname)) return '/profile/:id';
+  if (/^\/chat\/[^/]+\/?$/.test(pathname)) return '/chat/:id';
+  if (/^\/support\/tickets\/[^/]+\/?$/.test(pathname)) return '/support/tickets/:id';
+  if (/^\/users\/[^/]+\/?$/.test(pathname)) return '/users/:id';
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return /^\/[a-z0-9/_-]*$/i.test(normalized) ? normalized : null;
+}
+
+function sanitizeEventProperties(eventName, properties = {}) {
+  const allowed = EVENT_PROPERTIES[eventName];
+  if (!allowed) return null;
+  const sanitized = {};
+  allowed.forEach((key) => {
+    const value = properties?.[key];
+    if (key === 'step' && Number.isInteger(value) && value >= 1 && value <= 5) {
+      sanitized.step = value;
+    } else if (key === 'route' && typeof value === 'string') {
+      const route = safeRoute(value);
+      if (route) sanitized.route = route;
+    } else if (['result_bucket', 'like_type', 'checkout_type'].includes(key) &&
+      typeof value === 'string' && /^[a-z0-9_-]{1,32}$/i.test(value)) {
+      sanitized[key] = value;
+    }
+  });
+  return sanitized;
+}
+
+function sanitizeBeforeSend(event) {
+  if (!event || !event.properties) return event;
+  SENSITIVE_URL_PROPERTIES.concat(GEO_PROPERTIES).forEach((key) => {
+    delete event.properties[key];
+  });
+  return event;
+}
+
+export function initializePostHog() {
+  if (getAnalyticsConsent() !== 'granted') return false;
+  const config = getConfiguration();
+  if (!config) return false;
+
+  try {
+    if (!initialized) {
+      posthog.init(config.token, {
+        api_host: config.host,
+        defaults: '2026-08-30',
+        autocapture: false,
+        capture_pageview: false,
+        capture_pageleave: false,
+        capture_performance: false,
+        capture_exceptions: false,
+        disable_session_recording: true,
+        disable_external_dependency_loading: true,
+        opt_in_site_apps: false,
+        opt_out_capturing_by_default: true,
+        opt_out_persistence_by_default: true,
+        person_profiles: 'identified_only',
+        save_referrer: false,
+        save_campaign_params: false,
+        disable_capture_url_hashes: true,
+        get_current_url: () => {
+          if (typeof window === 'undefined') return '';
+          const route = safeRoute(window.location.pathname);
+          return route ? window.location.origin + route : window.location.origin;
+        },
+        before_send: sanitizeBeforeSend,
+      });
+      initialized = true;
+    }
+    if (typeof posthog.has_opted_out_capturing !== 'function' ||
+        posthog.has_opted_out_capturing()) {
+      posthog.opt_in_capturing({ captureEventName: false });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function setAnalyticsConsent(status) {
+  if (!['granted', 'denied'].includes(status)) return false;
+  try {
+    window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({
+      version: CONSENT_VERSION,
+      status,
+      updatedAt: new Date().toISOString(),
+    }));
+  } catch {
+    return false;
+  }
+
+  if (status === 'granted') {
+    initializePostHog();
+  } else if (initialized) {
+    try {
+      posthog.opt_out_capturing();
+      posthog.reset();
+      posthog.opt_out_capturing();
+    } catch {
+      // Consent is persisted locally even if the SDK cannot be reached.
+    }
+    currentIdentity = null;
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(ANALYTICS_CONSENT_EVENT));
+  }
+  return true;
+}
+
+export function captureAnalyticsEvent(eventName, properties = {}) {
+  if (getAnalyticsConsent() !== 'granted' || !initializePostHog()) return false;
+  const safeProperties = sanitizeEventProperties(eventName, properties);
+  if (safeProperties === null) return false;
+  try {
+    posthog.capture(eventName, safeProperties);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function capturePageView(pathname) {
+  const route = safeRoute(pathname);
+  if (!route) return false;
+  return captureAnalyticsEvent('page_view', { route });
+}
+
+export async function hashAnalyticsUserId(userId) {
+  if (typeof userId !== 'string' || !userId.trim() ||
+      typeof window === 'undefined' || !window.crypto?.subtle) return null;
+  try {
+    const bytes = new TextEncoder().encode(userId.trim());
+    const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest))
+      .map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return null;
+  }
+}
+
+export async function identifyAnalyticsUser(userId) {
+  if (getAnalyticsConsent() !== 'granted' || !initializePostHog()) return false;
+  const hashedId = await hashAnalyticsUserId(userId);
+  if (!hashedId || hashedId === currentIdentity) return Boolean(hashedId);
+  try {
+    posthog.identify('h2h_' + hashedId);
+    currentIdentity = hashedId;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function resetAnalyticsIdentity() {
+  if (!initialized) return;
+  try {
+    posthog.reset();
+  } catch {
+    // Logout must never depend on analytics being available.
+  }
+  currentIdentity = null;
+}
