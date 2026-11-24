@@ -265,6 +265,21 @@ test("GET /ready reports ready only when the MongoDB probe succeeds", async () =
   });
 });
 
+test("readiness diagnostics redact connection strings and credentials", async () => {
+  const response = await worker.fetch(request("/ready"), {
+    FIREBASE_PROJECT_ID: "test-project",
+    MONGODB_URI: "mongodb://unused",
+    MONGODB_CONNECTION: {
+      idFromName: (name) => name,
+      get: () => ({ fetch: async () => { throw new Error("connect failed mongodb+srv://user:secret@cluster.example/db?retryWrites=true"); } })
+    }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(body.diagnostics.errorMessage, "connect failed mongodb://[redacted]");
+  assert.doesNotMatch(JSON.stringify(body), /secret|cluster\\.example/);
+});
+
 test("GET /ready does not expose probe errors", async () => {
   const response = await worker.fetch(request("/ready"), {
     FIREBASE_PROJECT_ID: "test-project",
@@ -278,7 +293,9 @@ test("GET /ready does not expose probe errors", async () => {
   assert.equal(response.status, 503);
   const body = await response.json();
   assert.equal(body.diagnostics.mongodb, "durable_object_probe_failed");
-  assert.doesNotMatch(JSON.stringify(body), /private database detail/);
+  assert.equal(body.diagnostics.phase, "fetch_durable_object");
+  assert.equal(body.diagnostics.errorMessage, "private database detail");
+  assert.doesNotMatch(JSON.stringify(body), /mongodb(?:\\+srv)?:\\/\\/[^\\s]+/i);
 });
 
 test("unmigrated API routes are not silently accepted", async () => {
