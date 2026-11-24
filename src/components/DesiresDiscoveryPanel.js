@@ -20,7 +20,20 @@ const EMPTY_PREFERENCES = {
   visibility: { relationshipIntent: 'private', relationshipStyles: 'private', desires: 'private', curiosities: 'private', boundaries: 'private' }
 };
 
-const DesiresDiscoveryPanel = () => {
+const getAdultAge = (value) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const now = new Date();
+  let age = now.getUTCFullYear() - date.getUTCFullYear();
+  if (now.getUTCMonth() < date.getUTCMonth() ||
+      (now.getUTCMonth() === date.getUTCMonth() && now.getUTCDate() < date.getUTCDate())) age--;
+  return age;
+};
+
+const DesiresDiscoveryPanel = ({ birthday }) => {
+  const adultAge = getAdultAge(birthday);
+  const ageEligible = adultAge !== null && adultAge >= 18;
   const [preferences, setPreferences] = useState(EMPTY_PREFERENCES);
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -35,6 +48,10 @@ const DesiresDiscoveryPanel = () => {
   );
 
   useEffect(() => {
+    if (!ageEligible) {
+      setLoading(false);
+      return undefined;
+    }
     let active = true;
     apiClient.get('/users/me/desires')
       .then(data => {
@@ -59,7 +76,7 @@ const DesiresDiscoveryPanel = () => {
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [ageEligible]);
 
   const toggleOption = (group, value) => {
     setPreferences(current => {
@@ -123,6 +140,18 @@ const DesiresDiscoveryPanel = () => {
       setSaving(false);
     }
   };
+
+  if (!ageEligible) {
+    return (
+      <div className="desires-feedback" role="status">
+        <strong>{adultAge === null ? 'Add your date of birth to continue' : 'This feature is for adults aged 18 or older'}</strong>
+        <p>{adultAge === null
+          ? 'Desires & Discovery is available after your date of birth is saved to your profile. Your date of birth is kept private.'
+          : 'Desires & Discovery is not available for accounts under 18.'}</p>
+        {adultAge === null && <Link to="/profile" className="inline-flex mt-2 font-semibold underline">Open profile to add your date of birth</Link>}
+      </div>
+    );
+  }
 
   if (loading) return <div className="desires-loading" role="status"><span className="desires-loading-dot" />Loading your private preferences</div>;
 
