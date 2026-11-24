@@ -93,7 +93,7 @@ const updateCurrentUserProfile = async (req, res) => {
   // FIX: Safely handle nested objects to prevent NoSQL Injection / Prototype Pollution.
   const nestedAllowed = {
     lifestyle: ['drinking', 'smoking', 'exercise', 'diet', 'lookingFor'],
-    badges: ['verified', 'premium', 'early_adopter'],
+    badges: ['height', 'verified', 'premium', 'early_adopter'],
     socialMediaLinks: ['instagram', 'spotify', 'tiktok'],
     education: ['school', 'degree'],
   };
