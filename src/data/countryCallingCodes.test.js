@@ -3,7 +3,7 @@ import countryCallingCodes from './countryCallingCodes.json';
 describe('international calling code data', () => {
   test('includes a broad country and territory list with valid E.164 prefixes', () => {
     expect(countryCallingCodes.length).toBeGreaterThanOrEqual(240);
-    expect(countryCallingCodes.every(country => country.iso2 && country.country && country.flag && /^\\+\\d+$/.test(country.code))).toBe(true);
+    expect(countryCallingCodes.every(country => country.iso2 && country.country && country.flag && /^\+\d+$/.test(country.code))).toBe(true);
   });
 
   test('includes key countries and preserves shared calling codes as separate choices', () => {
