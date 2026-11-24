@@ -49,7 +49,7 @@ const Onboarding = () => {
   const [photo, setPhoto] = useState(null);
   const [photoPreviewFailed, setPhotoPreviewFailed] = useState(false);
   const [photoPreviewFallback, setPhotoPreviewFallback] = useState(false);
-  const [photoCleanupPending, setPhotoCleanupPending] = useState(null);
+  const [photoCleanupPending, setPhotoCleanupPending] = useState([]);
   const [location, setLocation] = useState(null);
   const [error, setError] = useState(null);
   const [selectedCountry, setSelectedCountry] = useState('AE');
@@ -77,6 +77,7 @@ const Onboarding = () => {
           setPreference(draft.preference || 'everyone');
           setPersonalityType(draft.personalityType || '');
           setPhoto(draft.photo || null);
+          setPhotoCleanupPending(Array.isArray(draft.photoCleanupPending) ? draft.photoCleanupPending : []);
           setLocation(draft.location || null);
           setSelectedCountry(draft.selectedCountry || 'AE');
           setMobileNumber(draft.mobileNumber || '');
@@ -102,7 +103,7 @@ const Onboarding = () => {
       window.sessionStorage.setItem(draftKey, JSON.stringify({
         version: 1, savedAt: Date.now(), step, name,
         birthday: birthday ? birthday.toISOString() : null,
-        gender, preference, personalityType, photo, location,
+        gender, preference, personalityType, photo, photoCleanupPending, location,
         selectedCountry, mobileNumber, heightFeet, heightInches,
         education, relationshipGoals, lookingFor, sexualOrientation,
       }));
@@ -177,13 +178,16 @@ const Onboarding = () => {
     setError(null);
     setIsSaving(true);
 
-    if (photoCleanupPending && photoCleanupPending !== photo) {
-      try {
-        await apiClient.delete('/users/photos', { data: { photoUrl: photoCleanupPending } });
-        setPhotoCleanupPending(null);
-      } catch (cleanupError) {
-        // Cleanup is best-effort. The previous image remains attached to the user's account.
+    if (photoCleanupPending.length) {
+      const pending = [];
+      for (const photoUrl of photoCleanupPending.filter(url => url !== photo)) {
+        try {
+          await apiClient.delete('/users/photos', { data: { photoUrl } });
+        } catch (cleanupError) {
+          if (cleanupError?.response?.status !== 404) pending.push(photoUrl);
+        }
       }
+      setPhotoCleanupPending(pending);
     }
 
     const heightInCm = Math.round((Number(heightFeet) * 30.48) + (Number(heightInches) * 2.54));
@@ -281,7 +285,7 @@ const Onboarding = () => {
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="birthday">When's your birthday?</label>
-                  <DatePicker id="birthday" selected={birthday} onChange={setBirthday} maxDate={subYears(new Date(), 18)} minDate={subYears(new Date(), 100)} showYearDropdown yearDropdownItemNumber={100} scrollableYearDropdown dateFormat="dd MMMM yyyy" placeholderText="Select your date of birth" className={inputClass} wrapperClassName="block" />
+                  <DatePicker id="birthday" aria-invalid={!!error && step === 0 && !birthday} selected={birthday} onChange={setBirthday} maxDate={subYears(new Date(), 18)} minDate={subYears(new Date(), 100)} showYearDropdown yearDropdownItemNumber={100} scrollableYearDropdown dateFormat="dd MMMM yyyy" placeholderText="Select your date of birth" className={inputClass} wrapperClassName="block" />
                   <p className="mt-2 text-xs text-gray-400">You must be 18 or older to use Hart2Hart.</p>
                 </div>
                 <fieldset>
@@ -333,18 +337,21 @@ const Onboarding = () => {
                     setPhotoPreviewFallback(false);
 
                     if (previousPhoto && previousPhoto !== nextPhoto) {
-                      try {
-                        await apiClient.delete('/users/photos', { data: { photoUrl: previousPhoto } });
-                        setPhotoCleanupPending(null);
-                      } catch (cleanupError) {
-                        // Keep the previous photo attached if cleanup fails. Retry before profile submission.
-                        setPhotoCleanupPending(previousPhoto);
+                      const candidates = [...new Set([...photoCleanupPending, previousPhoto])];
+                      const pending = [];
+                      for (const photoUrl of candidates) {
+                        try {
+                          await apiClient.delete('/users/photos', { data: { photoUrl } });
+                        } catch (cleanupError) {
+                          if (cleanupError?.response?.status !== 404) pending.push(photoUrl);
+                        }
                       }
+                      setPhotoCleanupPending(pending);
                     }
                   }} />
                 </div>
                 {photo && <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700"><span className="h-2 w-2 rounded-full bg-green-500" /> Photo uploaded successfully</div>}
-                {photoCleanupPending && (
+                {photoCleanupPending.length > 0 && (
                   <p className="mt-3 text-xs text-amber-700" role="status">
                     Your new photo is ready. We will retry removing the previous upload when you finish setup.
                   </p>
