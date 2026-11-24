@@ -23,6 +23,8 @@ jest.mock('posthog-js/dist/module.no-external', () => ({
 describe('PostHog consent and privacy controls', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    process.env.REACT_APP_POSTHOG_KEY = 'phc_test_public_key';
+    process.env.REACT_APP_POSTHOG_HOST = 'https://us.i.posthog.com';
     jest.clearAllMocks();
   });
 
