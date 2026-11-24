@@ -2432,7 +2432,8 @@ test("call signaling rejects non-participants before writing candidates", async 
     callId, candidate: { candidate: "candidate:1", sdpMid: "0", sdpMLineIndex: 0 }
   });
   assert.equal(result.status, 403);
-  assert.equal(writeAttempted, false);
+  assert.ok(attemptedUpdate, "completed profiles should still use the regular append guard");
+  assert.equal(Object.hasOwn(attemptedUpdate, "isOnboardingComplete"), false);
 });
 
 
@@ -6603,13 +6604,13 @@ test("completed profiles keep the six-photo upload limit", async () => {
   const photos = Array.from({ length: 6 }, (_, index) => ({
     url: `photos-complete-user-${index}.webp`, order: index, size: 100
   }));
-  let writeAttempted = false;
+  let attemptedUpdate;
   const users = {
     async findOne() {
       return { uid: "complete-user", isOnboardingComplete: true, photos, totalPhotoSize: 600, accountStatus: "active" };
     },
-    async findOneAndUpdate() {
-      writeAttempted = true;
+    async findOneAndUpdate(query) {
+      attemptedUpdate = query;
       return null;
     }
   };
