@@ -115,6 +115,20 @@ describe('Profile page', () => {
     expect(countryCodeSelect).toHaveTextContent('United Arab Emirates (+971)');
   });
 
+  it('keeps countries with shared calling codes independently selectable', async () => {
+    renderWithProviders(<Profile />);
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/users/me'));
+    fireEvent.click(screen.getByRole('button', { name: /menu/i }));
+    fireEvent.click(screen.getByText('Edit Profile'));
+
+    const countryCodeSelect = screen.getByRole('combobox', { name: 'Country calling code' });
+    fireEvent.change(countryCodeSelect, { target: { value: 'CA' } });
+    expect(countryCodeSelect).toHaveValue('CA');
+    expect(countryCodeSelect).toHaveTextContent('Canada (+1)');
+    fireEvent.change(countryCodeSelect, { target: { value: 'US' } });
+    expect(countryCodeSelect).toHaveValue('US');
+  });
+
   it('allows an existing member to add a missing adult date of birth', async () => {
     renderWithProviders(<Profile />);
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/users/me'));
