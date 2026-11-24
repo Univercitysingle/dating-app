@@ -279,7 +279,7 @@ const SupportTicketDetailPage = () => {
         <div className="border-t border-gray-200 mt-4 pt-4 space-y-4">
           {messages.map((msg) => (
             <div key={msg._id} className={`flex ${msg.isFromAdmin ? 'justify-start' : 'justify-end'}`}>
-              <div className={`p-4 rounded-lg max-w-lg ${msg.isFromAdmin ? 'bg-gray-200' : 'bg-primary text-white'}`}>
+              <div className={`min-w-0 p-4 rounded-lg max-w-lg ${msg.isFromAdmin ? 'bg-gray-200' : 'bg-primary text-white'}`}>
                 <p className="font-bold">{msg.isFromAdmin ? 'Admin' : 'You'}</p>
                 {editingMessageId === msg._id && !msg.deletedAt ? (
                   <form onSubmit={(event) => handleSaveEdit(event, msg)} className="mt-2 space-y-2" aria-label="Edit support message">
@@ -289,7 +289,7 @@ const SupportTicketDetailPage = () => {
                       <button type="submit" disabled={!editDraft.trim() || isSavingEdit} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{isSavingEdit ? 'Saving…' : 'Save changes'}</button>
                     </div>
                   </form>
-                ) : <p>{msg.deletedAt ? 'This message was deleted.' : msg.message}</p>}
+                ) : <p className="min-w-0 whitespace-pre-wrap break-words">{msg.deletedAt ? 'This message was deleted.' : msg.message}</p>}
                 {msg.editedAt && !msg.deletedAt && <span className="mt-1 block text-xs opacity-70">Edited</span>}
                 {!msg.isFromAdmin && !msg.deletedAt && editingMessageId !== msg._id && <div className="mt-2 flex gap-3 text-xs">
                   {Number.isFinite(new Date(msg.createdAt).getTime()) && messageActionNow >= new Date(msg.createdAt).getTime() && messageActionNow - new Date(msg.createdAt).getTime() <= 60 * 1000 && <button type="button" onClick={() => handleEditMessage(msg)} className="underline">Edit</button>}
