@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
+import { captureAnalyticsEvent } from '../analytics/posthog';
 import { auth } from '../firebase';
 import {
   createUserWithEmailAndPassword,
@@ -31,9 +32,11 @@ const Register = () => {
     }
 
     setIsSubmitting(true);
+    captureAnalyticsEvent('signup_started');
     try {
       const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
       await sendEmailVerification(credential.user);
+      captureAnalyticsEvent('signup_completed');
       setSuccess(true);
       try {
         await signOut(auth);
