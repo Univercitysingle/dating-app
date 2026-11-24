@@ -94,6 +94,23 @@ describe('Users Controller', () => {
       expect(storedUser.badges.height).toBe(173);
     });
 
+    it('persists the selected dating preference from onboarding', async () => {
+      const req = httpMocks.createRequest({
+        method: 'PUT',
+        url: '/api/users/me',
+        body: { preference: 'Female' },
+        user,
+        log: mockLog,
+      });
+      const res = httpMocks.createResponse();
+
+      await updateCurrentUserProfile(req, res);
+
+      expect(res.statusCode).toBe(200);
+      const storedUser = await User.findOne({ uid: user.uid });
+      expect(storedUser.preference).toBe('Female');
+    });
+
     it('persists a sexual orientation value supported by the user schema', async () => {
       const req = httpMocks.createRequest({
         method: 'PUT',
