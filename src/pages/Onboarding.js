@@ -18,6 +18,25 @@ const steps = [
   { title: 'One last thing', subtitle: 'Add a couple of details to complete your profile.' },
 ];
 
+const personalityTypes = [
+  ['ISTJ', 'The organised realist', 'Practical, responsible and methodical.'],
+  ['ISFJ', 'The thoughtful supporter', 'Caring, dependable and attentive to others.'],
+  ['INFJ', 'The insightful idealist', 'Reflective, values-driven and considerate.'],
+  ['INTJ', 'The strategic thinker', 'Independent, analytical and future-focused.'],
+  ['ISTP', 'The practical problem-solver', 'Adaptable, observant and hands-on.'],
+  ['ISFP', 'The creative individualist', 'Gentle, flexible and guided by personal values.'],
+  ['INFP', 'The imaginative idealist', 'Empathetic, curious and guided by strong values.'],
+  ['INTP', 'The curious analyst', 'Questioning, logical and drawn to new ideas.'],
+  ['ESTP', 'The energetic doer', 'Action-oriented, adaptable and direct.'],
+  ['ESFP', 'The enthusiastic entertainer', 'Outgoing, spontaneous and enjoys sharing experiences.'],
+  ['ENFP', 'The imaginative enthusiast', 'Expressive, curious and excited by possibilities.'],
+  ['ENTP', 'The inventive challenger', 'Resourceful, quick-thinking and enjoys exploring ideas.'],
+  ['ESTJ', 'The organised leader', 'Decisive, practical and comfortable creating structure.'],
+  ['ESFJ', 'The warm connector', 'Sociable, supportive and attentive to group needs.'],
+  ['ENFJ', 'The encouraging mentor', 'People-focused, expressive and motivated to help others grow.'],
+  ['ENTJ', 'The confident strategist', 'Goal-oriented, decisive and focused on the bigger picture.'],
+];
+
 const inputClass = 'mt-2 block w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 shadow-sm outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100';
 const labelClass = 'block text-sm font-semibold text-gray-800';
 
@@ -373,8 +392,12 @@ const Onboarding = () => {
                   <label className={labelClass} htmlFor="personalityType">What's your personality type?</label>
                   <select id="personalityType" aria-invalid={!!error && step === 2 && !personalityType} required value={personalityType} onChange={e => setPersonalityType(e.target.value)} className={inputClass}>
                     <option value="">Choose your Myers-Briggs type</option>
-                    {['ISTJ', 'ISFJ', 'INFJ', 'INTJ', 'ISTP', 'ISFP', 'INFP', 'INTP', 'ESTP', 'ESFP', 'ENFP', 'ENTP', 'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ'].map(type => <option key={type} value={type}>{type}</option>)}
+                    {personalityTypes.map(([type, meaning]) => <option key={type} value={type}>{type} · {meaning}</option>)}
                   </select>
+                  <p className="mt-2 text-xs leading-5 text-gray-500">
+                    {personalityTypes.find(([type]) => type === personalityType)?.[2] || 'Each type has a short description to help you choose. These are general preferences, not fixed labels.'}
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-gray-400">Not sure which type fits you? You can learn about the 16 types before choosing. Personality types are a self-reflection tool, not a complete description of who you are.</p>
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="education">What's your education?</label>
