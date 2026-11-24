@@ -12,6 +12,7 @@ const MainLayoutContent = () => {
   const { session, setCallActive } = useCallSession();
   const isChatRoute = pathname.startsWith('/chat/');
   const navClass = ({ isActive }) => `member-top-link${isActive ? ' is-active' : ''}`;
+  const messagesNavClass = ({ isActive }) => `member-top-link${isActive || isChatRoute ? ' is-active' : ''}`;
 
   return (
     <div className={`app-shell member-app-shell min-h-screen flex flex-col${isChatRoute ? ' app-shell-chat' : ''}`}>
@@ -24,7 +25,7 @@ const MainLayoutContent = () => {
           <nav className="member-desktop-nav" aria-label="Main navigation">
             <NavLink to="/discover" className={navClass}>Discover</NavLink>
             <NavLink to="/likes" className={navClass}>Likes</NavLink>
-            <NavLink to="/conversations" className={navClass}>Messages</NavLink>
+            <NavLink to="/conversations" className={messagesNavClass}>Messages</NavLink>
             <NavLink to="/dark-fantasy" className={navClass}>Dark Fantasy</NavLink>
             <NavLink to="/profile" className={navClass}>Profile</NavLink>
             <NavLink to="/store" className={navClass}>Store</NavLink>
