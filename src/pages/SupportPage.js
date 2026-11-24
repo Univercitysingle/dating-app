@@ -163,7 +163,7 @@ const SupportPage = () => {
         </div>
       )}
 
-      {isLoading && <LoadingState compact title="Updating your support requests" message="Loading your tickets or submitting your request." slowMessage="The support service is responding slowly. Please keep this page open while we wait." />}
+      {isLoading && !showCreateForm && !notice && <LoadingState compact title="Updating your support requests" message="Loading your tickets or submitting your request." slowMessage="The support service is responding slowly. Please keep this page open while we wait." />}
       {!isLoading && !error && tickets.length === 0 && <p>You have no support tickets.</p>}
 
       {error && !showCreateForm && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert"><p>{error}</p><button type="button" onClick={fetchTickets} className="mt-2 font-semibold underline">Try again</button></div>}
