@@ -113,7 +113,7 @@ const Onboarding = () => {
   const focusInvalidField = () => {
     let target = null;
     if (step === 0) {
-      target = !name.trim() ? 'name' : !birthday ? 'birthday' : 'gender-Male';
+      target = !name.trim() ? 'name' : !birthday || birthday > subYears(new Date(), 18) ? 'birthday' : 'gender-Male';
     } else if (step === 1) {
       target = 'photo-upload';
     } else if (step === 2) {
@@ -288,7 +288,7 @@ const Onboarding = () => {
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="birthday">When's your birthday?</label>
-                  <DatePicker id="birthday" aria-invalid={!!error && step === 0 && !birthday} selected={birthday} onChange={setBirthday} maxDate={subYears(new Date(), 18)} minDate={subYears(new Date(), 100)} showYearDropdown yearDropdownItemNumber={100} scrollableYearDropdown dateFormat="dd MMMM yyyy" placeholderText="Select your date of birth" className={inputClass} wrapperClassName="block" />
+                  <DatePicker id="birthday" aria-invalid={!!error && step === 0 && (!birthday || birthday > subYears(new Date(), 18))} selected={birthday} onChange={setBirthday} maxDate={subYears(new Date(), 18)} minDate={subYears(new Date(), 100)} showYearDropdown yearDropdownItemNumber={100} scrollableYearDropdown dateFormat="dd MMMM yyyy" placeholderText="Select your date of birth" className={inputClass} wrapperClassName="block" />
                   <p className="mt-2 text-xs text-gray-400">You must be 18 or older to use Hart2Hart.</p>
                 </div>
                 <fieldset>
