@@ -24,16 +24,7 @@ const EVENT_PROPERTIES = {
   payment_failed: ['checkout_type'],
   subscription_activated: [],
 };
-const SENSITIVE_URL_PROPERTIES = [
-  '$current_url',
-  '$initial_current_url',
-  '$pathname',
-  '$referrer',
-  '$initial_referrer',
-  '$referring_domain',
-  '$session_entry_url',
-  '$host',
-];
+const SENSITIVE_PROPERTY_PATTERN = /(url|pathname|referr|host)/i;
 const GEO_PROPERTIES = [
   '$ip',
   '$geoip_city_name',
@@ -110,8 +101,10 @@ function sanitizeEventProperties(eventName, properties = {}) {
 
 function sanitizeBeforeSend(event) {
   if (!event || !event.properties) return event;
-  SENSITIVE_URL_PROPERTIES.concat(GEO_PROPERTIES).forEach((key) => {
-    delete event.properties[key];
+  Object.keys(event.properties).forEach((key) => {
+    if (SENSITIVE_PROPERTY_PATTERN.test(key) || GEO_PROPERTIES.includes(key)) {
+      delete event.properties[key];
+    }
   });
   return event;
 }
