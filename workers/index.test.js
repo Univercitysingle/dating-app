@@ -277,10 +277,11 @@ test("readiness diagnostics redact connection strings and credentials", async ()
   const body = await response.json();
   assert.equal(response.status, 503);
   assert.equal(body.diagnostics.errorMessage, "connect failed mongodb://[redacted]");
-  assert.doesNotMatch(JSON.stringify(body), /secret|cluster\\.example/);
+  assert.equal(JSON.stringify(body).includes("secret"), false);
+  assert.equal(JSON.stringify(body).includes("cluster.example"), false);
 });
 
-test("GET /ready does not expose probe errors", async () => {
+test("GET /ready returns phase-specific diagnostics without exposing connection strings", async () => {
   const response = await worker.fetch(request("/ready"), {
     FIREBASE_PROJECT_ID: "test-project",
     MONGODB_URI: "mongodb://unused",
@@ -295,7 +296,7 @@ test("GET /ready does not expose probe errors", async () => {
   assert.equal(body.diagnostics.mongodb, "durable_object_probe_failed");
   assert.equal(body.diagnostics.phase, "fetch_durable_object");
   assert.equal(body.diagnostics.errorMessage, "private database detail");
-  assert.doesNotMatch(JSON.stringify(body), /mongodb(?:\\+srv)?:\\/\\/[^\\s]+/i);
+  assert.equal(JSON.stringify(body).includes("mongodb://"), false);
 });
 
 test("unmigrated API routes are not silently accepted", async () => {
