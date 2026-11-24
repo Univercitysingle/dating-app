@@ -34,8 +34,12 @@ const Register = () => {
     try {
       const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
       await sendEmailVerification(credential.user);
-      await signOut(auth);
       setSuccess(true);
+      try {
+        await signOut(auth);
+      } catch {
+        // Verification was sent successfully. A local sign-out failure must not make registration look unsuccessful.
+      }
     } catch (err) {
       if (err.code === 'auth/email-already-in-use') {
         setCanResend(true);
