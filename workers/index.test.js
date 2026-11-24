@@ -386,7 +386,7 @@ test("MongoDB Durable Object preserves the URI default when no database override
 
 test("MongoDB Durable Object ping fails closed without a URI", async () => {
   const connection = new MongoDBConnection({}, {});
-  assert.deepEqual(await connection.ping(), { ok: false });
+  assert.deepEqual(await connection.ping(), { ok: false, reason: "missing_configuration" });
 });
 
 test("MongoDB readiness probe checks connectivity without requiring index-management permissions", async () => {
