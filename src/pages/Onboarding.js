@@ -53,7 +53,13 @@ const Onboarding = () => {
   const [location, setLocation] = useState(null);
   const [error, setError] = useState(null);
   const [selectedCountry, setSelectedCountry] = useState('AE');
+  const [countrySearch, setCountrySearch] = useState('');
   const countryCode = countryCallingCodes.find(item => item.iso2 === selectedCountry)?.code || '+971';
+  const normalizedCountrySearch = countrySearch.trim().toLocaleLowerCase();
+  const filteredCountries = countryCallingCodes.filter(item => (
+    item.iso2 === selectedCountry
+    || `${item.country} ${item.iso2} ${item.code}`.toLocaleLowerCase().includes(normalizedCountrySearch)
+  ));
   const [mobileNumber, setMobileNumber] = useState('');
   const [heightFeet, setHeightFeet] = useState('');
   const [heightInches, setHeightInches] = useState('');
@@ -419,13 +425,37 @@ const Onboarding = () => {
                 <div>
                   <span className={labelClass}>Mobile number</span>
                   <div className="mt-2 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)]">
-                    <div>
+                    <div className="min-w-0 space-y-2">
+                      <label htmlFor="countrySearch" className="sr-only">Search countries or calling codes</label>
+                      <input
+                        id="countrySearch"
+                        type="search"
+                        value={countrySearch}
+                        onChange={e => setCountrySearch(e.target.value)}
+                        placeholder="Search country or +code"
+                        autoComplete="off"
+                        className={`${inputClass.replace('mt-2 ', '')} min-w-0`}
+                      />
                       <label htmlFor="countryCode" className="sr-only">Country calling code</label>
-                      <select id="countryCode" autoComplete="tel-country-code" value={selectedCountry} onChange={e => setSelectedCountry(e.target.value)} className="block min-w-0 w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900 shadow-sm outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100">
-                        {countryCallingCodes.map((item, index) => (
-                          <option key={`${item.country}-${index}`} value={item.iso2}>{item.flag} {item.country} ({item.code})</option>
+                      <select
+                        id="countryCode"
+                        autoComplete="tel-country-code"
+                        value={selectedCountry}
+                        onChange={e => {
+                          setSelectedCountry(e.target.value);
+                          setCountrySearch('');
+                        }}
+                        className="block min-w-0 w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900 shadow-sm outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100"
+                      >
+                        {filteredCountries.map(item => (
+                          <option key={item.iso2} value={item.iso2}>{item.flag} {item.country} ({item.code})</option>
                         ))}
                       </select>
+                      <p className="text-xs text-gray-400" aria-live="polite">
+                        {normalizedCountrySearch
+                          ? `Showing ${filteredCountries.length} matching countries and territories`
+                          : `${countryCallingCodes.length} countries and territories available`}
+                      </p>
                     </div>
                     <div>
                       <label htmlFor="mobileNumber" className="sr-only">Mobile number without country code</label>
