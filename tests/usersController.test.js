@@ -8,6 +8,7 @@ const {
   getUserProfile,
 } = require('../controllers/usersController');
 const User = require('../models/User');
+const { deleteFile } = require('../services/s3Service');
 
 jest.mock('../services/s3Service', () => ({
     deleteFile: jest.fn(),
@@ -41,6 +42,7 @@ describe('Users Controller', () => {
   let user;
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     await User.deleteMany({});
     user = await User.create({
       uid: 'test-user',
@@ -210,6 +212,40 @@ describe('Users Controller', () => {
         const responseData = res._getJSONData();
         expect(res.statusCode).toBe(200);
         expect(responseData.photos[0].url).toContain('https://');
+    });
+
+    it('retries storage cleanup when the photo was already unlinked from the profile', async () => {
+      const orphanedKey = `photos-${user.uid}-orphan.webp`;
+      const req = httpMocks.createRequest({
+        method: 'DELETE',
+        url: '/api/users/photos',
+        body: { photoUrl: orphanedKey },
+        user,
+        log: mockLog,
+      });
+      const res = httpMocks.createResponse();
+
+      await deletePhoto(req, res);
+
+      expect(res.statusCode).toBe(200);
+      expect(res._getJSONData()).toEqual({ success: true, alreadyUnlinked: true });
+      expect(deleteFile).toHaveBeenCalledWith(orphanedKey);
+    });
+
+    it('does not delete an unlinked photo key belonging to another user', async () => {
+      const req = httpMocks.createRequest({
+        method: 'DELETE',
+        url: '/api/users/photos',
+        body: { photoUrl: 'photos-someone-else-orphan.webp' },
+        user,
+        log: mockLog,
+      });
+      const res = httpMocks.createResponse();
+
+      await deletePhoto(req, res);
+
+      expect(res.statusCode).toBe(404);
+      expect(deleteFile).not.toHaveBeenCalledWith('photos-someone-else-orphan.webp');
     });
   });
 
