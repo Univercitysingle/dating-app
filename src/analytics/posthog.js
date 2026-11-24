@@ -73,12 +73,14 @@ export function getAnalyticsConsent() {
 }
 
 function safeRoute(pathname) {
-  if (typeof pathname !== 'string' || pathname.startsWith('/admin')) return null;
-  if (/^\/profile\/[^/]+\/?$/.test(pathname)) return '/profile/:id';
-  if (/^\/chat\/[^/]+\/?$/.test(pathname)) return '/chat/:id';
-  if (/^\/support\/tickets\/[^/]+\/?$/.test(pathname)) return '/support/tickets/:id';
-  if (/^\/users\/[^/]+\/?$/.test(pathname)) return '/users/:id';
-  const normalized = pathname.replace(/\/+$/, '') || '/';
+  if (typeof pathname !== 'string') return null;
+  const pathOnly = pathname.split(/[?#]/, 1)[0];
+  if (pathOnly.startsWith('/admin')) return null;
+  if (/^\/profile\/[^/]+\/?$/.test(pathOnly)) return '/profile/:id';
+  if (/^\/chat\/[^/]+\/?$/.test(pathOnly)) return '/chat/:id';
+  if (/^\/support\/tickets\/[^/]+\/?$/.test(pathOnly)) return '/support/tickets/:id';
+  if (/^\/users\/[^/]+\/?$/.test(pathOnly)) return '/users/:id';
+  const normalized = pathOnly.replace(/\/+$/, '') || '/';
   return /^\/[a-z0-9/_-]*$/i.test(normalized) ? normalized : null;
 }
 
