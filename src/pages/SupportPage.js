@@ -12,6 +12,7 @@ const SupportPage = () => {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [attachments, setAttachments] = useState([]);
+  const [attachmentError, setAttachmentError] = useState('');
 
   useEffect(() => {
     fetchTickets();
@@ -22,12 +23,33 @@ const SupportPage = () => {
     setError(null);
     try {
       const response = await apiClient.get('/support-tickets');
-      setTickets(response);
+      const nextTickets = Array.isArray(response) ? response : Array.isArray(response?.tickets) ? response.tickets : [];
+      setTickets(nextTickets);
     } catch (err) {
       setError(getUserFriendlyError(err, 'We could not load your support tickets. Please try again.'));
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleAttachmentChange = (event) => {
+    const selected = Array.from(event.target.files || []);
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
+    if (selected.length > 5) {
+      setAttachmentError('You can attach up to 5 files per ticket.');
+      setAttachments([]);
+      event.target.value = '';
+      return;
+    }
+    const invalid = selected.find(file => !allowedTypes.includes(file.type) || file.size < 1 || file.size > 10 * 1024 * 1024);
+    if (invalid) {
+      setAttachmentError('Choose JPEG, PNG, GIF, WebP or PDF files no larger than 10 MB each.');
+      setAttachments([]);
+      event.target.value = '';
+      return;
+    }
+    setAttachmentError('');
+    setAttachments(selected);
   };
 
   const handleCreateTicket = async (e) => {
@@ -54,6 +76,7 @@ const SupportPage = () => {
       setSubject('');
       setMessage('');
       setAttachments([]);
+      setAttachmentError('');
       await fetchTickets();
     } catch (err) {
       setError(getUserFriendlyError(err, 'We could not submit your support request. Please try again.'));
@@ -102,15 +125,16 @@ const SupportPage = () => {
             <div className="mb-4">
               <label htmlFor="support-attachments" className="block text-sm font-medium text-gray-700">Attachments (images or PDF, up to 5 files, 10 MB each)</label>
               <input id="support-attachments" type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
-                onChange={(e) => setAttachments(Array.from(e.target.files || []).slice(0, 5))}
+                onChange={handleAttachmentChange}
                 className="mt-1 block w-full text-sm" />
-              {attachments.length > 0 && <p className="text-sm text-gray-500 mt-1">{attachments.map(file => file.name).join(', ')}</p>}
+              {attachmentError && <p className="mt-2 text-sm text-red-600" role="alert">{attachmentError}</p>}
+              {attachments.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-2"><p className="text-sm text-gray-500">{attachments.map(file => file.name).join(', ')}</p><button type="button" onClick={() => { setAttachments([]); setAttachmentError(''); const input = document.getElementById('support-attachments'); if (input) input.value = ''; }} className="text-sm font-medium text-primary underline">Remove files</button></div>}
             </div>
             {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
             <button
               type="submit"
               className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary-dark"
-              disabled={isLoading}
+              disabled={isLoading || !subject.trim() || !message.trim() || Boolean(attachmentError)}
             >
               {isLoading ? 'Submitting...' : 'Submit Ticket'}
             </button>
