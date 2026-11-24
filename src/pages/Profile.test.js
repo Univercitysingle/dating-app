@@ -104,6 +104,17 @@ describe('Profile page', () => {
     expect(screen.getByText('Save All Changes')).toBeInTheDocument();
   });
 
+  it('uses the complete country calling code directory in the profile editor', async () => {
+    renderWithProviders(<Profile />);
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/users/me'));
+    fireEvent.click(screen.getByRole('button', { name: /menu/i }));
+    fireEvent.click(screen.getByText('Edit Profile'));
+
+    const countryCodeSelect = screen.getByRole('combobox', { name: 'Country calling code' });
+    expect(countryCodeSelect).toHaveTextContent('Afghanistan (+93)');
+    expect(countryCodeSelect).toHaveTextContent('United Arab Emirates (+971)');
+  });
+
   it('allows an existing member to add a missing adult date of birth', async () => {
     renderWithProviders(<Profile />);
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/users/me'));
