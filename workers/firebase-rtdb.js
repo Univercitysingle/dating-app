@@ -28,9 +28,9 @@ const FIREBASE_DATABASE_SCOPE = "https://www.googleapis.com/auth/firebase.databa
 
 function normalizePrivateKey(value) {
   return String(value || "")
-    .replace(/\\\\r\\\\n/g, "\n")
-    .replace(/\\\\n/g, "\n")
-    .replace(/\\\\r/g, "\n")
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/\\r/g, "\n")
     .replace(/\r\n/g, "\n")
     .trim();
 }
