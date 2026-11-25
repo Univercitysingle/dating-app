@@ -64,7 +64,7 @@ describe('Login registration entry point', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign Up' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
     expect(screen.getByText('Already have an account?')).toBeInTheDocument();
   });
 });
