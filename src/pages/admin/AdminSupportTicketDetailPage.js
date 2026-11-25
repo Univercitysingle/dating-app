@@ -84,7 +84,10 @@ const AdminSupportTicketDetailPage = () => {
   useEffect(() => { fetchTicketDetails(); }, [fetchTicketDetails]);
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => setMessageActionNow(Date.now()), 1000);
+    // Message edit eligibility has a 60-second window. Refreshing every
+    // 15 seconds keeps the action state current without rerendering the full
+    // ticket workspace on every second.
+    const intervalId = window.setInterval(() => setMessageActionNow(Date.now()), 15000);
     return () => window.clearInterval(intervalId);
   }, []);
 
