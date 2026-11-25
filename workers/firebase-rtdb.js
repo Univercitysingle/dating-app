@@ -9,7 +9,7 @@ export function isFirebaseRtdbConfigured(env) {
         typeof account.project_id !== "string" || account.project_id !== env.FIREBASE_PROJECT_ID) {
       return false;
     }
-    if (createPrivateKey(account.private_key).asymmetricKeyType !== "rsa") return false;
+    if (createPrivateKey(normalizePrivateKey(account.private_key)).asymmetricKeyType !== "rsa") return false;
     const configured = String(env.FIREBASE_DATABASE_URL ||
       (env.FIREBASE_PROJECT_ID ? "https://" + env.FIREBASE_PROJECT_ID + "-default-rtdb.firebaseio.com" : ""));
     const parsed = new URL(configured);
@@ -25,6 +25,15 @@ export function isFirebaseRtdbConfigured(env) {
 
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const FIREBASE_DATABASE_SCOPE = "https://www.googleapis.com/auth/firebase.database";
+
+function normalizePrivateKey(value) {
+  return String(value || "")
+    .replace(/\\\\r\\\\n/g, "\n")
+    .replace(/\\\\n/g, "\n")
+    .replace(/\\\\r/g, "\n")
+    .replace(/\r\n/g, "\n")
+    .trim();
+}
 const tokenCache = new Map();
 
 function base64UrlJson(value) {
@@ -42,7 +51,7 @@ function getServiceAccount(env) {
     !account ||
     typeof account.client_email !== "string" ||
     typeof account.private_key !== "string" ||
-    !account.private_key.includes("PRIVATE KEY") ||
+    !normalizePrivateKey(account.private_key).includes("PRIVATE KEY") ||
     (env.FIREBASE_PROJECT_ID && account.project_id !== env.FIREBASE_PROJECT_ID)
   ) {
     throw new Error("Firebase service account configuration is invalid");
@@ -68,7 +77,7 @@ async function getFirebaseAdminAccessToken(env, fetchImpl = fetch) {
   const signer = createSign("RSA-SHA256");
   signer.update(unsigned);
   signer.end();
-  const assertion = unsigned + "." + signer.sign(account.private_key, "base64url");
+  const assertion = unsigned + "." + signer.sign(normalizePrivateKey(account.private_key), "base64url");
   const response = await fetchImpl(TOKEN_ENDPOINT, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
