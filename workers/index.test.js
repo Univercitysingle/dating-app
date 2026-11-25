@@ -234,7 +234,30 @@ test("GET /ready fails closed when MongoDB binding is missing", async () => {
   assert.equal(response.status, 503);
 });
 
-test("GET /ready reports ready only when the MongoDB probe succeeds", async () => {
+test("GET /ready fails closed when Firebase RTDB service-account configuration is missing", async () => {
+  const response = await worker.fetch(request("/ready"), {
+    FIREBASE_PROJECT_ID: "test-project",
+    MONGODB_URI: "mongodb://unused",
+    MONGODB_CONNECTION: {
+      idFromName: (name) => name,
+      get: () => ({ fetch: async () => new Response("ok", { status: 200 }) })
+    }
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    status: "not_ready",
+    dependencies: {
+      mongodb: "ok",
+      firebaseAuth: "configuration_present",
+      firebaseRtdb: "not_configured"
+    },
+    diagnostics: {
+      firebaseRtdb: "service_account_missing_or_invalid"
+    }
+  });
+});
+
+test("GET /ready reports ready only when MongoDB and Firebase RTDB are configured", async () => {
   const { privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
