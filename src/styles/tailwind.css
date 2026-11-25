@@ -6741,3 +6741,95 @@ html.dark .subscription-page .grid > button[aria-pressed="true"] { background: #
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+
+/* Login refinement: remove the glass-card / neon-gradient treatment.
+   Use the brand palette as a real interface system, not a decorative overlay. */
+.login-page {
+  min-height: 100vh;
+  background: var(--carbon-950, #111315);
+  background-image: none;
+}
+.login-page::before { content: none; }
+.login-story {
+  position: relative;
+  isolation: isolate;
+  max-width: 620px;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(28px, 5vw, 64px);
+  overflow: hidden;
+  border-left: 3px solid var(--rosso-500, #d40000);
+  background:
+    linear-gradient(90deg, rgba(17,19,21,.88), rgba(17,19,21,.46)),
+    url('../../public/bg.webp') center 42% / cover no-repeat;
+  text-align: left;
+}
+.login-story h1 { max-width: 10ch; font-family: Georgia, "Times New Roman", serif; font-weight: 500; letter-spacing: -.045em; }
+.login-story-accent { color: #f0c7c3; }
+.login-story > p:not(:first-child) { max-width: 36rem; }
+.login-card {
+  border: 1px solid #dedbd4;
+  border-radius: 8px;
+  background: var(--pearl-50, #fffefa);
+  color: var(--carbon-950, #111315);
+  box-shadow: 0 18px 48px rgba(0,0,0,.18);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.login-card :is(h2, p, label, .text-white, .text-white\/90, .text-white\/75, .text-white\/70, .text-white\/65, .text-white\/55) {
+  color: var(--carbon-950, #111315);
+}
+.login-card .text-rose-200,
+.login-card .text-rose-100 { color: var(--rosso-700, #a90000); }
+.login-card .login-control,
+.login-card input.login-control {
+  min-height: 52px;
+  border: 1px solid #c9c5bd;
+  border-radius: 5px;
+  background: #fffefa;
+  color: #111315;
+  box-shadow: none;
+}
+.login-card .login-control::placeholder { color: #77736d; }
+.login-card .login-control:hover { border-color: #77716a; }
+.login-card .login-control:focus {
+  border-color: #d40000;
+  background: #fffefa;
+  box-shadow: 0 0 0 3px rgba(212,0,0,.12);
+  outline: none;
+}
+.login-card .app-primary-button {
+  min-height: 52px;
+  border: 1px solid #a90000;
+  border-radius: 5px;
+  background: #d40000;
+  color: #fffefa;
+  box-shadow: none;
+  letter-spacing: .01em;
+}
+.login-card .app-primary-button:hover:not(:disabled) { background: #a90000; transform: none; }
+.login-google-button {
+  min-height: 50px;
+  border: 1px solid #bdb8af;
+  border-radius: 5px;
+  background: transparent;
+  color: #191c1f;
+}
+.login-google-button:hover:not(:disabled) { border-color: #111315; background: #f5f3ef; }
+.login-divider { color: #77736d; }
+.login-divider::before, .login-divider::after { background: #dedbd4; }
+.login-create-account-link { color: #a90000; text-decoration: underline; text-underline-offset: 3px; }
+.login-create-account-link:hover { color: #d40000; }
+.login-card :is(.border-white\/10, .border-t) { border-color: #dedbd4; }
+.login-card button:focus-visible { outline: 3px solid rgba(212,0,0,.35); outline-offset: 3px; }
+@media (max-width: 1023px) {
+  .login-story { min-height: 280px; padding: 30px; }
+  .login-story h1 { max-width: 14ch; }
+}
+@media (max-width: 640px) {
+  .login-story { min-height: 230px; padding: 24px; }
+  .login-card { border-radius: 8px; padding: 22px; }
+}
