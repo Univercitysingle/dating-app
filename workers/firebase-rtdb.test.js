@@ -243,6 +243,17 @@ test("account-wide chat revocation rejects invalid identities before database ac
 });
 
 
+test("Firebase service-account private keys normalize escaped CRLF and LF newlines", async () => {
+  const env = makeEnv();
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  account.private_key = account.private_key.replace(/\\n/g, "\\\\r\\\\n");
+  const escapedEnv = { ...env, FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify(account) };
+  assert.equal(isFirebaseRtdbConfigured(escapedEnv), true);
+  const { calls, fetchImpl } = createFetchRecorder();
+  await syncChatRoomMembership(escapedEnv, "uid-a-uid-b", ["uid-a", "uid-b"], true, fetchImpl);
+  assert.ok(calls.some(call => String(call.url) === "https://oauth2.googleapis.com/token"));
+});
+
 test("Firebase RTDB readiness requires a matching service account and trusted database URL", () => {
   const env = makeEnv();
   assert.equal(isFirebaseRtdbConfigured(env), true);
