@@ -42,7 +42,8 @@ const PhotoGallery = ({ photos, onEdit }) => {
     );
   }
 
-  const photoValue = photos[currentPhotoIndex]?.url || '';
+  const currentPhoto = photos[currentPhotoIndex];
+  const photoValue = typeof currentPhoto === 'string' ? currentPhoto : currentPhoto?.url || '';
   const photoUrl = useWorkerFallback
     ? resolveWorkerPhotoUrl(photoValue)
     : resolvePhotoUrl(photoValue);
