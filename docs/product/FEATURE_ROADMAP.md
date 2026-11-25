@@ -47,3 +47,8 @@ The product expansion is a deliberate blend of fast swipe discovery, intentional
 **Important sequencing:** do not begin group discovery before individual consent, report/block, unmatch, chat membership, account deletion and audit behaviour are proven. Do not monetise safety, consent revocation, reporting, blocking or baseline privacy. Do not use sensitive identity or desire data for advertising or sell it.
 
 All new work stays on migrate-to-serverless and preserves the current Cloudflare/MongoDB/Firebase/CDN architecture. These items are planned until source, automated tests and staging evidence exist.
+
+
+## Staging evidence update (2026-11-25)
+
+Worker staging deployment workflow: [45642868018](https://github.com/Univercitysingle/dating-app/actions/runs/45642868018), source SHA `93162d150c92acfa4eb2a832979e87bc545e47ba`. The workflow completed successfully: Worker tests passed, isolated staging deployment succeeded, liveness and dependency readiness checks passed, and anonymous-access checks passed for authentication, support tickets, support-message edit/delete, migrated chat, legacy HTTP route inventory, status/admin reports, subscription/optional-pass checkout, and admin purchase/refund routes. This is staging deployment and anonymous-boundary evidence only. It does not prove authenticated end-to-end user journeys, Firebase writes under real user sessions, payment settlement, media lifecycle, call quality, accessibility, load capacity, or production readiness. The staging scan workflow `45642868008` was still pending at the time of this update.
