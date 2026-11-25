@@ -142,3 +142,16 @@ describe('PhotoEditor', () => {
     ]);
   });
 });
+
+
+  test('normalizes legacy string photo URLs before editing and saving', async () => {
+    apiClient.put.mockResolvedValue({});
+    render(<PhotoEditor photos={['https://example.com/legacy-photo.jpg']} onSave={onSave} onCancel={onCancel} />);
+
+    expect(screen.getByRole('img', { name: 'User photo 1' })).toHaveAttribute('src', 'https://example.com/legacy-photo.jpg');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith('/users/photos/order', {
+      photos: [{ url: 'legacy-photo.jpg', order: 0 }]
+    }));
+  });
