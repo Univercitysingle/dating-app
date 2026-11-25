@@ -825,12 +825,26 @@ export default {
             diagnostics: { mongodb: diagnostic?.reason || "probe_failed", phase: "mongodb_ping" }
           }, 503);
         }
+        const firebaseRtdb = isFirebaseRtdbConfigured(env) ? "configured" : "not_configured";
+        if (firebaseRtdb !== "configured") {
+          return json({
+            status: "not_ready",
+            dependencies: {
+              mongodb: "ok",
+              firebaseAuth: "configuration_present",
+              firebaseRtdb
+            },
+            diagnostics: {
+              firebaseRtdb: "service_account_missing_or_invalid"
+            }
+          }, 503);
+        }
         return json({
           status: "ready",
           dependencies: {
             mongodb: "ok",
             firebaseAuth: "configuration_present",
-            firebaseRtdb: isFirebaseRtdbConfigured(env) ? "configured" : "not_configured"
+            firebaseRtdb
           }
         });
       } catch (error) {
