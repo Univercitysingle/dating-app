@@ -56,8 +56,14 @@ describe('PhotoGallery', () => {
 
 
 describe('PhotoGallery accessibility', () => {
+  const accessibilityPhotos = [
+    { url: 'https://example.com/photo1.jpg' },
+    { url: 'https://example.com/photo2.jpg' },
+    { url: 'https://example.com/photo3.jpg' },
+  ];
+
   it('provides keyboard-operable previous, next and direct photo controls', () => {
-    render(<PhotoGallery photos={photos} />);
+    render(<PhotoGallery photos={accessibilityPhotos} />);
     expect(screen.getByRole('button', { name: 'Previous photo' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Next photo' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Show photo 3 of 3' }));
@@ -65,7 +71,7 @@ describe('PhotoGallery accessibility', () => {
   });
 
   it('disables navigation controls when only one photo exists', () => {
-    render(<PhotoGallery photos={[photos[0]]} />);
+    render(<PhotoGallery photos={[accessibilityPhotos[0]]} />);
     expect(screen.getByRole('button', { name: 'Previous photo' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Next photo' })).toBeDisabled();
   });
