@@ -250,38 +250,38 @@ function Login({ initialSignUp = false }) {
 
   return (
     <div className="auth-page login-page min-h-screen">
-      <main className="login-shell mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:px-10">
-        <header className="flex items-center justify-between gap-4">
-          <a href="/" className="inline-flex items-center gap-3 text-white no-underline" aria-label="Hart2Hart home">
-            <img src="/logo.jpg" alt="" className="h-11 w-11 rounded-xl object-cover" />
-            <span className="text-lg font-bold tracking-tight">Hart2Hart</span>
+      <main className="login-shell mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 py-6 sm:px-8 lg:px-10">
+        <header className="login-header flex items-center justify-between gap-4">
+          <a href="/" className="inline-flex items-center gap-3 text-carbon-950 no-underline" aria-label="Hart2Hart home">
+            <img src="/logo.jpg" alt="" className="h-10 w-10 rounded-md object-cover" />
+            <span className="text-lg font-semibold tracking-tight">Hart2Hart</span>
           </a>
-          <span className="hidden text-sm text-white/75 sm:block">Real people. Meaningful connections.</span>
+          <span className="hidden text-sm text-carbon-600 sm:block">A more thoughtful way to meet.</span>
         </header>
 
-        <div className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(360px,440px)] lg:gap-20 lg:py-14">
-          <section className="login-story mx-auto w-full max-w-xl text-center lg:mx-0 lg:text-left">
-            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-rose-200">A better way to meet</p>
+        <div className="login-layout grid flex-1 items-center gap-10 py-10 lg:grid-cols-[1.08fr_.92fr] lg:gap-16 lg:py-12">
+          <section className="login-story mx-auto w-full text-left">
+            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-rose-200">MEET WITH INTENTION</p>
             <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Good connections
-              <span className="login-story-accent block">start with a hello.</span>
+              A good connection
+              <span className="login-story-accent block">starts with being yourself.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-lg text-base leading-7 text-white/80 sm:text-lg lg:mx-0">
-              Meet people, discover shared interests and let a genuine connection grow at its own pace.
+              Get to know people, share what matters and take the next step when it feels right.
             </p>
-            <div className="mt-8 hidden items-center gap-3 text-sm text-white/75 lg:flex">
+            <div className="mt-8 hidden items-center gap-3 text-sm text-white/80 lg:flex">
               <span className="login-story-rule" aria-hidden="true" />
-              <span>Take your time. Be yourself. See where it goes.</span>
+              <span>No pressure. Just a better place to begin.</span>
             </div>
           </section>
 
-          <section className="auth-card login-card mx-auto w-full max-w-md rounded-[28px] p-6 sm:p-8" aria-labelledby="login-title">
-            <div className="mb-7">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-rose-200">Welcome to Hart2Hart</p>
-              <h2 id="login-title" className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+          <section className="login-card mx-auto w-full max-w-md" aria-labelledby="login-title">
+            <div className="mb-8">
+              <p className="login-eyebrow text-xs font-semibold uppercase tracking-[0.16em]">HART2HART</p>
+              <h2 id="login-title" className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
                 {showPhone ? 'Sign in with your phone' : showReset ? 'Reset your password' : isSignUp ? 'Create your account' : 'Welcome back'}
               </h2>
-              <p className="mt-2 text-sm leading-6 text-white/70">
+              <p className="mt-3 text-sm leading-6">
                 {showPhone ? 'We’ll send you a one-time code to verify your number.' : showReset ? 'Enter the email address linked to your account.' : isSignUp ? 'A few details are all you need to get started.' : 'Sign in to pick up where your conversations left off.'}
               </p>
             </div>
@@ -294,17 +294,17 @@ function Login({ initialSignUp = false }) {
               <>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label htmlFor="email" className="mb-2 block text-sm font-medium text-white/90">Email address</label>
-                    <input id="email" type="text" required inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" aria-label="Email Address" className="form-control login-control w-full rounded-xl px-4 py-3 text-white placeholder:text-white/45" />
+                    <label htmlFor="email" className="mb-2 block text-sm font-medium">Email address</label>
+                    <input id="email" type="text" required inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" aria-label="Email Address" className="form-control login-control w-full px-4 py-3" />
                   </div>
                   <div>
                     <div className="mb-2 flex items-center justify-between gap-3">
-                      <label htmlFor="password" className="block text-sm font-medium text-white/90">Password</label>
-                      {!isSignUp && <button type="button" className="text-xs font-medium text-rose-200 hover:text-white" onClick={() => setShowReset(true)} disabled={isLoading}>Forgot password?</button>}
+                      <label htmlFor="password" className="block text-sm font-medium">Password</label>
+                      {!isSignUp && <button type="button" className="login-inline-link text-xs font-medium" onClick={() => setShowReset(true)} disabled={isLoading}>Forgot password?</button>}
                     </div>
                     <input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isSignUp ? 'Create a password' : 'Enter your password'} autoComplete={isSignUp ? 'new-password' : 'current-password'} aria-label="Password" className="form-control login-control w-full rounded-xl px-4 py-3 text-white placeholder:text-white/45" />
                   </div>
-                  <button type="submit" disabled={isLoading} className="app-primary-button w-full rounded-xl px-4 py-3.5 font-semibold text-white disabled:cursor-wait disabled:opacity-60">
+                  <button type="submit" disabled={isLoading} className="app-primary-button w-full px-4 py-3.5 font-semibold disabled:cursor-wait disabled:opacity-60">
                     {isLoading ? (isSignUp ? 'Creating account…' : 'Signing in…') : (isSignUp ? 'Create account' : 'Sign in')}
                   </button>
                 </form>
@@ -312,19 +312,19 @@ function Login({ initialSignUp = false }) {
                 {!isSignUp && (
                   <>
                     <div className="login-divider my-5"><span>or continue with</span></div>
-                    <button type="button" onClick={handleGoogleSSO} disabled={isLoading} className="login-google-button flex w-full items-center justify-center gap-3 rounded-xl px-4 py-3 font-medium text-white disabled:opacity-60">
+                    <button type="button" onClick={handleGoogleSSO} disabled={isLoading} className="login-google-button flex w-full items-center justify-center gap-3 px-4 py-3 font-medium disabled:opacity-60">
                       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" focusable="false"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.09-1.92 3.27-4.74 3.27-8.1Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.65l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.15v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.11A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.11V7.05H2.15A11 11 0 0 0 1 12c0 1.78.43 3.46 1.15 4.95l3.69-2.84Z"/><path fill="#EA4335" d="M12 5.36c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1a11 11 0 0 0-9.85 6.05l3.69 2.84C6.71 7.29 9.14 5.36 12 5.36Z"/></svg>
                       {isLoading ? 'Connecting…' : 'Continue with Google'}
                     </button>
                   </>
                 )}
-                <div className="mt-6 text-center text-sm text-white/75">
+                <div className="mt-7 text-center text-sm login-muted">
                   {isSignUp ? 'Already have an account?' : 'New to Hart2Hart?'}{' '}
                   <button type="button" className="login-create-account-link" onClick={() => navigate(isSignUp ? '/login' : '/register')} disabled={isLoading}>
                     {isSignUp ? 'Sign in' : 'Create an account'}
                   </button>
                 </div>
-                {!isSignUp && <button type="button" className="mt-4 block w-full text-center text-sm text-white/65 hover:text-white" onClick={() => setShowPhone(true)} disabled={isLoading}>Use phone number instead</button>}
+                {!isSignUp && <button type="button" className="mt-4 block w-full text-center text-sm login-muted hover:text-carbon-950" onClick={() => setShowPhone(true)} disabled={isLoading}>Use phone number instead</button>}
               </>
             )}
 
@@ -355,8 +355,8 @@ function Login({ initialSignUp = false }) {
               </div>
             )}
 
-            {(showPhone || showReset) && <button type="button" className="mt-6 w-full text-center text-sm font-medium text-rose-200 hover:text-white" onClick={() => { setShowPhone(false); setShowReset(false); setOtpSent(false); setOtp(''); setError(''); setSuccessMessage(''); }} disabled={isLoading}>Back to sign in</button>}
-            <p className="mt-7 border-t border-white/10 pt-5 text-center text-xs leading-5 text-white/55">By continuing, you agree to use Hart2Hart respectfully and treat other members with care. You must be 18 or older to use this service.</p>
+            {(showPhone || showReset) && <button type="button" className="mt-6 w-full text-center text-sm font-medium login-inline-link" onClick={() => { setShowPhone(false); setShowReset(false); setOtpSent(false); setOtp(''); setError(''); setSuccessMessage(''); }} disabled={isLoading}>Back to sign in</button>}
+            <p className="login-legal mt-7 border-t pt-5 text-center text-xs leading-5">By continuing, you agree to use Hart2Hart respectfully and treat other members with care. You must be 18 or older to use this service.</p>
           </section>
         </div>
         <p className="pb-2 text-center text-xs text-white/55">© {new Date().getFullYear()} Hart2Hart. Made for meaningful connections.</p>
