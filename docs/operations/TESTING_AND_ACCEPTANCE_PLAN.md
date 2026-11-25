@@ -66,3 +66,12 @@ Branch: `migrate-to-serverless`. The following source-level fixes were committed
 Relevant commits: `089a58a434e7d785eace8c7d56c423217856cddf`, `fddd257208e8244fc5dfd6762ab26b6070ea8cf8`, `ec652ce6ae9cd538f60fbc86ee80f91eb695e083`, `c50fb8a96a7f4aabdbc7dcf1ed3a5be0366e4b3c`, `21b760c295673b1537c355ac7702d36b354816de`, `ff5c083cffc0104843e3624c29e2072afc7edc85`.
 
 Frontend Pages workflow `45665541941` was triggered for source SHA `21b760c295673b1537c355ac7702d36b354816de` and includes frontend Jest regression tests, production build, staging deployment and deployed endpoint checks. Its result must be checked before calling these changes CI-verified. No authenticated browser/device acceptance has been performed by this source change alone. Previously reported registration upload HTTP 400, desires endpoint HTTP 403, Google popup COOP warning, PWA install UX, request volume and full mobile/desktop journeys remain open until independently reproduced and verified in staging.
+
+
+Additional UI remediation on 2026-11-25:
+
+- Admin sidebar sizing was moved from an inline style attribute to static Tailwind width classes. Added `AdminLayout.test.js` to verify expanded/collapsed widths and absence of inline styles.
+- Support-ticket edit eligibility refresh was reduced from once per second to once per 15 seconds. The edit window remains 60 seconds, while avoidable whole-page rerenders are reduced.
+- Photo gallery now supports legacy string URL entries in addition to photo objects; the photo editor normalizes those entries before delete/reorder/save.
+
+The Pages workflow was retriggered for the later frontend commits. The latest recorded run at the time of this update is still queued/in progress; see [workflow runs](https://github.com/Univercitysingle/dating-app/actions/workflows/deploy-cloudflare-pages.yml?query=branch%3Amigrate-to-serverless). These source changes are not considered CI-verified until that run passes.
