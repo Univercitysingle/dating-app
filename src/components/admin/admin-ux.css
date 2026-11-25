@@ -257,3 +257,51 @@ html.dark #admin-main.admin-ux :is(.text-emerald-800, .text-green-800, .text-ind
 #admin-main.admin-ux .support-inbox-filters form > div { min-width:0; }
 #admin-main.admin-ux .support-inbox-filters button[type=submit], #admin-main.admin-ux .support-inbox-filters button[type=button] { width:100%; justify-content:center; }
 @media (max-width:767px) { #admin-main.admin-ux .support-inbox-table { min-width:0; } }
+
+
+/* Admin surfaces use the same Carbon / Pearl / Rosso system as the member app. */
+#admin-main.admin-ux {
+  color: var(--carbon-950, #111315);
+  color-scheme: light;
+}
+#admin-main.admin-ux :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) {
+  border-color: #d8d4cc;
+  background: #fffefa;
+  color: #111315;
+}
+#admin-main.admin-ux :is(input,textarea)::placeholder { color: #777d80; }
+#admin-main.admin-ux :is(input,select,textarea):focus {
+  border-color: #d40000;
+  box-shadow: 0 0 0 4px rgba(212,0,0,.12);
+}
+#admin-main.admin-ux input[type=checkbox],
+#admin-main.admin-ux input[type=radio] { accent-color: #d40000; }
+#admin-main.admin-ux thead th { background: #f5f3ef; color: #4b5359; border-color: #e9e6df; }
+#admin-main.admin-ux tbody td { color: #353b40; border-color: #e9e6df; }
+#admin-main.admin-ux tbody tr:hover { background: #f5f3ef; }
+#admin-main.admin-ux table a { color: #a90000; }
+#admin-main.admin-ux table a:hover { color: #850000; }
+#admin-main.admin-ux .overflow-x-auto { border-color: #e9e6df; background: #fffefa; }
+#admin-main.admin-ux :is(.rounded-lg.border,.rounded-xl.border,.rounded-2xl.border) { border-color: #e9e6df; }
+#admin-main.admin-ux button:focus-visible,
+#admin-main.admin-ux a:focus-visible,
+#admin-main.admin-ux input:focus-visible,
+#admin-main.admin-ux select:focus-visible,
+#admin-main.admin-ux textarea:focus-visible {
+  outline: 3px solid rgba(212,0,0,.3);
+  outline-offset: 2px;
+}
+html.dark #admin-main.admin-ux { color: #f5f3ef; }
+html.dark #admin-main.admin-ux :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-gray-50,.bg-gray-100) { background-color: #191c1f !important; }
+html.dark #admin-main.admin-ux :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-gray-900,.text-gray-800,.text-gray-700) { color: #f5f3ef !important; }
+html.dark #admin-main.admin-ux :is(.text-slate-600,.text-slate-500,.text-gray-600,.text-gray-500,label) { color: #c2beb7 !important; }
+html.dark #admin-main.admin-ux :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) {
+  background: #252a2e !important; border-color: #454b50 !important; color: #f5f3ef !important;
+}
+html.dark #admin-main.admin-ux .overflow-x-auto { background: #191c1f !important; border-color: #34393e !important; }
+html.dark #admin-main.admin-ux thead th { background: #252a2e; color: #d8d4cc; border-color: #34393e; }
+html.dark #admin-main.admin-ux tbody tr, html.dark #admin-main.admin-ux tbody td {
+  background: #191c1f; color: #e9e6df; border-color: #34393e;
+}
+html.dark #admin-main.admin-ux tbody tr:hover, html.dark #admin-main.admin-ux tbody tr:hover td { background: #252a2e; }
+html.dark #admin-main.admin-ux table a { color: #ff7777; }
