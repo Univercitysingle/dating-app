@@ -64,7 +64,6 @@ const ProfilePhoto = ({ src, fallbackSrc, alt, className = '', priority = false 
           src={activeSrc}
           alt=""
           loading={priority ? 'eager' : 'lazy'}
-          fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
           draggable={false}
           onLoad={() => setIsLoaded(true)}
