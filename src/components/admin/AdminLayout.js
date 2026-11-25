@@ -146,7 +146,7 @@ const AdminLayout = () => {
   return (
     <div className="admin-shell min-h-screen bg-[#f5f7fb] text-slate-900 lg:flex">
       <aside className={`relative z-30 hidden shrink-0 transition-[width] duration-300 lg:block ${isSidebarMinimized ? 'w-[88px]' : 'w-[272px]'}`}>
-        <div className="fixed inset-y-0 left-0 h-screen" style={{ width: isSidebarMinimized ? 88 : 272 }}>
+        <div className={`fixed inset-y-0 left-0 h-screen ${isSidebarMinimized ? 'w-[88px]' : 'w-[272px]'}`}>
           {sidebar(false)}
         </div>
       </aside>
