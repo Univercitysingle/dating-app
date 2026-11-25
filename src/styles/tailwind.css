@@ -6510,3 +6510,60 @@ h6,
     transition: none;
   }
 }
+
+
+/* Login experience: editorial layout, restrained surfaces and consistent controls. */
+.login-page {
+  background-image:
+    linear-gradient(112deg, rgba(22, 13, 25, .78) 0%, rgba(38, 20, 36, .66) 48%, rgba(26, 16, 30, .78) 100%),
+    url('../../public/bg.webp');
+}
+.login-shell { position: relative; z-index: 1; }
+.login-story-accent { color: #f4a7bd; }
+.login-story-rule { display: inline-block; width: 34px; height: 1px; background: rgba(255, 190, 209, .8); }
+.login-card {
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(28, 20, 31, .78);
+  box-shadow: 0 24px 72px rgba(10, 6, 14, .3);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.login-card .login-control {
+  min-height: 52px;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 12px;
+  background: rgba(255,255,255,.09);
+}
+.login-card .login-control:hover { border-color: rgba(255,255,255,.42); }
+.login-card .login-control:focus {
+  border-color: #f4a7bd;
+  background: rgba(255,255,255,.13);
+  box-shadow: 0 0 0 3px rgba(244,167,189,.17);
+  outline: none;
+}
+.login-card .app-primary-button {
+  min-height: 52px;
+  border-radius: 12px;
+  background: #df668b;
+  box-shadow: 0 8px 20px rgba(180, 58, 100, .2);
+}
+.login-card .app-primary-button:hover:not(:disabled) { background: #eb789b; transform: translateY(-1px); }
+.login-google-button { min-height: 50px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.07); }
+.login-google-button:hover:not(:disabled) { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.42); }
+.login-divider { display:flex; align-items:center; gap:12px; color:rgba(255,255,255,.5); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+.login-divider::before,.login-divider::after { content:""; height:1px; flex:1; background:rgba(255,255,255,.16); }
+.login-create-account-link { color:#ffc0d1; font-weight:650; text-decoration:none; }
+.login-create-account-link:hover { color:#fff; text-decoration:underline; text-underline-offset:3px; }
+.login-card button:focus-visible { outline:3px solid rgba(255,192,209,.7); outline-offset:3px; }
+@media (max-width: 1023px) {
+  .login-story { padding-top: 1.25rem; }
+  .login-story h1 { max-width: 13ch; margin-left:auto; margin-right:auto; }
+}
+@media (max-width: 640px) {
+  .login-shell { padding-top: 1rem; }
+  .login-card { border-radius: 22px; padding: 1.35rem; }
+  .login-story h1 { font-size: clamp(2.2rem, 10vw, 3rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-page *, .login-page *::before, .login-page *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
+}
