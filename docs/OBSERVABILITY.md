@@ -77,9 +77,12 @@ The staging deployment workflow validates the configured service-account sources
 To correct it:
 
 1. In Firebase Console, open Project settings, Service accounts, and generate a new private key for the existing Firebase project.
-2. Store the complete downloaded service-account JSON as the repository Actions secret `FIREBASE_CREDENTIALS_BASE64`, encoded as a single-line Base64 string. Alternatively, configure the supported `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` secrets from the same service-account JSON. Do not paste the key into source files, workflow logs, issues, or chat.
+2. Recommended: store the complete downloaded service-account JSON as the repository Actions secret `FIREBASE_SERVICE_ACCOUNT_JSON` (raw JSON text, including all fields). The workflow also supports `FIREBASE_CREDENTIALS_BASE64` (single-line Base64 of that same JSON) and the `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` pair, but use one verified source to avoid stale conflicting values. Do not paste the key into source files, workflow logs, issues, or chat.
 3. Ensure the JSON `project_id` exactly matches `FIREBASE_PROJECT_ID`. The `private_key` must be the complete PEM RSA private key, including its BEGIN/END lines. When setting the split private-key secret, preserve newline characters or use the escaped newline representation expected by the workflow's parser.
 4. Set `FIREBASE_DATABASE_URL` to the exact HTTPS Realtime Database instance URL from Firebase Console. Do not guess the database region or hostname.
 5. Rerun the staging Worker deployment and confirm the credential-validation step succeeds. Then send a staging chat message and verify it is mirrored to Realtime Database. A `not_configured` readiness value is permitted for deployments that intentionally do not use RTDB, but it does not prove chat mirroring works.
 
 Never print service-account JSON, private keys, access tokens, or the database URL with embedded credentials in CI logs. Rotate the key in Firebase Console if it has ever been exposed.
+
+
+The latest staging validation identified both configured fallback credential sources as `invalid_json_or_rsa_private_key`. This commonly indicates that the Base64 secret is not Base64 of the complete JSON document, or the split private-key secret is incomplete, truncated, or incorrectly escaped. Use a newly downloaded Firebase service-account JSON and the recommended raw `FIREBASE_SERVICE_ACCOUNT_JSON` secret. The deployment readiness gate now fails closed while RTDB remains `not_configured`.
