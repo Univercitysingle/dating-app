@@ -295,7 +295,7 @@ function Login({ initialSignUp = false }) {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
                     <label htmlFor="email" className="mb-2 block text-sm font-medium text-white/90">Email address</label>
-                    <input id="email" type="email" required inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" aria-label="Email Address" className="form-control login-control w-full rounded-xl px-4 py-3 text-white placeholder:text-white/45" />
+                    <input id="email" type="text" required inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" aria-label="Email Address" className="form-control login-control w-full rounded-xl px-4 py-3 text-white placeholder:text-white/45" />
                   </div>
                   <div>
                     <div className="mb-2 flex items-center justify-between gap-3">
