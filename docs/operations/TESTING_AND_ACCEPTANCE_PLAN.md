@@ -53,3 +53,16 @@ These results are not authenticated browser E2E, real-user Firebase RTDB write a
 ## Firebase RTDB fail-closed deployment gate (2026-11-25)
 
 The Worker readiness contract now requires a valid Firebase RTDB service account in addition to MongoDB and Firebase Authentication. A staging deployment of source SHA `2e9ebb12c9656cbcc0f04750e6042cca7a26c002` ran Worker tests successfully and deployed the Worker, but correctly failed readiness: MongoDB `ok`, Firebase Authentication `configuration_present`, Firebase RTDB `not_configured`. Workflow logs safely identify both supplied credential candidates as `invalid_json_or_rsa_private_key`. This means the GitHub Actions secret values are not valid service-account JSON/PEM for the configured project. The staging environment is intentionally not marked ready until this is corrected. Recommended fix: set the Actions secret `FIREBASE_SERVICE_ACCOUNT_JSON` to the complete raw JSON file downloaded from Firebase Console for project `it-services-1841`, then rerun staging deployment. Do not commit or paste the private key into chat. After readiness passes, verify authenticated message create/edit/delete and room membership add/revoke against deployed RTDB rules.
+
+
+## Frontend UI regression remediation (2026-11-25)
+
+Branch: `migrate-to-serverless`. The following source-level fixes were committed:
+
+- Profile photo gallery navigation now uses real buttons for previous/next controls and direct photo selection indicators, with accessible names and disabled states for a single-photo gallery. Tests were updated and expanded for keyboard-operable controls.
+- Profile photo gallery and editor now normalize legacy string photo URLs as well as the newer object format. A regression test covers editing and saving a legacy string URL.
+- Admin sidebar width now uses static utility classes rather than a runtime inline `style` attribute, avoiding this known CSP incompatibility in the sidebar.
+
+Relevant commits: `089a58a434e7d785eace8c7d56c423217856cddf`, `fddd257208e8244fc5dfd6762ab26b6070ea8cf8`, `ec652ce6ae9cd538f60fbc86ee80f91eb695e083`, `c50fb8a96a7f4aabdbc7dcf1ed3a5be0366e4b3c`, `21b760c295673b1537c355ac7702d36b354816de`, `ff5c083cffc0104843e3624c29e2072afc7edc85`.
+
+Frontend Pages workflow `45665541941` was triggered for source SHA `21b760c295673b1537c355ac7702d36b354816de` and includes frontend Jest regression tests, production build, staging deployment and deployed endpoint checks. Its result must be checked before calling these changes CI-verified. No authenticated browser/device acceptance has been performed by this source change alone. Previously reported registration upload HTTP 400, desires endpoint HTTP 403, Google popup COOP warning, PWA install UX, request volume and full mobile/desktop journeys remain open until independently reproduced and verified in staging.
