@@ -321,7 +321,8 @@ jobs:
             return 1
           }
           verify_endpoint "/health"
-          verify_endpoint "/ready"
+          # MongoDB/Durable Object readiness is gated by the Worker deployment workflow.
+          # Keep Pages deployment independent so a healthy frontend can ship during an API quota incident.
           verify_endpoint "/api/status"
           for base in "$API_ORIGIN" "$frontend_url"; do
             status="$(curl --silent --show-error --output /tmp/discover-check.json --write-out '%{http_code}' "$base/api/users/discover")"
