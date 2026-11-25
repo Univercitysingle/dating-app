@@ -306,7 +306,7 @@ jobs:
           for (const [source, raw] of candidates) {
             try {
               const account = JSON.parse(raw);
-              account.private_key = String(account.private_key || "").replace(/\\n/g, "\n");
+              account.private_key = String(account.private_key || "").replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\\r/g, "\n").replace(/\r\n/g, "\n").trim();
               if (account.project_id !== process.env.FIREBASE_PROJECT_ID) {
                 failures.push(source + ": project_id_mismatch");
                 continue;
