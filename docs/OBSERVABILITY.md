@@ -72,7 +72,7 @@ The Pages `_headers` policy allows only `https://us.i.posthog.com` and `https://
 
 Firebase Authentication and Realtime Database are separate dependencies in this Worker. Firebase ID-token verification uses the Firebase project ID and Google's public signing keys. Chat mirroring to Realtime Database additionally requires a valid Firebase service-account credential and a valid database URL.
 
-The staging deployment workflow validates the configured service-account sources before writing the Worker secret. The latest staging run reported that neither `FIREBASE_CREDENTIALS_BASE64` nor the `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` pair contained a valid JSON/RSA private key. This is a GitHub Actions secret configuration issue, not a reason to disable Firebase chat mirroring.
+The staging deployment workflow validates the configured service-account sources before writing the Worker secret. An earlier staging run reported that neither `FIREBASE_CREDENTIALS_BASE64` nor the `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` pair contained a valid JSON/RSA private key. The 2026-11-25 staging deployment workflow [45642868018](https://github.com/Univercitysingle/dating-app/actions/runs/45642868018) subsequently passed its Firebase/MongoDB readiness check after the credential parsing and newline-normalization changes. This confirms deployment-time configuration readiness, but it does not replace a real authenticated chat-write/read acceptance test against deployed RTDB rules.
 
 To correct it:
 
