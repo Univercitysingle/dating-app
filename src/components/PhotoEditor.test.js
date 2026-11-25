@@ -145,6 +145,8 @@ describe('PhotoEditor', () => {
 
 
   test('normalizes legacy string photo URLs before editing and saving', async () => {
+    const onSave = jest.fn();
+    const onCancel = jest.fn();
     apiClient.put.mockResolvedValue({});
     render(<PhotoEditor photos={['https://example.com/legacy-photo.jpg']} onSave={onSave} onCancel={onCancel} />);
 
