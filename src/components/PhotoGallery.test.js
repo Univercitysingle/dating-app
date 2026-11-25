@@ -16,35 +16,30 @@ describe('PhotoGallery', () => {
 
   it('navigates to the next photo on right click', () => {
     render(<PhotoGallery photos={photos} />);
-    const rightSide = screen.getByAltText('User photo 1').nextSibling.lastChild;
-    fireEvent.click(rightSide);
+    fireEvent.click(screen.getByRole('button', { name: 'Next photo' }));
     expect(screen.getByAltText('User photo 2')).toBeInTheDocument();
   });
 
   it('navigates to the previous photo on left click', () => {
     render(<PhotoGallery photos={photos} />);
-    const rightSide = screen.getByAltText('User photo 1').nextSibling.lastChild;
-    fireEvent.click(rightSide); // go to photo 2
-    const leftSide = screen.getByAltText('User photo 2').nextSibling.firstChild;
-    fireEvent.click(leftSide);
+    fireEvent.click(screen.getByRole('button', { name: 'Next photo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous photo' }));
     expect(screen.getByAltText('User photo 1')).toBeInTheDocument();
   });
 
   it('loops back to the first photo from the last photo', () => {
     render(<PhotoGallery photos={photos} />);
-    const rightSide = screen.getByAltText('User photo 1').nextSibling.lastChild;
-    fireEvent.click(rightSide); // photo 2
-    fireEvent.click(rightSide); // photo 3
-    fireEvent.click(rightSide); // photo 1
+    const nextButton = screen.getByRole('button', { name: 'Next photo' });
+    fireEvent.click(nextButton);
+    fireEvent.click(nextButton);
+    fireEvent.click(nextButton);
     expect(screen.getByAltText('User photo 1')).toBeInTheDocument();
   });
 
   it('keeps the selected photo index valid when the photo list shrinks', () => {
     const { rerender } = render(<PhotoGallery photos={photos} />);
-    const image = screen.getByAltText('User photo 1');
-    const rightSide = image.nextSibling.lastChild;
-    fireEvent.click(rightSide);
-    fireEvent.click(rightSide);
+    fireEvent.click(screen.getByRole('button', { name: 'Next photo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next photo' }));
     expect(screen.getByAltText('User photo 3')).toBeInTheDocument();
 
     rerender(<PhotoGallery photos={photos.slice(0, 2)} />);
@@ -56,5 +51,22 @@ describe('PhotoGallery', () => {
     render(<PhotoGallery photos={photos} />);
     const indicators = screen.getByAltText('User photo 1').previousSibling;
     expect(indicators.children.length).toBe(3);
+  });
+});
+
+
+describe('PhotoGallery accessibility', () => {
+  it('provides keyboard-operable previous, next and direct photo controls', () => {
+    render(<PhotoGallery photos={photos} />);
+    expect(screen.getByRole('button', { name: 'Previous photo' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next photo' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Show photo 3 of 3' }));
+    expect(screen.getByAltText('User photo 3')).toBeInTheDocument();
+  });
+
+  it('disables navigation controls when only one photo exists', () => {
+    render(<PhotoGallery photos={[photos[0]]} />);
+    expect(screen.getByRole('button', { name: 'Previous photo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next photo' })).toBeDisabled();
   });
 });
