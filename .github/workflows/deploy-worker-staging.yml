@@ -383,10 +383,10 @@ jobs:
             echo "::error::Staging Worker readiness failed. Use the sanitized diagnostics.mongodb value above to identify the dependency failure."
             exit 1
           fi
-          jq -e '.status == "ready" and .dependencies.mongodb == "ok" and .dependencies.firebaseAuth == "configuration_present" and (.dependencies.firebaseRtdb == "configured" or .dependencies.firebaseRtdb == "not_configured")' /tmp/worker-ready.json >/dev/null
-          if [[ "$(jq -r '.dependencies.firebaseRtdb' /tmp/worker-ready.json)" != "configured" ]]; then
-            echo "::warning::Firebase RTDB service-account configuration is missing or invalid. Server-side RTDB chat mirroring and membership cleanup are not ready; configure FIREBASE_SERVICE_ACCOUNT_JSON (or the supported credential inputs) on the staging Worker."
-          fi
+          jq -e '.status == "ready" and .dependencies.mongodb == "ok" and .dependencies.firebaseAuth == "configuration_present" and .dependencies.firebaseRtdb == "configured"' /tmp/worker-ready.json >/dev/null || {
+            echo "::error::Staging readiness requires MongoDB, Firebase Authentication, and Firebase RTDB service-account configuration. Server-side chat mirroring and membership cleanup must not be silently disabled."
+            exit 1
+          }
 
       - name: Verify authentication route rejects anonymous requests
         env:
