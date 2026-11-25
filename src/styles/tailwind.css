@@ -6846,7 +6846,7 @@ html.dark .subscription-page .grid > button[aria-pressed="true"] { background: #
 .login-story {
   min-height: 570px;
   max-width: none;
-  padding: 0;
+  padding: clamp(36px, 5vw, 68px);
   border: 0;
   border-radius: 3px;
   background:
