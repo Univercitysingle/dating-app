@@ -34,3 +34,18 @@ For the next browser regression pass, record:
 - The result of the subsequent `/api/users/me` request, including HTTP status and request/correlation ID where available.
 
 If Firebase sign-in succeeds but `/api/users/me` returns 503, track that as a separate Worker/API defect. Do not mark the popup warning fixed by suppressing it. Do not change COOP unless a repeatable test demonstrates that the current header prevents the required popup flow and staging regression checks confirm the proposed policy is safe.
+
+
+## Staging deployment and route-guard evidence (2026-11-25)
+
+- Branch: `migrate-to-serverless`
+- Source SHA: `93162d150c92acfa4eb2a832979e87bc545e47ba`
+- Worker deployment workflow: [45642868018](https://github.com/Univercitysingle/dating-app/actions/runs/45642868018), completed successfully.
+- Worker unit tests: passed in the deployment workflow.
+- Staging liveness: passed.
+- Staging dependency readiness: passed, including MongoDB/Firebase configuration readiness checks.
+- Anonymous route-guard checks: passed for authentication, support tickets, support message edit/delete, migrated chat, legacy HTTP route inventory (no 404/501 fall-through), status/admin reports, USD subscription and optional-pass checkout, and admin purchase/refund routes.
+- CodeQL workflow [45642867310](https://github.com/Univercitysingle/dating-app/actions/runs/45642867310): completed successfully.
+- Staging scan workflow [45642868008](https://github.com/Univercitysingle/dating-app/actions/runs/45642868008): pending at the time of recording.
+
+These results are not authenticated browser E2E, real-user Firebase RTDB write acceptance, WebXPay sandbox settlement, media upload/read/delete, two-device call acceptance, active VAPT, accessibility testing, or load/capacity certification. Continue to keep those release gates open. Do not infer production readiness from a successful Worker deployment or anonymous-route checks.
