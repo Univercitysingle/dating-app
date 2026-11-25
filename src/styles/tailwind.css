@@ -6851,7 +6851,7 @@ html.dark .subscription-page .grid > button[aria-pressed="true"] { background: #
   border-radius: 3px;
   background:
     linear-gradient(180deg, rgba(12,14,15,.06) 15%, rgba(12,14,15,.76) 100%),
-    url('/bg.webp') center 38% / cover no-repeat;
+    url('../../public/bg.webp') center 38% / cover no-repeat;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -6940,4 +6940,121 @@ html.dark .subscription-page .grid > button[aria-pressed="true"] { background: #
   .login-story h1 { font-size: 43px; max-width: 10ch; }
   .login-story > p:not(:first-child) { margin-top: 12px; font-size: 13px; }
   .login-card { max-width: none; padding: 0 2px; }
+}
+
+
+/* Final login composition: full-height split screen, no floating form card. */
+.login-page { min-height: 100svh !important; padding: 0 !important; background: #f5f3ef !important; }
+.login-shell {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.08fr) minmax(420px, .92fr);
+  grid-template-rows: 1fr;
+  width: 100%;
+  max-width: none !important;
+  min-height: 100svh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.login-header {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 54%;
+  min-height: 0;
+  padding: 30px clamp(28px, 5vw, 76px) 0;
+  border: 0;
+}
+.login-header a, .login-header a span { color: #fffefa !important; }
+.login-header img { width: 38px; height: 38px; border: 1px solid rgba(255,255,255,.45); }
+.login-header > span { display: none !important; }
+.login-layout {
+  display: contents !important;
+}
+.login-story {
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  min-height: 100svh !important;
+  margin: 0 !important;
+  padding: 150px clamp(32px, 7vw, 104px) 70px !important;
+  justify-content: flex-end;
+  border-radius: 0 !important;
+  background:
+    linear-gradient(180deg, rgba(12,14,15,.2) 0%, rgba(12,14,15,.08) 34%, rgba(12,14,15,.78) 100%),
+    url('../../public/bg.webp') center / cover no-repeat !important;
+}
+.login-story h1 {
+  max-width: 8ch;
+  font-size: clamp(48px, 5.3vw, 76px) !important;
+  line-height: .98 !important;
+  letter-spacing: -.055em !important;
+}
+.login-story > p:not(:first-child) { max-width: 350px; font-size: 15px !important; }
+.login-card {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: center;
+  width: min(100% - 72px, 420px) !important;
+  max-width: 420px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.login-card > div:first-child { margin-bottom: 34px !important; }
+.login-card .login-eyebrow { font-family: Arial, sans-serif; font-weight: 700; letter-spacing: .2em; }
+.login-card h2 { font-size: clamp(34px, 3vw, 43px) !important; line-height: 1.08; }
+.login-card form { margin-top: 30px; }
+.login-card .login-control { border-radius: 2px !important; }
+.login-card .app-primary-button { border-radius: 2px !important; }
+.login-card .login-google-button { border-radius: 2px !important; }
+.login-card .login-divider { margin-top: 24px; margin-bottom: 24px; }
+.login-shell > p:last-child {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 46%;
+  padding: 18px 20px;
+  color: #77716a !important;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .login-shell { grid-template-columns: minmax(0, 1fr) minmax(360px, .95fr); }
+  .login-header { width: 50%; padding-left: 30px; }
+  .login-story { padding: 130px 34px 56px !important; }
+  .login-story h1 { font-size: clamp(42px, 6vw, 58px) !important; }
+  .login-card { width: min(100% - 48px, 420px) !important; }
+}
+@media (max-width: 680px) {
+  .login-shell { display: flex !important; flex-direction: column; min-height: 100svh !important; }
+  .login-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 20px 22px 0;
+  }
+  .login-story {
+    min-height: 300px !important;
+    height: 36svh;
+    max-height: 390px;
+    padding: 105px 24px 26px !important;
+    justify-content: flex-end;
+  }
+  .login-story h1 { max-width: 10ch; font-size: 43px !important; }
+  .login-story > p:not(:first-child) { margin-top: 12px; font-size: 13px !important; line-height: 1.5; }
+  .login-story > div { display: none !important; }
+  .login-card {
+    width: min(100% - 44px, 440px) !important;
+    max-width: 440px !important;
+    margin: 0 auto !important;
+    padding: 34px 0 28px !important;
+  }
+  .login-card > div:first-child { margin-bottom: 24px !important; }
+  .login-card form { margin-top: 22px; }
+  .login-shell > p:last-child { position: static; width: 100%; margin-top: auto; padding: 14px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-card * { transition-duration: .01ms !important; }
 }
