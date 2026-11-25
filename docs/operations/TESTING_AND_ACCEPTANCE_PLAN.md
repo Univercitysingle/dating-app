@@ -75,3 +75,11 @@ Additional UI remediation on 2026-11-25:
 - Photo gallery now supports legacy string URL entries in addition to photo objects; the photo editor normalizes those entries before delete/reorder/save.
 
 The Pages workflow was retriggered for the later frontend commits. The latest recorded run at the time of this update is still queued/in progress; see [workflow runs](https://github.com/Univercitysingle/dating-app/actions/workflows/deploy-cloudflare-pages.yml?query=branch%3Amigrate-to-serverless). These source changes are not considered CI-verified until that run passes.
+
+
+Frontend regression correction and rerun (2026-11-25):
+
+- The first frontend run exposed fixture-scope errors in the new PhotoGallery and PhotoEditor tests. Those test fixtures were corrected.
+- Removed the unsupported React `fetchPriority` DOM prop from the swipe-card image. Eager loading remains enabled for the first/high-priority card image.
+- On the rerun for source SHA `a7652e510c476071d7abb0b93a5bc6f97890e319`, backend regression tests passed, frontend regression tests passed, and public SEO validation passed. The Pages workflow had progressed to the frontend production build when this note was recorded. Deployment and post-deployment checks are not yet confirmed.
+- The previous failed test run is retained as evidence of the defects found and corrected; do not count it as a passing run.
