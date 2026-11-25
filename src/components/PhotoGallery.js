@@ -59,9 +59,17 @@ const PhotoGallery = ({ photos, onEdit }) => {
     <div className="relative h-96 w-full overflow-hidden rounded-lg shadow-lg">
       <div className="absolute left-2 right-2 top-2 z-10 flex space-x-1">
         {photos.map((_, index) => (
-          <div
+          <button
             key={index}
-            className={`h-1 flex-1 rounded-full ${
+            type="button"
+            onClick={() => {
+              setCurrentPhotoIndex(index);
+              setUseWorkerFallback(false);
+              setImageFailed(false);
+            }}
+            aria-label={`Show photo ${index + 1} of ${photos.length}`}
+            aria-current={index === currentPhotoIndex ? 'true' : undefined}
+            className={`h-1 flex-1 rounded-full transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
               index === currentPhotoIndex ? 'bg-white' : 'bg-white/50'
             }`}
           />
@@ -75,9 +83,25 @@ const PhotoGallery = ({ photos, onEdit }) => {
         onError={handleImageError}
       />
 
-      <div className="absolute inset-0 flex">
-        <div className="h-full w-1/2" onClick={handlePrev} />
-        <div className="h-full w-1/2" onClick={handleNext} />
+      <div className="absolute inset-y-0 left-0 right-0 z-[5] flex items-center justify-between px-2 pointer-events-none">
+        <button
+          type="button"
+          onClick={handlePrev}
+          disabled={photos.length < 2}
+          aria-label="Previous photo"
+          className="photo-gallery-control pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-2xl font-semibold text-white shadow-lg backdrop-blur-sm hover:bg-black/65 disabled:opacity-30"
+        >
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button
+          type="button"
+          onClick={handleNext}
+          disabled={photos.length < 2}
+          aria-label="Next photo"
+          className="photo-gallery-control pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-2xl font-semibold text-white shadow-lg backdrop-blur-sm hover:bg-black/65 disabled:opacity-30"
+        >
+          <span aria-hidden="true">›</span>
+        </button>
       </div>
 
       {onEdit && (
