@@ -43,7 +43,7 @@ If Firebase sign-in succeeds but `/api/users/me` returns 503, track that as a se
 - Worker deployment workflow: [45642868018](https://github.com/Univercitysingle/dating-app/actions/runs/45642868018), completed successfully.
 - Worker unit tests: passed in the deployment workflow.
 - Staging liveness: passed.
-- Staging dependency readiness: passed, including MongoDB/Firebase configuration readiness checks.
+- Staging readiness: endpoint returned HTTP 200 with MongoDB `ok` and Firebase Authentication `configuration_present`; Firebase RTDB returned `not_configured` and emitted a warning. Firebase RTDB chat mirroring and membership cleanup remain unaccepted and blocked.
 - Anonymous route-guard checks: passed for authentication, support tickets, support message edit/delete, migrated chat, legacy HTTP route inventory (no 404/501 fall-through), status/admin reports, USD subscription and optional-pass checkout, and admin purchase/refund routes.
 - CodeQL workflow [45642867310](https://github.com/Univercitysingle/dating-app/actions/runs/45642867310): completed successfully.
 - Staging scan workflow [45642868008](https://github.com/Univercitysingle/dating-app/actions/runs/45642868008): pending at the time of recording.
