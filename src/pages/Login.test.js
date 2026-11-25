@@ -48,12 +48,12 @@ describe('Login registration entry point', () => {
     fireEvent.change(screen.getByLabelText('Password'), {
       target: { value: 'Synthetic-Test-Password-2026!' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Sign Up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() => {
       expect(screen.getByText(/verification email has been sent/i)).toBeInTheDocument();
     });
-    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 
   test('opens directly in signup mode when requested by the register route', () => {
@@ -63,7 +63,7 @@ describe('Login registration entry point', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { name: 'Sign Up' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign Up' })).toBeInTheDocument();
     expect(screen.getByText('Already have an account?')).toBeInTheDocument();
   });
