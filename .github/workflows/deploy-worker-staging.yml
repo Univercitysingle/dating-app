@@ -380,7 +380,7 @@ jobs:
           echo "Readiness endpoint returned HTTP $STATUS:"
           cat /tmp/worker-ready.json
           if [[ "$STATUS" != "200" ]]; then
-            echo "::error::Staging Worker readiness failed. Use the sanitized diagnostics.mongodb value above to identify the dependency failure."
+            echo "::error::Staging Worker readiness failed. Inspect the sanitized diagnostics object above for the required dependency that is unavailable or misconfigured."
             exit 1
           fi
           jq -e '.status == "ready" and .dependencies.mongodb == "ok" and .dependencies.firebaseAuth == "configuration_present" and .dependencies.firebaseRtdb == "configured"' /tmp/worker-ready.json >/dev/null || {
