@@ -4,8 +4,12 @@ import PhotoUploader from './PhotoUploader';
 import { getUserFriendlyError } from '../utils/apiErrors';
 import { resolvePhotoUrl, resolveWorkerPhotoUrl, PLACEHOLDER_IMAGE } from '../utils/media';
 
+const normalizePhotos = (items) => (Array.isArray(items) ? items : [])
+  .map(photo => typeof photo === 'string' ? { url: photo } : photo)
+  .filter(photo => typeof photo?.url === 'string' && photo.url.trim());
+
 const PhotoEditor = ({ photos, onSave, onCancel, onPhotosChange }) => {
-  const [localPhotos, setLocalPhotos] = useState(Array.isArray(photos) ? photos : []);
+  const [localPhotos, setLocalPhotos] = useState(() => normalizePhotos(photos));
   const [actionError, setActionError] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -20,7 +24,7 @@ const PhotoEditor = ({ photos, onSave, onCancel, onPhotosChange }) => {
   };
 
   useEffect(() => {
-    setLocalPhotos(Array.isArray(photos) ? photos : []);
+    setLocalPhotos(normalizePhotos(photos));
   }, [photos]);
 
   const movePhoto = (index, offset) => {
