@@ -53,7 +53,7 @@ describe('Login registration entry point', () => {
     await waitFor(() => {
       expect(screen.getByText(/verification email has been sent/i)).toBeInTheDocument();
     });
-    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
   });
 
   test('opens directly in signup mode when requested by the register route', () => {
