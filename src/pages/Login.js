@@ -355,7 +355,6 @@ function Login({ initialSignUp = false }) {
           <footer className="login-footer">© {new Date().getFullYear()} Hart2Hart</footer>
         </section>
 
-</aside>
       </main>
       <script type="application/ld+json">
         {JSON.stringify({
