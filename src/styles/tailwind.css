@@ -6651,7 +6651,7 @@ body:has(.login-page) { background: #fffefa; }
 .login-page .login-control::placeholder { color: #858b90 !important; }
 .login-page .login-control:hover { border-color: #b9b5ad !important; }
 .login-page .login-control:focus {
-  border-color: #111315 !important;
+  border-color: #c00000 !important;
   background: #fffefa !important;
   box-shadow: 0 0 0 3px rgba(212,0,0,.12) !important;
   outline: none;
@@ -6750,7 +6750,7 @@ body:has(.login-page) { background: #fffefa; }
   line-height: 1.55;
 }
 .login-page .login-notice-success { border-color: #b7d3bd; background: #f0f8f1; color: #285b35; }
-.login-page .login-notice-error { border-color: #e9bcbc; background: #fffefa3f3; color: #850000; }
+.login-page .login-notice-error { border-color: #e9bcbc; background: #fff3f3; color: #850000; }
 .login-page .login-back-link { display: block; margin-top: 20px; }
 .login-page .login-legal {
   margin: 28px 0 0;
