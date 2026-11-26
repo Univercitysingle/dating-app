@@ -14,7 +14,6 @@ import {
 } from 'firebase/auth';
 import { useAuth } from '../context/AuthContext';
 import logger from '../utils/logger';
-import Footer from '../components/Footer';
 
 function Login({ initialSignUp = false }) {
   const [email, setEmail] = useState('');
@@ -306,7 +305,7 @@ function Login({ initialSignUp = false }) {
                   )}
 
                   <div className="login-signup-prompt">
-                    <span>{isSignUp ? 'Already a member?' : 'New to Hart2Hart?'}</span>
+                    <span>{isSignUp ? 'Already have an account?' : 'New to Hart2Hart?'}</span>
                     <button type="button" className="login-create-account-link" onClick={() => navigate(isSignUp ? '/login' : '/register')} disabled={isLoading}>
                       {isSignUp ? 'Sign in' : 'Create an account'}
                     </button>
@@ -356,14 +355,7 @@ function Login({ initialSignUp = false }) {
           <footer className="login-footer">© {new Date().getFullYear()} Hart2Hart</footer>
         </section>
 
-        <aside className="login-visual" aria-label="Hart2Hart community">
-          <div className="login-visual-top"><span className="login-visual-mark">H</span><span>HART2HART</span></div>
-          <div className="login-visual-caption">
-            <span className="login-visual-kicker">MAKE ROOM FOR CONNECTION</span>
-            <p>Good things<br />begin with hello.</p>
-            <span className="login-visual-index">01 / 01</span>
-          </div>
-        </aside>
+</aside>
       </main>
       <script type="application/ld+json">
         {JSON.stringify({
@@ -377,7 +369,6 @@ function Login({ initialSignUp = false }) {
           ]
         })}
       </script>
-      <div className="login-footer-mobile"><Footer /></div>
     </div>
   );
 
