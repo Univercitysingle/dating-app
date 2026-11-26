@@ -6793,3 +6793,83 @@ body:has(.login-page) { background: #fffefa; }
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Hart2Hart brand typography: native, privacy-safe font stack that works under the site's self-only font CSP. */
+:root {
+  --font-brand: "Avenir Next", "Segoe UI Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-ui: "Avenir Next", "Segoe UI Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Avenir Next", "Segoe UI Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--font-ui);
+  font-kerning: normal;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+.login-page .login-brand,
+.login-page .login-intro h1 {
+  font-family: var(--font-brand);
+  font-optical-sizing: auto;
+  font-kerning: normal;
+}
+
+.login-page .login-brand {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+}
+
+.login-page .login-intro h1 {
+  font-size: clamp(34px, 4vw, 42px);
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+}
+
+.login-page .login-description,
+.login-page .login-field label,
+.login-page .login-label-row label,
+.login-page .login-control,
+.login-page .login-submit,
+.login-page .login-google-button,
+.login-page .login-inline-link,
+.login-page .login-create-account-link,
+.login-page .login-phone-link,
+.login-page .login-signup-prompt,
+.login-page .login-legal,
+.login-page .login-footer {
+  font-family: var(--font-ui);
+  letter-spacing: normal;
+}
+
+.login-page .login-field label,
+.login-page .login-label-row label {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.005em;
+}
+
+.login-page .login-control {
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+
+.login-page .login-submit,
+.login-page .login-google-button {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+}
+
+.login-page .login-eyebrow {
+  font-family: var(--font-ui);
+  font-weight: 750;
+  letter-spacing: 0.14em;
+}
