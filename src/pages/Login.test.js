@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Login from './Login';
-import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
+import { createUserWithEmailAndPassword, sendEmailVerification, RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 
 jest.mock('firebase/auth', () => ({
   getAuth: jest.fn(() => ({ signOut: jest.fn().mockResolvedValue(undefined) })),
@@ -67,4 +67,32 @@ describe('Login registration entry point', () => {
     expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
     expect(screen.getByText('Already have an account?')).toBeInTheDocument();
   });
+  test('creates the phone reCAPTCHA verifier with the modular Firebase constructor signature', async () => {
+    RecaptchaVerifier.mockImplementation(function (authInstance, container, parameters) {
+      this.clear = jest.fn();
+      this.authInstance = authInstance;
+      this.container = container;
+      this.parameters = parameters;
+    });
+    signInWithPhoneNumber.mockResolvedValue({});
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <Login />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /use phone number instead/i }));
+    fireEvent.change(screen.getByLabelText('Phone Number'), {
+      target: { value: '+15550000000' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: /send verification code/i }));
+
+    await waitFor(() => expect(RecaptchaVerifier).toHaveBeenCalled());
+    const [authInstance, container, parameters] = RecaptchaVerifier.mock.calls[0];
+    expect(authInstance).toBeTruthy();
+    expect(container).toBe('recaptcha-container');
+    expect(parameters).toEqual(expect.objectContaining({ size: 'invisible' }));
+  });
+
 });
