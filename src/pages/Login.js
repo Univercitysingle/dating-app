@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   getAuth,
@@ -29,6 +29,7 @@ function Login({ initialSignUp = false }) {
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
   const [confirmationResult, setConfirmationResult] = useState(null);
+  const recaptchaVerifierRef = useRef(null);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -183,18 +184,32 @@ function Login({ initialSignUp = false }) {
   };
 
   const setupRecaptcha = () => {
-    if (!window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(
+    if (!recaptchaVerifierRef.current) {
+      recaptchaVerifierRef.current = new RecaptchaVerifier(
+        auth,
         'recaptcha-container',
         {
           size: 'invisible',
           callback: () => {},
-        },
-        auth
+        }
       );
     }
-    return window.recaptchaVerifier;
+    return recaptchaVerifierRef.current;
   };
+
+  useEffect(() => {
+    if (!showPhone && recaptchaVerifierRef.current) {
+      recaptchaVerifierRef.current.clear();
+      recaptchaVerifierRef.current = null;
+    }
+
+    return () => {
+      if (recaptchaVerifierRef.current) {
+        recaptchaVerifierRef.current.clear();
+        recaptchaVerifierRef.current = null;
+      }
+    };
+  }, [showPhone]);
 
   const handleSendOTP = async () => {
     setIsLoading(true);
@@ -250,6 +265,18 @@ function Login({ initialSignUp = false }) {
   return (
     <div className="auth-page login-page">
       <main className="login-shell">
+        <aside className="login-story" aria-label="Hart2Hart introduction">
+          <div className="login-story-top">
+            <span className="login-story-kicker">HART2HART / CONNECTIONS</span>
+            <span className="login-story-symbol" aria-hidden="true">H</span>
+          </div>
+          <div className="login-story-copy">
+            <p className="login-story-eyebrow">LESS SWIPING. MORE MEANING.</p>
+            <h2>Make room for a real connection.</h2>
+            <p>Meet people who share your pace, values and curiosity.</p>
+          </div>
+          <p className="login-story-footnote">Real people. Intentional connections.</p>
+        </aside>
         <section className="login-form-panel">
           <header className="login-header">
             <a href="/" className="login-brand" aria-label="Hart2Hart home">
