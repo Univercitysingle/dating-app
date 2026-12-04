@@ -412,7 +412,7 @@ const StorePage = () => {
             </article>
           ))}
         </div>
-      </section>
+      </section>}
 
       {PAYMENTS_ENABLED && <section aria-labelledby="store-items-heading">
         <div className="mb-5">
