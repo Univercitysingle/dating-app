@@ -78,6 +78,10 @@ One-to-one voice and video calls share the responsive call interface. The curren
 - **Release state:** Pages and Worker staging deployments are verified. Real-user phone-auth journeys, payment settlement, real-device audio/video relay, broader browser acceptance, load testing and production readiness remain outstanding. Do not cut over production.
 - **Scope:** `main`, production and the existing CDN Worker were not modified. No Vercel or Hugging Face deployment was performed.
 
+## Free beta launch mode
+
+The migration branch is configured for a no-payment beta. The Cloudflare Worker `PAYMENTS_ENABLED` setting is explicitly `false` in the base and staging configurations, and the Pages build sets `REACT_APP_PAYMENTS_ENABLED` to `false`. The Worker rejects new store and subscription checkout requests independently of frontend visibility. Existing payment callback and status handling remains available to reconcile any already-created transactions. The Store page presents only the Free membership and explains that paid products are paused. Do not enable payments until USD settlement approval, payment callback/reconciliation tests, and a separately approved release are complete.
+
 ## Staging
 - Frontend: https://dating-app-staging.pages.dev
 - API Worker: https://dating-app-api-staging.enadoctemp.workers.dev

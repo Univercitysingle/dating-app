@@ -1699,6 +1699,16 @@ test("support ticket detail and message routes reject anonymous requests", async
 });
 
 
+test("new store and subscription checkouts remain disabled during the free beta", async () => {
+  const env = { FIREBASE_PROJECT_ID: "test-project", PAYMENTS_ENABLED: "false", WEBXPAY_USD_SETTLEMENT_APPROVED: "true" };
+  const purchase = await worker.fetch(request("/api/purchase/store-item", "POST"), env);
+  const subscription = await worker.fetch(request("/api/subscription", "POST"), env);
+  assert.equal(purchase.status, 503);
+  assert.match((await purchase.json()).error, /free beta/i);
+  assert.equal(subscription.status, 503);
+  assert.match((await subscription.json()).error, /free beta/i);
+});
+
 test("purchase and subscription status routes require authentication", async () => {
   const env = { FIREBASE_PROJECT_ID: "test-project" };
   const purchase = await worker.fetch(request("/api/purchase/status/0123456789abcdef01234567"), env);

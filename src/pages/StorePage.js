@@ -5,6 +5,8 @@ import apiClient from '../api/apiClient';
 import { captureAnalyticsEvent } from '../analytics/posthog';
 import { getUserFriendlyError } from '../utils/apiErrors';
 
+const PAYMENTS_ENABLED = process.env.REACT_APP_PAYMENTS_ENABLED === 'true';
+
 const normalizeEntitlements = (payload) => payload?.entitlements || payload?.data?.entitlements || payload?.data || payload || null;
 
 const subscriptionPlans = [
@@ -183,6 +185,10 @@ const StorePage = () => {
 
   const startCheckout = async ({ kind, item, plan }) => {
     if (isProcessing) return;
+    if (!PAYMENTS_ENABLED) {
+      setNotification({ show: true, message: 'Paid memberships and extras are paused during the free beta. You can use the core Hart2Hart experience at no cost.', type: 'info' });
+      return;
+    }
     setIsProcessing(true);
     setNotification({ show: false, message: '', type: 'info' });
     let checkoutOrderId = null;
@@ -286,7 +292,7 @@ const StorePage = () => {
       <header className="mb-8">
         <p className="page-eyebrow">MAKE YOUR MOMENT</p>
         <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">The store</h1>
-        <p className="mt-2 text-sm text-gray-500">Premium subscriptions and extras, with one secure checkout experience.</p>
+        <p className="mt-2 text-sm text-gray-500">{PAYMENTS_ENABLED ? 'Premium subscriptions and extras, with one secure checkout experience.' : 'Explore Hart2Hart free during our public beta. Paid memberships and extras are temporarily paused.'}</p>
       </header>
 
       {notification.show && (
@@ -295,10 +301,17 @@ const StorePage = () => {
         </div>
       )}
 
+      {!PAYMENTS_ENABLED && (
+        <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700" role="status">
+          <p className="font-semibold text-gray-900">Hart2Hart is in free beta</p>
+          <p className="mt-1">Create your profile, discover people, match and chat without paying. Paid memberships, passes and one-time extras are not available during this beta.</p>
+        </div>
+      )}
+
       <section aria-labelledby="subscription-plans-heading" className="mb-12">
         <div className="mb-5">
           <h2 id="subscription-plans-heading" className="text-2xl font-bold text-gray-900">Choose your membership</h2>
-          <p className="mt-1 text-sm text-gray-500">Choose the membership that suits you. All prices are shown in USD. You’ll be redirected to a secure payment page to complete your purchase.</p>
+          <p className="mt-1 text-sm text-gray-500">{PAYMENTS_ENABLED ? 'Choose the membership that suits you. All prices are shown in USD. You’ll be redirected to a secure payment page to complete your purchase.' : 'The Free membership includes the core dating experience. Paid tiers will return after the beta.'}</p>
         </div>
         {currentEntitlements && (
           <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700" aria-live="polite">
@@ -344,7 +357,7 @@ const StorePage = () => {
           <p className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">Memberships currently provide 30 days of access after confirmed payment. They do not renew automatically. Self-service cancellation is not available because there is no recurring payment agreement. {currentSubscription.endDate && <>Access expires {new Date(currentSubscription.endDate).toLocaleDateString()}.</>}</p>
         )}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {subscriptionPlans.map((plan) => (
+          {subscriptionPlans.filter((plan) => PAYMENTS_ENABLED || plan.plan === 'free').map((plan) => (
             <article key={plan.plan} className={`store-card relative flex flex-col rounded-2xl p-6 ${plan.popular ? 'border-2 border-primary' : ''}`}>
               {plan.popular && <span className="mb-3 inline-flex w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark">Most popular</span>}
               <div className="flex-1">
@@ -369,7 +382,7 @@ const StorePage = () => {
         </div>
       </section>
 
-      <section aria-labelledby="passes-heading" className="mb-12">
+      {PAYMENTS_ENABLED && <section aria-labelledby="passes-heading" className="mb-12">
         <div className="mb-5">
           <h2 id="passes-heading" className="text-2xl font-bold text-gray-900">Optional passes</h2>
           <p className="mt-1 text-sm text-gray-500">Add a pass to your account whenever you need it. Your access begins once your payment is confirmed.</p>
@@ -401,7 +414,7 @@ const StorePage = () => {
         </div>
       </section>
 
-      <section aria-labelledby="store-items-heading">
+      {PAYMENTS_ENABLED && <section aria-labelledby="store-items-heading">
         <div className="mb-5">
           <h2 id="store-items-heading" className="text-2xl font-bold text-gray-900">One-time extras</h2>
           <p className="mt-1 text-sm text-gray-500">Pick up extra Super Likes, Undo Swipes or a 30-minute Profile Boost whenever you need them. Your extras are added after your payment is confirmed.</p>
@@ -420,7 +433,7 @@ const StorePage = () => {
             </article>
           ))}
         </div>
-      </section>
+      </section>}
    </div>
   );
 };

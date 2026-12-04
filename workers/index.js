@@ -2599,6 +2599,9 @@ export default {
 
     if (url.pathname === "/api/purchase/store-item") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      if (env.PAYMENTS_ENABLED !== "true") {
+        return json({ error: "Payments are temporarily disabled during the free beta. No payment has been created." }, 503);
+      }
       if (env.WEBXPAY_USD_SETTLEMENT_APPROVED !== "true") {
         return json({ error: "USD checkout is not available yet. No payment has been created." }, 503);
       }
@@ -2643,6 +2646,9 @@ export default {
 
     if (url.pathname === "/api/subscription") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      if (env.PAYMENTS_ENABLED !== "true") {
+        return json({ error: "Payments are temporarily disabled during the free beta. No payment has been created." }, 503);
+      }
       if (env.WEBXPAY_USD_SETTLEMENT_APPROVED !== "true") {
         return json({ error: "USD checkout is not available yet. No payment has been created." }, 503);
       }
