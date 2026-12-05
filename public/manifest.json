@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Hart2Hart | Online Dating and Genuine Connections",
-  "short_name": "Hart2Hart",
-  "description": "Discover profiles and build genuine connections on Hart2Hart, an online dating platform for adults aged 18 and over.",
+  "name": "DateMe | Online Dating and Genuine Connections",
+  "short_name": "DateMe",
+  "description": "Discover profiles and build genuine connections on DateMe, an online dating platform for adults aged 18 and over.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
