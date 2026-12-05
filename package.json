@@ -115,6 +115,16 @@
     "body-parser": "^1.20.9",
     "glob": "^14.0.5",
     "minimatch": "^11.0.9",
-    "rimraf": "^6.1.4"
+    "rimraf": "^6.1.4",
+    "engine.io": "^6.6.12",
+    "ws": "^8.23.1",
+    "websocket-driver": "^0.8.3",
+    "fast-xml-parser": "^5.12.1",
+    "mongoose": "^7.8.14",
+    "react-scripts": {
+      "jsdom": {
+        "ws": "^7.5.14"
+      }
+    }
   }
 }

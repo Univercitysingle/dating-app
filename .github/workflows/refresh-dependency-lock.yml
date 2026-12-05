@@ -1,0 +1,65 @@
+name: Refresh and verify dependency lockfile
+
+on:
+  push:
+    branches: [migrate-to-serverless]
+    paths:
+      - package.json
+      - .github/workflows/refresh-dependency-lock.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependency-lock-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh-lock:
+    if: github.ref_name == 'migrate-to-serverless'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: migrate-to-serverless
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Regenerate lockfile without running install scripts
+        run: npm install --package-lock-only --ignore-scripts --no-audit
+      - name: Enforce production dependency security threshold
+        run: npm audit --omit=dev --audit-level=high
+      - name: Verify patched dependency versions
+        run: |
+          node <<'NODE'
+          const lock = require('./package-lock.json');
+          const expected = {
+            'node_modules/engine.io': '6.6.12',
+            'node_modules/ws': '8.23.1',
+            'node_modules/websocket-driver': '0.8.3',
+            'node_modules/fast-xml-parser': '5.12.1',
+            'node_modules/mongoose': '7.8.14'
+          };
+          for (const [path, version] of Object.entries(expected)) {
+            const actual = lock.packages[path]?.version;
+            if (!actual || actual.localeCompare(version, undefined, { numeric: true }) < 0) {
+              throw new Error(`${path}: expected >= ${version}, got ${actual || 'missing'}`);
+            }
+            console.log(`${path}: ${actual}`);
+          }
+          NODE
+      - name: Commit regenerated lockfile
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "Lockfile already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "fix(security): refresh patched dependency lockfile"
+          git push origin HEAD:migrate-to-serverless
