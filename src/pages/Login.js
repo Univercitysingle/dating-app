@@ -265,9 +265,9 @@ function Login({ initialSignUp = false }) {
   return (
     <div className="auth-page login-page">
       <main className="login-shell">
-        <aside className="login-story" aria-label="Hart2Hart introduction">
+        <aside className="login-story" aria-label="DateMe introduction">
           <div className="login-story-top">
-            <span className="login-story-kicker">HART2HART / CONNECTIONS</span>
+            <span className="login-story-kicker">DATEME / CONNECTIONS</span>
             <span className="login-story-symbol" aria-hidden="true">H</span>
           </div>
           <div className="login-story-copy">
@@ -279,9 +279,9 @@ function Login({ initialSignUp = false }) {
         </aside>
         <section className="login-form-panel">
           <header className="login-header">
-            <a href="/" className="login-brand" aria-label="Hart2Hart home">
+            <a href="/" className="login-brand" aria-label="DateMe home">
               <img src="/logo.jpg" alt="" />
-              <span>Hart2Hart</span>
+              <span>DateMe</span>
             </a>
             <span className="login-header-note">A place to connect.</span>
           </header>
@@ -289,7 +289,7 @@ function Login({ initialSignUp = false }) {
           <div className="login-form-wrap">
             <section className="login-card" aria-labelledby="login-title">
               <div className="login-intro">
-                <p className="login-eyebrow">{showPhone ? 'PHONE VERIFICATION' : showReset ? 'ACCOUNT RECOVERY' : isSignUp ? 'JOIN HART2HART' : 'MEMBER SIGN IN'}</p>
+                <p className="login-eyebrow">{showPhone ? 'PHONE VERIFICATION' : showReset ? 'ACCOUNT RECOVERY' : isSignUp ? 'JOIN DATEME' : 'MEMBER SIGN IN'}</p>
                 <h1 id="login-title">
                   {showPhone ? 'Sign in with your phone' : showReset ? 'Reset your password' : isSignUp ? 'Create your account' : 'Welcome back.'}
                 </h1>
@@ -332,7 +332,7 @@ function Login({ initialSignUp = false }) {
                   )}
 
                   <div className="login-signup-prompt">
-                    <span>{isSignUp ? 'Already have an account?' : 'New to Hart2Hart?'}</span>
+                    <span>{isSignUp ? 'Already have an account?' : 'New to DateMe?'}</span>
                     <button type="button" className="login-create-account-link" onClick={() => navigate(isSignUp ? '/login' : '/register')} disabled={isLoading}>
                       {isSignUp ? 'Sign in' : 'Create an account'}
                     </button>
@@ -375,11 +375,11 @@ function Login({ initialSignUp = false }) {
               )}
 
               {(showPhone || showReset) && <button type="button" className="login-back-link" onClick={() => { setShowPhone(false); setShowReset(false); setOtpSent(false); setOtp(''); setError(''); setSuccessMessage(''); }} disabled={isLoading}>← Back to sign in</button>}
-              <p className="login-legal">By continuing, you agree to treat other members with respect. Hart2Hart is for adults aged 18 and over.</p>
+              <p className="login-legal">By continuing, you agree to treat other members with respect. DateMe is for adults aged 18 and over.</p>
             </section>
           </div>
 
-          <footer className="login-footer">© {new Date().getFullYear()} Hart2Hart</footer>
+          <footer className="login-footer">© {new Date().getFullYear()} DateMe</footer>
         </section>
 
       </main>
@@ -388,10 +388,10 @@ function Login({ initialSignUp = false }) {
           "@context": "https://schema.org",
           "@type": "FAQPage",
           "mainEntity": [
-            { "@type": "Question", "name": "What is Hart2Hart?", "acceptedAnswer": { "@type": "Answer", "text": "Hart2Hart is an online dating app where adults can discover profiles, show interest, match and communicate." } },
-            { "@type": "Question", "name": "How do I start using Hart2Hart?", "acceptedAnswer": { "@type": "Answer", "text": "Create an account, complete your profile and browse the Discover experience to find people you may want to connect with." } },
+            { "@type": "Question", "name": "What is DateMe?", "acceptedAnswer": { "@type": "Answer", "text": "DateMe is an online dating app where adults can discover profiles, show interest, match and communicate." } },
+            { "@type": "Question", "name": "How do I start using DateMe?", "acceptedAnswer": { "@type": "Answer", "text": "Create an account, complete your profile and browse the Discover experience to find people you may want to connect with." } },
             { "@type": "Question", "name": "Can I chat with people I connect with?", "acceptedAnswer": { "@type": "Answer", "text": "The app includes conversations for connecting with other members. Video calling is available where supported." } },
-            { "@type": "Question", "name": "Is Hart2Hart for adults?", "acceptedAnswer": { "@type": "Answer", "text": "Hart2Hart is intended for adults aged 18 and over." } }
+            { "@type": "Question", "name": "Is DateMe for adults?", "acceptedAnswer": { "@type": "Answer", "text": "DateMe is intended for adults aged 18 and over." } }
           ]
         })}
       </script>
