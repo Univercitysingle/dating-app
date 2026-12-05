@@ -59,7 +59,7 @@ function PrivateRoute({ children }) {
 
   if (isLoading) {
     return (
-      <LoadingState title="Checking your session" message="Securely reconnecting you to Hart2Hart." slowMessage="Your connection is taking longer than expected. We are still checking your session." />
+      <LoadingState title="Checking your session" message="Securely reconnecting you to DateMe." slowMessage="Your connection is taking longer than expected. We are still checking your session." />
     );
   }
 
@@ -79,7 +79,7 @@ function PublicHomeRoute() {
 
   if (isLoading) {
     return (
-      <div className="app-loading-screen"><LoadingState title="Welcome to Hart2Hart" message="Preparing your experience." /></div>
+      <div className="app-loading-screen"><LoadingState title="Welcome to DateMe" message="Preparing your experience." /></div>
     );
   }
 
@@ -95,8 +95,8 @@ function RouteSeoMetadata() {
     const route = PUBLIC_ROUTE_SEO[pathname];
     const isPublic = Boolean(route);
     const metadata = route || {
-      title: 'Private Account Area | Hart2Hart',
-      description: 'This Hart2Hart page is available to account holders.',
+      title: 'Private Account Area | DateMe',
+      description: 'This DateMe page is available to account holders.',
     };
     const canonicalLink = document.querySelector('link[rel="canonical"]');
     const canonicalOrigin = canonicalLink
