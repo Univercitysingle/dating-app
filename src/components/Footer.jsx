@@ -22,7 +22,7 @@ const Footer = () => {
                     <span>|</span>
                     <Link to="/privacy-settings" className="hover:underline">Privacy Settings</Link>
                 </div>
-                <p className="mt-4">&copy; {new Date().getFullYear()} Hart2Hart. All Rights Reserved.</p>
+                <p className="mt-4">&copy; {new Date().getFullYear()} DateMe. All Rights Reserved.</p>
             </div>
         </footer>
     );
