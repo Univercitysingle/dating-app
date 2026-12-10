@@ -1,6 +1,6 @@
 import { authenticateFirebaseRequest, FirebaseTokenError, FirebaseKeyServiceError } from "./firebase-auth.js";
 import { isValidWebXPayTransactionDate, normalizeWebXPayReference, classifyMongoConnectionError } from "./mongodb-connection.js";
-import { isFirebaseRtdbConfigured, syncChatMessageToRtdb, syncChatRoomMembership } from "./firebase-rtdb.js";
+import { getFirebaseRtdbConfigurationStatus, syncChatMessageToRtdb, syncChatRoomMembership } from "./firebase-rtdb.js";
 import { Buffer } from "node:buffer";
 import { sendWebPush } from "./push-notifications.js";
 import { constants, createPublicKey, createSign, publicDecrypt, publicEncrypt, timingSafeEqual } from "node:crypto";
@@ -825,7 +825,7 @@ export default {
             diagnostics: { mongodb: diagnostic?.reason || "probe_failed", phase: "mongodb_ping" }
           }, 503);
         }
-        const firebaseRtdb = isFirebaseRtdbConfigured(env) ? "configured" : "not_configured";
+        const firebaseRtdb = getFirebaseRtdbConfigurationStatus(env);
         if (firebaseRtdb !== "configured") {
           return json({
             status: "not_ready",
@@ -835,7 +835,7 @@ export default {
               firebaseRtdb
             },
             diagnostics: {
-              firebaseRtdb: "service_account_missing_or_invalid"
+              firebaseRtdb
             }
           }, 503);
         }
