@@ -160,90 +160,30 @@ jobs:
           fi
           rm -f /tmp/turnix-ice-response.json
 
-      - name: Validate Firebase Realtime Database credentials before deployment
+      - name: Validate Firebase Realtime Database URL before deployment
         shell: bash
         run: |
           set -euo pipefail
           node <<'NODE'
-          const { createPrivateKey } = require("node:crypto");
           const projectId = process.env.FIREBASE_PROJECT_ID;
-          const candidates = [];
-          const failures = [];
-          if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-            candidates.push(["FIREBASE_SERVICE_ACCOUNT_JSON", process.env.FIREBASE_SERVICE_ACCOUNT_JSON]);
-          }
-          if (process.env.FIREBASE_CREDENTIALS_BASE64) {
-            const encoded = process.env.FIREBASE_CREDENTIALS_BASE64.trim();
-            if (encoded.length <= 32768 && /^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
-              candidates.push(["FIREBASE_CREDENTIALS_BASE64", Buffer.from(encoded, "base64").toString("utf8")]);
-            } else {
-              failures.push("FIREBASE_CREDENTIALS_BASE64: invalid_base64_or_size");
-            }
-          }
-          if (process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
-            candidates.push(["FIREBASE_CLIENT_EMAIL/FIREBASE_PRIVATE_KEY", JSON.stringify({
-              project_id: projectId,
-              client_email: process.env.FIREBASE_CLIENT_EMAIL,
-              private_key: process.env.FIREBASE_PRIVATE_KEY
-            })]);
-          }
-          let valid = false;
-          for (const [source, raw] of candidates) {
-            try {
-              const account = JSON.parse(raw);
-              if (!account || typeof account !== "object" || Array.isArray(account)) {
-                failures.push(source + ": invalid_json_object");
-                continue;
-              }
-              if (account.project_id !== projectId) {
-                failures.push(source + ": project_id_mismatch");
-                continue;
-              }
-              if (typeof account.client_email !== "string" || !account.client_email.includes("@")) {
-                failures.push(source + ": client_email_missing_or_invalid");
-                continue;
-              }
-              const key = String(account.private_key || "")
-                .replace(/\\r\\n/g, "\n")
-                .replace(/\\n/g, "\n")
-                .replace(/\\r/g, "\n")
-                .replace(/\r\n/g, "\n")
-                .trim();
-              if (!key.includes("PRIVATE KEY") || createPrivateKey(key).asymmetricKeyType !== "rsa") {
-                failures.push(source + ": private_key_not_valid_rsa");
-                continue;
-              }
-              valid = true;
-              break;
-            } catch {
-              failures.push(source + ": invalid_json_or_rsa_private_key");
-            }
-          }
-          if (!valid) {
-            const details = failures.length ? failures.join("; ") : "no_credential_source_provided";
-            console.error("No valid Firebase service-account credential source matches FIREBASE_PROJECT_ID. Safe diagnostics: " + details);
-            process.exit(1);
-          }
-
           const configuredUrl = process.env.FIREBASE_DATABASE_URL ||
             "https://" + projectId + "-default-rtdb.firebaseio.com";
-          let databaseUrlValid = false;
+          let valid = false;
           try {
             const url = new URL(configuredUrl);
             const host = url.hostname.toLowerCase();
             const trustedHost = host === "firebaseio.com" || host.endsWith(".firebaseio.com") ||
               host === "firebasedatabase.app" || host.endsWith(".firebasedatabase.app");
-            databaseUrlValid = url.protocol === "https:" && trustedHost &&
+            valid = url.protocol === "https:" && trustedHost &&
               !url.username && !url.password && !url.search && !url.hash &&
               (url.pathname === "/" || url.pathname === "");
           } catch {}
-          if (!databaseUrlValid) {
+          if (!valid) {
             console.error("FIREBASE_DATABASE_URL must be a trusted HTTPS Firebase Realtime Database root URL.");
             process.exit(1);
           }
-          console.log("Firebase Realtime Database service-account and database URL preflight passed.");
+          console.log("Firebase database URL preflight passed. Existing Cloudflare Worker service-account secrets are preserved; deployed /ready is the authoritative runtime credential check.");
           NODE
-
       - name: Deploy isolated staging Worker
         id: deploy
         shell: bash
