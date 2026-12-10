@@ -3406,7 +3406,7 @@ test("account deletion disables all authenticated Durable Object operations", as
       return {
         async findOne(query, options) {
           assert.deepEqual(query, { uid: "pending-user" });
-          assert.deepEqual(options, { projection: { accountStatus: 1, deletionRequestedAt: 1, suspendedUntil: 1 } });
+          assert.deepEqual(options, { projection: { role: 1, accountStatus: 1, deletionRequestedAt: 1, suspendedUntil: 1 } });
           return { accountStatus: "deletion_pending", deletionRequestedAt: new Date() };
         }
       };
@@ -3476,6 +3476,60 @@ test("central account guard blocks unverified non-admin Firebase identities", as
   }));
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "Email verification is required to use this service." });
+});
+
+test("central account guard rejects a stale superadmin claim when the database role is ordinary", async () => {
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => ({});
+  connection.getDatabase = () => ({
+    collection: () => ({
+      async findOne() { return { uid: "demoted-admin", role: "user", accountStatus: "active" }; }
+    })
+  });
+  const response = await connection.fetch(new Request("https://internal.invalid/internal/ping", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ claims: { sub: "demoted-admin", role: "superadmin", email_verified: false } })
+  }));
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "This account is not authorized for superadmin access." });
+});
+
+test("central account guard blocks suspended superadmins despite a valid role claim", async () => {
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => ({});
+  connection.getDatabase = () => ({
+    collection: () => ({
+      async findOne() {
+        return { uid: "suspended-admin", role: "superadmin", accountStatus: "temporarily_suspended", suspendedUntil: new Date(Date.now() + 60_000) };
+      }
+    })
+  });
+  const response = await connection.fetch(new Request("https://internal.invalid/internal/ping", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ claims: { sub: "suspended-admin", role: "superadmin", email_verified: false } })
+  }));
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "This account is unavailable." });
+});
+
+test("central account guard permits an active database superadmin without an email claim", async () => {
+  const connection = new MongoDBConnection({}, {});
+  connection.getClient = async () => ({});
+  connection.getDatabase = () => ({
+    collection: () => ({
+      async findOne() { return { uid: "active-admin", role: "superadmin", accountStatus: "active" }; }
+    })
+  });
+  connection.ping = async () => ({ ok: true });
+  const response = await connection.fetch(new Request("https://internal.invalid/internal/ping", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ claims: { sub: "active-admin", role: "superadmin", email_verified: false } })
+  }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "ok" });
 });
 
 test("central account guard permits verified phone sign-in for an existing account", async () => {
