@@ -270,3 +270,51 @@ test("Firebase RTDB readiness requires a matching service account and trusted da
   assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_DATABASE_URL: "https://attacker.example" }), false);
   assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_DATABASE_URL: "http://test-project-default-rtdb.firebaseio.com" }), false);
 });
+
+
+test("Firebase RTDB accepts a validated base64 service-account secret", async () => {
+  const env = makeEnv();
+  const { FIREBASE_SERVICE_ACCOUNT_JSON, ...rest } = env;
+  const encoded = Buffer.from(FIREBASE_SERVICE_ACCOUNT_JSON, "utf8").toString("base64");
+  const alternateEnv = { ...rest, FIREBASE_CREDENTIALS_BASE64: encoded };
+  assert.equal(isFirebaseRtdbConfigured(alternateEnv), true);
+  const { calls, fetchImpl } = createFetchRecorder();
+  await syncChatRoomMembership(alternateEnv, "uid-a-uid-b", ["uid-a", "uid-b"], true, fetchImpl);
+  assert.ok(calls.some(call => String(call.url) === "https://oauth2.googleapis.com/token"));
+});
+
+test("Firebase RTDB accepts validated individual service-account secrets", async () => {
+  const env = makeEnv();
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const { FIREBASE_SERVICE_ACCOUNT_JSON, ...rest } = env;
+  const alternateEnv = {
+    ...rest,
+    FIREBASE_CLIENT_EMAIL: account.client_email,
+    FIREBASE_PRIVATE_KEY: account.private_key
+  };
+  assert.equal(isFirebaseRtdbConfigured(alternateEnv), true);
+  const { calls, fetchImpl } = createFetchRecorder();
+  await syncChatRoomMembership(alternateEnv, "uid-a-uid-b", ["uid-a", "uid-b"], true, fetchImpl);
+  assert.ok(calls.some(call => String(call.url) === "https://oauth2.googleapis.com/token"));
+});
+
+test("Firebase RTDB rejects malformed or oversized base64 credentials and mismatched projects", () => {
+  const env = makeEnv();
+  assert.equal(isFirebaseRtdbConfigured({
+    ...env,
+    FIREBASE_SERVICE_ACCOUNT_JSON: "",
+    FIREBASE_CREDENTIALS_BASE64: "not base64!"
+  }), false);
+  assert.equal(isFirebaseRtdbConfigured({
+    ...env,
+    FIREBASE_SERVICE_ACCOUNT_JSON: "",
+    FIREBASE_CREDENTIALS_BASE64: "A".repeat(32769)
+  }), false);
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  account.project_id = "different-project";
+  assert.equal(isFirebaseRtdbConfigured({
+    ...env,
+    FIREBASE_SERVICE_ACCOUNT_JSON: "",
+    FIREBASE_CREDENTIALS_BASE64: Buffer.from(JSON.stringify(account)).toString("base64")
+  }), false);
+});
