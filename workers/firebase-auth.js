@@ -19,7 +19,7 @@ function getJwksCache(fetchImpl) {
 
 function getJwksTtl(response) {
   const cacheControl = response.headers?.get?.("cache-control") || "";
-  const match = cacheControl.match(/(?:^|,)\\s*max-age=(\\d+)/i);
+  const match = cacheControl.match(/(?:^|,)\s*max-age=(\d+)/i);
   if (!match) return DEFAULT_JWKS_TTL_MS;
   return Math.min(Number(match[1]) * 1000, MAX_JWKS_TTL_MS);
 }
@@ -182,7 +182,7 @@ export async function verifyFirebaseIdToken(token, projectId, options = {}) {
 
 export async function authenticateFirebaseRequest(request, projectId, options = {}) {
   const authorization = request.headers.get("authorization") || "";
-  const match = /^Bearer ([^\\s]+)$/.exec(authorization);
+  const match = /^Bearer ([^\s]+)$/.exec(authorization);
   if (!match) throw new FirebaseTokenError();
   return verifyFirebaseIdToken(match[1], projectId, options);
 }
