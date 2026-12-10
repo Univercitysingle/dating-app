@@ -43,20 +43,25 @@ function resolveServiceAccount(env = {}) {
   return { ...account, private_key: normalizePrivateKey(account.private_key) };
 }
 
-export function isFirebaseRtdbConfigured(env) {
+export function getFirebaseRtdbConfigurationStatus(env) {
+  if (!resolveServiceAccount(env)) return "service_account_missing_or_invalid";
   try {
-    if (!resolveServiceAccount(env)) return false;
     const configured = String(env.FIREBASE_DATABASE_URL ||
       (env.FIREBASE_PROJECT_ID ? "https://" + env.FIREBASE_PROJECT_ID + "-default-rtdb.firebaseio.com" : ""));
     const parsed = new URL(configured);
     const host = parsed.hostname.toLowerCase();
     const validHost = host === "firebaseio.com" || host.endsWith(".firebaseio.com") ||
       host === "firebasedatabase.app" || host.endsWith(".firebasedatabase.app");
-    return parsed.protocol === "https:" && validHost && !parsed.username && !parsed.password &&
+    const validUrl = parsed.protocol === "https:" && validHost && !parsed.username && !parsed.password &&
       !parsed.search && !parsed.hash && (parsed.pathname === "/" || parsed.pathname === "");
+    return validUrl ? "configured" : "database_url_invalid";
   } catch {
-    return false;
+    return "database_url_invalid";
   }
+}
+
+export function isFirebaseRtdbConfigured(env) {
+  return getFirebaseRtdbConfigurationStatus(env) === "configured";
 }
 
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
