@@ -46,6 +46,45 @@ test("rejects malformed tokens", async () => {
   await assert.rejects(verifyFirebaseIdToken("not-a-jwt", projectId, { now: now * 1000, fetchImpl: mockFetch() }), FirebaseTokenError);
 });
 
+test("rejects oversized Firebase ID tokens before decoding or key lookup", async () => {
+  let fetchCount = 0;
+  const fetchImpl = async () => {
+    fetchCount += 1;
+    return mockFetch()();
+  };
+  await assert.rejects(
+    verifyFirebaseIdToken("a".repeat(8193), projectId, { now: now * 1000, fetchImpl }),
+    FirebaseTokenError
+  );
+  assert.equal(fetchCount, 0);
+});
+
+test("rejects non-base64url JWT segments before decoding or key lookup", async () => {
+  let fetchCount = 0;
+  const fetchImpl = async () => {
+    fetchCount += 1;
+    return mockFetch()();
+  };
+  await assert.rejects(
+    verifyFirebaseIdToken("a.@@@@.c", projectId, { now: now * 1000, fetchImpl }),
+    FirebaseTokenError
+  );
+  assert.equal(fetchCount, 0);
+});
+
+test("rejects oversized JWT header segments before decoding or key lookup", async () => {
+  let fetchCount = 0;
+  const fetchImpl = async () => {
+    fetchCount += 1;
+    return mockFetch()();
+  };
+  await assert.rejects(
+    verifyFirebaseIdToken(`${"a".repeat(1025)}.e30.YQ`, projectId, { now: now * 1000, fetchImpl }),
+    FirebaseTokenError
+  );
+  assert.equal(fetchCount, 0);
+});
+
 test("rejects a bad signature", async () => {
   await assert.rejects(verifyFirebaseIdToken(makeToken({}, true), projectId, { now: now * 1000, fetchImpl: mockFetch() }), FirebaseTokenError);
 });
@@ -83,7 +122,7 @@ test("request authentication returns verified claims", async () => {
 
 test("accepts a valid token when the optional user_id claim is absent", async () => {
   const token = makeToken();
-  const [header, payload, signature] = token.split(".");
+  const [header, payload] = token.split(".");
   const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
   delete claims.user_id;
   const changedPayload = b64url(JSON.stringify(claims));
@@ -95,7 +134,6 @@ test("accepts a valid token when the optional user_id claim is absent", async ()
   });
   assert.equal(claimsResult.sub, "firebase-user-123");
 });
-
 
 test("reuses Firebase signing keys within the provider cache lifetime", async () => {
   let fetchCount = 0;
@@ -124,7 +162,6 @@ test("does not cache malformed Firebase signing key responses", async () => {
   assert.equal(fetchCount, 2);
 });
 
-
 test("honours a zero-second Firebase signing-key cache lifetime", async () => {
   let fetchCount = 0;
   const fetchImpl = async () => {
@@ -139,7 +176,6 @@ test("honours a zero-second Firebase signing-key cache lifetime", async () => {
   await verifyFirebaseIdToken(makeToken(), projectId, { now: now * 1000, fetchImpl, jwksCache });
   assert.equal(fetchCount, 2);
 });
-
 
 test("rejects a Firebase user_id claim that does not match the signed subject", async () => {
   await assert.rejects(
