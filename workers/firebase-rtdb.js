@@ -3,10 +3,16 @@ import { createPrivateKey, createSign } from "node:crypto";
 
 function resolveServiceAccount(env = {}) {
   let account = null;
+  const establishedValue = String(env.FIREBASE_SERVICE_ACCOUNT || "").trim();
   const jsonValue = String(env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
   const base64Value = String(env.FIREBASE_CREDENTIALS_BASE64 || "").trim();
 
-  if (jsonValue) {
+  // Preserve compatibility with the established Cloudflare Worker secret name.
+  // All credential sources still pass the same project, email and RSA key checks below.
+  if (establishedValue) {
+    try { account = JSON.parse(establishedValue); } catch { account = null; }
+  }
+  if (!account && jsonValue) {
     try { account = JSON.parse(jsonValue); } catch { account = null; }
   }
   if (!account && base64Value && base64Value.length <= 32768 && /^[A-Za-z0-9+/]+={0,2}$/.test(base64Value)) {
