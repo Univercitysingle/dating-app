@@ -7629,30 +7629,34 @@ export class MongoDBConnection {
     // checks in findOrCreateUserFromClaims/getCurrentUserProfile. Running the
     // generic gate first duplicates a MongoDB read and can turn a valid sign-in
     // into a 503 before the profile handler can recover or provision the user.
-    if (typeof authenticatedUid === "string" && authenticatedUid &&
-        guardBody?.claims?.role !== "superadmin" && url.pathname !== "/internal/profile") {
-      // Enforce verified email and account restrictions centrally so a
-      // suspended or unverified identity cannot use a less restrictive route.
-      // Firebase phone sign-in proves control of a phone number rather than an
-      // email address. It is therefore allowed only for an already-provisioned
-      // account; phone sign-in must not create a new profile implicitly.
+    if (typeof authenticatedUid === "string" && authenticatedUid && url.pathname !== "/internal/profile") {
+      // A Firebase role claim is signed, but it can remain in an ID token after
+      // the database role changes. Never let that stale claim bypass the
+      // current account-state and role checks.
       const claims = guardBody.claims;
+      const claimedSuperadmin = claims.role === "superadmin";
+      // Phone sign-in proves control of a phone number rather than an email
+      // address. It is allowed only for an already-provisioned account.
       const phoneSignIn = claims.firebase?.sign_in_provider === "phone" &&
         typeof claims.phone_number === "string" &&
         /^\+[1-9][0-9]{7,14}$/.test(claims.phone_number);
-      if (claims.email_verified !== true && !phoneSignIn) {
+      if (!claimedSuperadmin && claims.email_verified !== true && !phoneSignIn) {
         return json({ error: "Email verification is required to use this service." }, 403);
       }
       try {
         const account = await this.getDatabase(await this.getClient()).collection("users").findOne(
           { uid: authenticatedUid },
-          { projection: { accountStatus: 1, deletionRequestedAt: 1, suspendedUntil: 1 } }
+          { projection: { role: 1, accountStatus: 1, deletionRequestedAt: 1, suspendedUntil: 1 } }
         );
+        if (claimedSuperadmin && account?.role !== "superadmin") {
+          return json({ error: "This account is not authorized for superadmin access." }, 403);
+        }
         if (phoneSignIn && !account) {
           return json({ error: "Phone sign-in is available only for existing accounts." }, 403);
         }
         // Restricted users may still retrieve their own portable account data.
-        // All other account operations continue to fail closed.
+        // All other account operations, including superadmin operations,
+        // continue to fail closed.
         if (account && isAccountRestricted(account) && url.pathname !== "/internal/user-data-export") {
           return json({ error: "This account is unavailable." }, 403);
         }
