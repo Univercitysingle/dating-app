@@ -323,3 +323,17 @@ test("Firebase RTDB rejects malformed or oversized base64 credentials and mismat
     FIREBASE_CREDENTIALS_BASE64: Buffer.from(JSON.stringify(account)).toString("base64")
   }), false);
 });
+
+test("established FIREBASE_SERVICE_ACCOUNT secret is accepted by RTDB readiness and sync", async () => {
+  const env = makeEnv();
+  const establishedEnv = {
+    FIREBASE_PROJECT_ID: env.FIREBASE_PROJECT_ID,
+    FIREBASE_DATABASE_URL: env.FIREBASE_DATABASE_URL,
+    FIREBASE_SERVICE_ACCOUNT: env.FIREBASE_SERVICE_ACCOUNT_JSON
+  };
+  assert.equal(getFirebaseRtdbConfigurationStatus(establishedEnv), "configured");
+  assert.equal(isFirebaseRtdbConfigured(establishedEnv), true);
+  const { calls, fetchImpl } = createFetchRecorder();
+  await syncChatRoomMembership(establishedEnv, "uid-a-uid-b", ["uid-a", "uid-b"], true, fetchImpl);
+  assert.equal(calls[0].url, "https://oauth2.googleapis.com/token");
+});
