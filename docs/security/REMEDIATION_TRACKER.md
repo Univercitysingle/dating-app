@@ -400,3 +400,13 @@ Findings and operational statements remain open until a named owner supplies rep
 - **Runtime compatibility gate:** MongoDB driver 7.8.0 and BSON 7.3.2 declare Node.js >=20.19.0. Confirm the CI Node version and Worker Node-compatibility behaviour before deployment.
 - **ARTEX alignment:** No ARTEX policy, control catalogue, or mapping document was present in the inspected branch. This update therefore records source-backed security remediation only and does not claim ARTEX compliance. Map the controls once the authoritative ARTEX reference is supplied.
 - **Scope:** Only `migrate-to-serverless` was changed. No changes to `main`, production configuration, payment-provider settings, or the existing CDN Worker.
+
+
+## ARTEX-guided security assessment preparation (2026-12-10)
+
+- **Reference clarified:** The supplied ARTEX repository is an autonomous, self-hosted penetration-testing platform, not a compliance framework. Its documented controls include explicit scope/deny gates, human approval, isolated worker execution, request-noise governance, finite task/intent budgets, untrusted-output framing, traffic recording, and evidence-linked findings.
+- **DateMe change:** Added [ARTEX_PENTEST_RUNBOOK.md](./ARTEX_PENTEST_RUNBOOK.md) on `migrate-to-serverless`. It defines an exact staging-only scope, excluded production/CDN/third-party systems, ARTEX task guardrails, a DateMe security coverage matrix, non-destructive authenticated test cases, execution sequence, and closure criteria.
+- **Authorised target scope in the runbook:** `https://dating-app-staging.pages.dev` and `https://dating-app-api-staging.enadoctemp.workers.dev` only. The existing CDN Worker, production services, Firebase/Google, WebXPay, TURN and other third-party systems are explicitly excluded.
+- **Execution status:** This is preparation only. No ARTEX instance was connected, no scan or exploit test was executed, and no security finding is marked fixed based on ARTEX. The assessment must use synthetic accounts/data and operator approval for active tests.
+- **Important correction to prior tracker wording:** The earlier statement that no ARTEX reference had been supplied is superseded by this entry. ARTEX has now been identified and its documented operational controls mapped to DateMe's staging assessment plan. This is not an ARTEX compliance or certification claim.
+- **Scope:** Only `migrate-to-serverless` was changed. No changes to `main`, production configuration, or the existing CDN Worker.
