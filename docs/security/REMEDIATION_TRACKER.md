@@ -365,3 +365,15 @@ Findings and operational statements remain open until a named owner supplies rep
 - **Firebase emulator:** [Run 44702809424](https://github.com/Univercitysingle/dating-app/actions/runs/44702809424) passed all 11 RTDB rules tests against the demo emulator. Live Firebase project `it-services-1841` deployment and read-back remain open.
 - **Branch safety:** The active work remains on `migrate-to-serverless`. No merge to `main` was performed. Keep the migration PR unmerged until the product owner explicitly authorizes a migration.
 - **Still external / acceptance-gated:** live Firebase rules and IAM validation, isolated MongoDB/Firebase restore drills, WebXPay provider settlement/refund verification, authenticated DAST and independent VAPT, physical two-device/TURN testing, measured 1,000-user capacity testing, production cutover/rollback acceptance, and Vercel GitHub-app disconnection in the external Vercel account.
+
+## Superadmin account-state authorization hardening (2026-12-10)
+
+- **Finding:** The central MongoDB Durable Object account guard skipped all account-state checks whenever a Firebase ID token carried the `superadmin` role claim. A signed role claim can remain in an ID token after the database role changes or an account is suspended, allowing the stale identity to bypass this central restriction gate for the token's remaining lifetime.
+- **Severity:** High, because privileged identity state and account restrictions must be checked against the current authoritative account record.
+- **Change:** The central guard now applies to all authenticated identities except the existing profile-provisioning route. It reads the current database role and account restrictions, rejects a superadmin claim unless the stored account role is still `superadmin`, and applies suspension/deletion restrictions to superadmins as well. The verified-email exception remains limited to a token claiming superadmin and matching a current database superadmin account.
+- **Regression coverage added:** stale superadmin claim with an ordinary database role is rejected; a suspended superadmin is rejected; an active database superadmin remains able to authenticate without an email-verification claim. Existing phone-account and ordinary-account guard tests remain in place.
+- **Source commit:** `b3077f63574520313450bb55d884125a93511117`.
+- **Test commit:** `69a8aa83aa4ad9e1b1bd5ffcc8686ade5ee1d17b`.
+- **Validation status:** Source and tests are committed on `migrate-to-serverless`. The GitHub Actions lookup returned no workflow run for the test commit, and this environment could not clone the repository to execute the suite locally. Tests are therefore **not yet verified as passing**. No staging deployment is confirmed.
+- **Closure requirement:** Run `node --test workers/*.test.js` and the Worker staging workflow, then verify active superadmin login, demoted-role rejection, suspended-superadmin rejection, and ordinary/phone-user login against staging. Record the exact deployed SHA before closing this finding.
+- **Scope:** No changes to `main`, production, Firebase configuration, payment configuration, or the existing CDN Worker.
