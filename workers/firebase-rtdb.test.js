@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
-import { isFirebaseRtdbConfigured, syncChatMessageStatusToRtdb, syncChatMessageToRtdb, syncChatRoomMembership, revokeAllChatMembershipsForUser } from "./firebase-rtdb.js";
+import { getFirebaseRtdbConfigurationStatus, isFirebaseRtdbConfigured, syncChatMessageStatusToRtdb, syncChatMessageToRtdb, syncChatRoomMembership, revokeAllChatMembershipsForUser } from "./firebase-rtdb.js";
 
 let testAccountSequence = 0;
 
@@ -256,8 +256,11 @@ test("Firebase service-account private keys normalize escaped CRLF and LF newlin
 
 test("Firebase RTDB readiness requires a matching service account and trusted database URL", () => {
   const env = makeEnv();
+  assert.equal(getFirebaseRtdbConfigurationStatus(env), "configured");
   assert.equal(isFirebaseRtdbConfigured(env), true);
+  assert.equal(getFirebaseRtdbConfigurationStatus({ ...env, FIREBASE_PROJECT_ID: "other-project" }), "service_account_missing_or_invalid");
   assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_PROJECT_ID: "other-project" }), false);
+  assert.equal(getFirebaseRtdbConfigurationStatus({ ...env, FIREBASE_SERVICE_ACCOUNT_JSON: "" }), "service_account_missing_or_invalid");
   assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_SERVICE_ACCOUNT_JSON: "" }), false);
   assert.equal(isFirebaseRtdbConfigured({
     ...env,
@@ -267,6 +270,8 @@ test("Firebase RTDB readiness requires a matching service account and trusted da
       private_key: "not-a-valid-private-key"
     })
   }), false);
+  assert.equal(getFirebaseRtdbConfigurationStatus({ ...env, FIREBASE_DATABASE_URL: "https://attacker.example" }), "database_url_invalid");
+  assert.equal(getFirebaseRtdbConfigurationStatus({ ...env, FIREBASE_DATABASE_URL: "http://test-project-default-rtdb.firebaseio.com" }), "database_url_invalid");
   assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_DATABASE_URL: "https://attacker.example" }), false);
   assert.equal(isFirebaseRtdbConfigured({ ...env, FIREBASE_DATABASE_URL: "http://test-project-default-rtdb.firebaseio.com" }), false);
 });
