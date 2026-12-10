@@ -1,15 +1,51 @@
 import { Buffer } from "node:buffer";
 import { createPrivateKey, createSign } from "node:crypto";
 
+function resolveServiceAccount(env = {}) {
+  let account = null;
+  const jsonValue = String(env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
+  const base64Value = String(env.FIREBASE_CREDENTIALS_BASE64 || "").trim();
+
+  if (jsonValue) {
+    try { account = JSON.parse(jsonValue); } catch { account = null; }
+  }
+  if (!account && base64Value && base64Value.length <= 32768 && /^[A-Za-z0-9+/]+={0,2}$/.test(base64Value)) {
+    try { account = JSON.parse(Buffer.from(base64Value, "base64").toString("utf8")); } catch { account = null; }
+  }
+  if (!account && typeof env.FIREBASE_CLIENT_EMAIL === "string" &&
+      typeof env.FIREBASE_PRIVATE_KEY === "string" && env.FIREBASE_PROJECT_ID) {
+    account = {
+      client_email: env.FIREBASE_CLIENT_EMAIL,
+      private_key: env.FIREBASE_PRIVATE_KEY,
+      project_id: env.FIREBASE_PROJECT_ID
+    };
+  }
+
+  if (
+    !account ||
+    typeof account !== "object" ||
+    Array.isArray(account) ||
+    typeof account.client_email !== "string" ||
+    !account.client_email.trim() ||
+    typeof account.private_key !== "string" ||
+    !normalizePrivateKey(account.private_key).includes("PRIVATE KEY") ||
+    typeof account.project_id !== "string" ||
+    account.project_id !== env.FIREBASE_PROJECT_ID
+  ) {
+    return null;
+  }
+
+  try {
+    if (createPrivateKey(normalizePrivateKey(account.private_key)).asymmetricKeyType !== "rsa") return null;
+  } catch {
+    return null;
+  }
+  return { ...account, private_key: normalizePrivateKey(account.private_key) };
+}
+
 export function isFirebaseRtdbConfigured(env) {
   try {
-    const account = JSON.parse(String(env?.FIREBASE_SERVICE_ACCOUNT_JSON || ""));
-    if (!account || typeof account.client_email !== "string" ||
-        typeof account.private_key !== "string" ||
-        typeof account.project_id !== "string" || account.project_id !== env.FIREBASE_PROJECT_ID) {
-      return false;
-    }
-    if (createPrivateKey(normalizePrivateKey(account.private_key)).asymmetricKeyType !== "rsa") return false;
+    if (!resolveServiceAccount(env)) return false;
     const configured = String(env.FIREBASE_DATABASE_URL ||
       (env.FIREBASE_PROJECT_ID ? "https://" + env.FIREBASE_PROJECT_ID + "-default-rtdb.firebaseio.com" : ""));
     const parsed = new URL(configured);
@@ -41,21 +77,8 @@ function base64UrlJson(value) {
 }
 
 function getServiceAccount(env) {
-  let account;
-  try {
-    account = JSON.parse(String(env.FIREBASE_SERVICE_ACCOUNT_JSON || ""));
-  } catch {
-    throw new Error("Firebase service account configuration is invalid");
-  }
-  if (
-    !account ||
-    typeof account.client_email !== "string" ||
-    typeof account.private_key !== "string" ||
-    !normalizePrivateKey(account.private_key).includes("PRIVATE KEY") ||
-    (env.FIREBASE_PROJECT_ID && account.project_id !== env.FIREBASE_PROJECT_ID)
-  ) {
-    throw new Error("Firebase service account configuration is invalid");
-  }
+  const account = resolveServiceAccount(env);
+  if (!account) throw new Error("Firebase service account configuration is invalid");
   return account;
 }
 
