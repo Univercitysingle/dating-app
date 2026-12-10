@@ -160,30 +160,10 @@ jobs:
           fi
           rm -f /tmp/turnix-ice-response.json
 
-      - name: Validate Firebase Realtime Database URL before deployment
+      - name: Preserve existing Firebase runtime configuration
         shell: bash
         run: |
-          set -euo pipefail
-          node <<'NODE'
-          const projectId = process.env.FIREBASE_PROJECT_ID;
-          const configuredUrl = process.env.FIREBASE_DATABASE_URL ||
-            "https://" + projectId + "-default-rtdb.firebaseio.com";
-          let valid = false;
-          try {
-            const url = new URL(configuredUrl);
-            const host = url.hostname.toLowerCase();
-            const trustedHost = host === "firebaseio.com" || host.endsWith(".firebaseio.com") ||
-              host === "firebasedatabase.app" || host.endsWith(".firebasedatabase.app");
-            valid = url.protocol === "https:" && trustedHost &&
-              !url.username && !url.password && !url.search && !url.hash &&
-              (url.pathname === "/" || url.pathname === "");
-          } catch {}
-          if (!valid) {
-            console.error("FIREBASE_DATABASE_URL must be a trusted HTTPS Firebase Realtime Database root URL.");
-            process.exit(1);
-          }
-          console.log("Firebase database URL preflight passed. Existing Cloudflare Worker service-account secrets are preserved; deployed /ready is the authoritative runtime credential check.");
-          NODE
+          echo "Firebase service-account and database URL are managed by the existing staging Worker configuration. They will not be overwritten from optional GitHub secrets. The deployed /ready check is authoritative and will block completion if runtime Firebase configuration is invalid."
       - name: Deploy isolated staging Worker
         id: deploy
         shell: bash
