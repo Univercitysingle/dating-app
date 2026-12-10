@@ -2,6 +2,10 @@ const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken
 const DEFAULT_JWKS_TTL_MS = 5 * 60 * 1000;
 const MAX_JWKS_TTL_MS = 6 * 60 * 60 * 1000;
 const JWKS_FETCH_TIMEOUT_MS = 5000;
+const MAX_FIREBASE_ID_TOKEN_LENGTH = 8192;
+const MAX_JWT_HEADER_LENGTH = 1024;
+const MAX_JWT_CLAIMS_LENGTH = 6144;
+const MAX_JWT_SIGNATURE_LENGTH = 2048;
 const jwksCacheByFetcher = new WeakMap();
 
 function getJwksCache(fetchImpl) {
@@ -15,7 +19,7 @@ function getJwksCache(fetchImpl) {
 
 function getJwksTtl(response) {
   const cacheControl = response.headers?.get?.("cache-control") || "";
-  const match = cacheControl.match(/(?:^|,)\s*max-age=(\d+)/i);
+  const match = cacheControl.match(/(?:^|,)\\s*max-age=(\\d+)/i);
   if (!match) return DEFAULT_JWKS_TTL_MS;
   return Math.min(Number(match[1]) * 1000, MAX_JWKS_TTL_MS);
 }
@@ -64,7 +68,7 @@ async function fetchFirebaseJwks(fetchImpl, now, cache) {
 
 function decodeBase64Url(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
   return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
 }
 
@@ -87,12 +91,27 @@ export class FirebaseKeyServiceError extends Error {
 }
 
 export async function verifyFirebaseIdToken(token, projectId, options = {}) {
-  if (typeof token !== "string" || !token || typeof projectId !== "string" || !projectId) {
+  if (
+    typeof token !== "string" ||
+    !token ||
+    token.length > MAX_FIREBASE_ID_TOKEN_LENGTH ||
+    typeof projectId !== "string" ||
+    !projectId ||
+    projectId.length > 256
+  ) {
     throw new FirebaseTokenError();
   }
 
   const parts = token.split(".");
-  if (parts.length !== 3 || parts.some((part) => !part)) throw new FirebaseTokenError();
+  if (
+    parts.length !== 3 ||
+    parts[0].length > MAX_JWT_HEADER_LENGTH ||
+    parts[1].length > MAX_JWT_CLAIMS_LENGTH ||
+    parts[2].length > MAX_JWT_SIGNATURE_LENGTH ||
+    parts.some((part) => !part || !/^[A-Za-z0-9_-]+$/.test(part))
+  ) {
+    throw new FirebaseTokenError();
+  }
 
   let header;
   let claims;
@@ -103,7 +122,18 @@ export async function verifyFirebaseIdToken(token, projectId, options = {}) {
     throw new FirebaseTokenError();
   }
 
-  if (header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid) {
+  if (
+    !header ||
+    typeof header !== "object" ||
+    Array.isArray(header) ||
+    header.alg !== "RS256" ||
+    typeof header.kid !== "string" ||
+    !header.kid ||
+    header.kid.length > 256 ||
+    !claims ||
+    typeof claims !== "object" ||
+    Array.isArray(claims)
+  ) {
     throw new FirebaseTokenError();
   }
 
@@ -152,7 +182,7 @@ export async function verifyFirebaseIdToken(token, projectId, options = {}) {
 
 export async function authenticateFirebaseRequest(request, projectId, options = {}) {
   const authorization = request.headers.get("authorization") || "";
-  const match = /^Bearer ([^\s]+)$/.exec(authorization);
+  const match = /^Bearer ([^\\s]+)$/.exec(authorization);
   if (!match) throw new FirebaseTokenError();
   return verifyFirebaseIdToken(match[1], projectId, options);
 }
