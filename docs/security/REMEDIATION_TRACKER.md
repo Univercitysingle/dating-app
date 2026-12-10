@@ -387,3 +387,16 @@ Findings and operational statements remain open until a named owner supplies rep
 - **CI evidence:** Worker staging workflow [48523786724](https://github.com/Univercitysingle/dating-app/actions/runs/48523786724) failed at the dependency audit step before Worker tests, secret configuration, or deployment. The audit reported one critical MongoDB driver vulnerability. The Worker staging deployment is therefore not verified for the superadmin guard change.
 - **Required action:** Upgrade the Worker driver and the root/backend Mongoose dependency chains to patched compatible versions, regenerate all lockfiles using npm, run root/backend/Worker regression suites and all dependency audits, then redeploy staging. Do not use `npm audit fix --force` without compatibility testing.
 - **Status:** Open, critical dependency remediation required. No affected package has been upgraded in this update.
+
+
+
+## MongoDB Worker driver critical advisory remediation (2026-12-10)
+
+- **Finding:** CVE-2026-126837 / GHSA-qmhq-mh7j-xr7c affects MongoDB Node.js driver versions from 3.3.3 up to, but not including, 7.8.0. The issue can allow a crafted DNS SRV target to redirect a `mongodb+srv://` connection outside the intended parent domain. TLS does not mitigate the redirect.
+- **Worker remediation:** Updated `workers/package.json` to require `mongodb@^7.8.0` and updated `workers/package-lock.json` to resolve `mongodb@7.8.0`, `bson@7.3.2`, and `mongodb-connection-string-url@7.0.2`, with matching integrity hashes and dependency metadata.
+- **Source commits:** Worker manifest `2c873ff471c82679e0431fa07938bf6b68ca5385`; Worker lockfile `b3bd605a24e447147c9ec68f60084e82a885dfac`.
+- **Validation:** JSON structure and dependency metadata were checked against the MongoDB v7.8.0 release metadata. The Worker test suite, clean `npm ci`, audit, compatibility build, and staging deployment have not yet run. Do not treat this remediation as deployed or closed until those checks pass.
+- **Residual exposure:** Root and legacy backend dependency trees still use Mongoose 7.x and older MongoDB driver 5.x. These are not the active Cloudflare Worker runtime, but remain vulnerable in any environment that executes the legacy Node/Express server, particularly if its MongoDB URI uses SRV. Upgrade those Mongoose chains through a separately tested major-version migration or keep the legacy server disabled. Do not force an unreviewed driver override beneath Mongoose.
+- **Runtime compatibility gate:** MongoDB driver 7.8.0 and BSON 7.3.2 declare Node.js >=20.19.0. Confirm the CI Node version and Worker Node-compatibility behaviour before deployment.
+- **ARTEX alignment:** No ARTEX policy, control catalogue, or mapping document was present in the inspected branch. This update therefore records source-backed security remediation only and does not claim ARTEX compliance. Map the controls once the authoritative ARTEX reference is supplied.
+- **Scope:** Only `migrate-to-serverless` was changed. No changes to `main`, production configuration, payment-provider settings, or the existing CDN Worker.
