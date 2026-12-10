@@ -377,3 +377,13 @@ Findings and operational statements remain open until a named owner supplies rep
 - **Validation status:** Source and tests are committed on `migrate-to-serverless`. The GitHub Actions lookup returned no workflow run for the test commit, and this environment could not clone the repository to execute the suite locally. Tests are therefore **not yet verified as passing**. No staging deployment is confirmed.
 - **Closure requirement:** Run `node --test workers/*.test.js` and the Worker staging workflow, then verify active superadmin login, demoted-role rejection, suspended-superadmin rejection, and ordinary/phone-user login against staging. Record the exact deployed SHA before closing this finding.
 - **Scope:** No changes to `main`, production, Firebase configuration, payment configuration, or the existing CDN Worker.
+
+## Critical MongoDB Node.js driver advisory (2026-12-10)
+
+- **Finding:** GitHub-reviewed advisory GHSA-qmhq-mh7j-xr7c / CVE-2026-126837 affects MongoDB Node.js driver versions `>=3.3.3 <7.8.0`. A crafted DNS SRV target can redirect a `mongodb+srv://` connection outside the expected parent domain. TLS does not mitigate the issue. Explicit-host `mongodb://` connection strings are not affected by this specific advisory.
+- **Severity:** Critical, CVSS 9.1.
+- **Repository evidence:** The Worker lockfile resolves `mongodb@6.22.0`; root and legacy backend lockfiles resolve `mongodb@5.9.2` through Mongoose 7.8.x. All are within the affected range. The live `MONGODB_URI` value was not read, so whether the deployed connection string uses SRV remains unverified.
+- **Vendor remediation:** Upgrade the Node.js driver to `7.8.0` or later. Mongoose 9.12.0 and later use the 7.8 driver line; upgrading the root/backend Mongoose dependency from 7.x to 9.x is a major-version migration and requires compatibility regression testing.
+- **CI evidence:** Worker staging workflow [48523786724](https://github.com/Univercitysingle/dating-app/actions/runs/48523786724) failed at the dependency audit step before Worker tests, secret configuration, or deployment. The audit reported one critical MongoDB driver vulnerability. The Worker staging deployment is therefore not verified for the superadmin guard change.
+- **Required action:** Upgrade the Worker driver and the root/backend Mongoose dependency chains to patched compatible versions, regenerate all lockfiles using npm, run root/backend/Worker regression suites and all dependency audits, then redeploy staging. Do not use `npm audit fix --force` without compatibility testing.
+- **Status:** Open, critical dependency remediation required. No affected package has been upgraded in this update.
