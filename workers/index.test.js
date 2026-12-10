@@ -3430,7 +3430,7 @@ test("central account guard blocks active suspensions before internal operations
       return {
         async findOne(query, options) {
           assert.deepEqual(query, { uid: "suspended-user" });
-          assert.deepEqual(options, { projection: { accountStatus: 1, deletionRequestedAt: 1, suspendedUntil: 1 } });
+          assert.deepEqual(options, { projection: { role: 1, accountStatus: 1, deletionRequestedAt: 1, suspendedUntil: 1 } });
           return { accountStatus: "temporarily_suspended", suspendedUntil: new Date(Date.now() + 60_000) };
         }
       };
