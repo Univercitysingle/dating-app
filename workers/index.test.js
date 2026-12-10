@@ -249,7 +249,7 @@ test("GET /ready fails closed when Firebase RTDB service-account configuration i
     dependencies: {
       mongodb: "ok",
       firebaseAuth: "configuration_present",
-      firebaseRtdb: "not_configured"
+      firebaseRtdb: "service_account_missing_or_invalid"
     },
     diagnostics: {
       firebaseRtdb: "service_account_missing_or_invalid"
